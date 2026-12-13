@@ -52,6 +52,7 @@ function shaders(gl) {
       'layer',
       'hairStyle',
       'rootArc',
+      'whorlGain',
       'lockDepth',
       'receive',
       'pixel',
@@ -304,6 +305,7 @@ export async function createRenderer(canvas) {
     gl.uniform4f(u.hairStyle, weave, rig.hairGlints ? 1 : 0, showOverlap ? 1 : 0, volume)
     // Use exactly the baseline shader path at zero yaw, as the mesh does.
     gl.uniform1f(u.rootArc, a === 0 ? 0 : (rig.rootArc ?? 0))
+    gl.uniform1f(u.whorlGain, rig.partingLight !== false && (a || b) ? (rig.partingDepth ?? 0) : 0)
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
     gl.uniform1f(u.thickness, rig.plane ?? 1)

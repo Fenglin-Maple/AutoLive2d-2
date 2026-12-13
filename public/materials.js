@@ -70,6 +70,7 @@ uniform sampler2D castMap;
 uniform sampler2D lockDepth;
 uniform vec3 layer; // depth, arch, signed crossing family
 uniform float rootArc;
+uniform float whorlGain;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
@@ -136,6 +137,23 @@ vec3 relight(vec3 paint){
     result+=vec3(.91,.98,1.)*value*useArc*(.3+.7*cap);
     result-=vec3(.050,.032,.012)*useArc*ridge*cap;
     n=normalize(mix(n,rounded,.52*useArc*cap));
+  }
+  // The two banks curve into a narrow trough on either side of the part.
+  // Work in atlas space so the trough follows the same triangle as the ink.
+  if(whorlGain>0. && lockId==0 && debugPass==0){
+    vec2 xy=uv*vec2(750.,719.)-vec2(375.,2.);
+    float t=smoothstep(30.,108.,xy.y);
+    float offset=xy.x-mix(10.,3.,t);
+    float r=abs(offset);
+    float crest=exp(-pow((r/88.),2.))*(1.-smoothstep(81.,111.,xy.y));
+    float visible=whorlGain*smoothstep(.00,.96,length(turn))*crest;
+    float trough=exp(-pow(r/6.,2.))*smoothstep(19.,41.,xy.y);
+    float slope=.010*offset-.85*tanh(offset/12.)*exp(-pow(r/41.,2.));
+    vec3 normal=spin(vec3(slope,1.27-.007*xy.y,.75),1.);
+    float gain=.126*(smoothstep(-.49,.91,dot(normal,L))-.65);
+    float glint=hairStyle.y*.094*pow(max(0.,dot(normal,H)),15.);
+    result+=visible*(vec3(.94,.99,1.)*(gain+glint)-vec3(.172,.121,.062)*trough);
+    n=normalize(mix(n,normal,.6*visible));
   }
   float key=dot(n,L);
   float light=.113*(smoothstep(-.18,.88,key)-.69);

@@ -2,10 +2,11 @@ import { frame, parts } from './rig.js'
 import { traceLock } from './temple-curve.js'
 
 const byId = Object.fromEntries(parts.map((p) => [p.id, p]))
-export function templeLines(p, rig) {
-  const scene = frame(p, rig)
+// Interpolate the two actual triangles in a painted grid cell, including
+// any user cage offsets already applied by frame().
+export function atlasProjector(scene) {
   const cache = {}
-  const point = (id, x, y) => {
+  return (id, x, y) => {
     const part = byId[id],
       at = (cache[id] ??= scene(part))
     const [l, t, r, b] = part.uv
@@ -22,6 +23,10 @@ export function templeLines(p, rig) {
       (q, d) => q * (k + h - 1) + (1 - h) * a[d] + (1 - k) * b1[d],
     )
   }
+}
+export function templeLines(p, rig) {
+  const scene = frame(p, rig)
+  const point = atlasProjector(scene)
   return [-1, 1].map((side) => {
     const key = side < 0 ? 'wingL' : 'wingR'
     const guide = traceLock(point, side)

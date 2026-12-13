@@ -81,6 +81,7 @@ export function templeProjector(h, part, p, rig) {
     dy = z1[1] - z0[1]
   const ribbon = kind === 'ribbon',
     curl = kind === 'tendril'
+  const recess = (rig.partingDepth ?? 0) * fade(0.04, 0.83, near) * (ribbon ? 36 : 31)
   const lag = (p[side < 0 ? 'lagL2' : 'lagR2'] || 0) * rig.physics
   const flick = (p.flyaway || 0) * rig.physics
   return (X, Y, u, v) => {
@@ -107,7 +108,10 @@ export function templeProjector(h, part, p, rig) {
       depth * dy +
       top * ((ribbon ? 9 : 15) - b * 31 + 12 * Math.max(0, b)) +
       rest * (3 + 7 * far)
-    return h.world(x, y)
+    // Seat the duplicate top strokes inside the new crest. Follow the
+    // crown in depth but keep the original arc below the front opening.
+    const tuck = recess * (1 - fade(10, 137, yy))
+    return h.world(x - 0.82 * tuck * dx, y + tuck * (1 - 0.77 * dy))
   }
 }
 // Move the original painted temple and its fine overlay around the same

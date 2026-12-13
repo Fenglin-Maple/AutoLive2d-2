@@ -1,3 +1,4 @@
+import { supportWhorl } from './whorl.js'
 import { curveHair, arcPanel } from './temple-curve.js'
 import { templeProjector, templeFollow } from './temple-arc.js'
 import { stillExpression, expressionState } from './expression.js'
@@ -85,6 +86,8 @@ export const newRig = () => ({
   templeDetails: true,
   templeCurve: 0,
   templeFall: 0,
+  partingDepth: 0,
+  partingLight: true,
   lockVolume: 1,
   lockOverlap: 1,
   hairGlints: true,
@@ -144,7 +147,11 @@ export function parseRig(data) {
       if (typeof data.templeDetails !== 'boolean') throw Error('鬓发细束开关无效')
       out.templeDetails = data.templeDetails
     }
-    for (const key of ['rootArc', 'templeCurve', 'templeFall'])
+    if (data.partingLight !== undefined) {
+      if (typeof data.partingLight !== 'boolean') throw Error('发根明暗开关无效')
+      out.partingLight = data.partingLight
+    }
+    for (const key of ['rootArc', 'templeCurve', 'templeFall', 'partingDepth'])
       if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
     if (typeof data.hairGlints !== 'boolean') throw Error('发丝高光开关无效')
@@ -325,6 +332,7 @@ export function frame(pose, rig) {
       }
     }
     if (id === 'crown') {
+      const support = supportWhorl(a, b, rig.partingDepth)
       // Orthographic projection of the hair ellipsoid about the posterior pole.
       const [cx, cy] = h.at(0, 394, -103 + 68 * trim)
       const w = 1 + 0.062 * a * a - 0.204 * trim,
@@ -332,10 +340,10 @@ export function frame(pose, rig) {
       return (X, Y, u, v) => {
         const [rearX, rearY] = profile.dome(u, v)
         const edge = 4 * u * (1 - u) * 4 * v * (1 - v)
-        return h.world(
-          cx + rearX + X * w + edge * (68 - 32 * trim) * a,
-          cy + rearY + (Y - 376) * hh + edge * b * 49 + 15 * down + 27 * down * (1 - smooth(0, 0.44, v)),
-        )
+        const sx = cx + rearX + X * w + edge * (68 - 32 * trim) * a
+        const sy =
+          cy + rearY + (Y - 376) * hh + edge * b * 49 + 15 * down + 27 * down * (1 - smooth(0, 0.44, v))
+        return h.world(sx, support ? sy - support(sx, v) : sy)
       }
     }
     if (role === 'ear') {

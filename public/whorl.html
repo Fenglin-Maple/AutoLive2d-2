@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 发旋纵深</title>
+    <link rel="stylesheet" href="/comparison.css" />
+    <link rel="stylesheet" href="/hair-study.css" />
+    <link rel="icon" href="/icon.svg" />
+    <style>
+      #player canvas {
+        object-position: bottom;
+        height: clamp(268px, min(44vw, 100dvh - 310px), 490px);
+      }
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      #player.close canvas {
+        height: clamp(225px, min(33vw, 100dvh - 300px), 389px);
+      }
+      #gain {
+        max-width: 326px;
+      }
+      #adjust input[type='checkbox'] {
+        margin-top: 3px;
+      }
+      .options {
+        padding-top: 11px;
+        margin-top: 10px;
+      }
+      #keys button {
+        padding: 7px 10px;
+      }
+      @media (max-width: 600px) {
+        #player canvas,
+        #player.close canvas {
+          height: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>发旋与发缝</h1>
+        <nav aria-label="构图">
+          <button id="close" aria-pressed="true">发顶特写</button><button id="head">完整头部</button
+          ><button id="body">半身</button>
+        </nav>
+        <a href="/">返回工作室</a>
+      </header>
+      <section id="player" class="close" aria-label="D 与 E 同姿势对照">
+        <div class="stage">
+          <figure>
+            <canvas id="old" aria-label="D 原版" width="1152" height="840"></canvas>
+            <figcaption><b>D · 原版</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" aria-label="E 纵深" width="1152" height="840"></canvas>
+            <figcaption><b>E · 发旋纵深</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.16 / 8.00 s</output>
+            <input
+              id="time"
+              type="range"
+              min="0"
+              max="799"
+              step="1"
+              value="116"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input id="trace" type="checkbox" />标出发缝</label
+            ><label><input id="shade" type="checkbox" />关闭动态受光</label>
+          </div>
+          <div class="options" id="adjust">
+            <label for="gain">发缝纵深</label
+            ><input id="gain" type="range" min="0" max="100" value="100" step="1" /><output id="value"
+              >100%</output
+            >
+            <label><input type="checkbox" id="ridge" checked />发根明暗</label
+            ><button id="reset">恢复默认</button><button id="save">保存对照图</button>
+          </div>
+        </aside>
+      </section>
+      <div id="notes" role="status">正在加载同姿势对照…</div>
+    </main>
+    <script type="module" src="./whorl-view.js"></script>
+  </body>
+</html>

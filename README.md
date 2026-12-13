@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## 发旋 E · 从额前到头顶
+
+[左转对照](http://127.0.0.1:4126/whorl.html#left)　[右转对照](http://127.0.0.1:4126/whorl.html#right)　[斜低头](http://127.0.0.1:4126/whorl.html#diagonal)　[24 秒视频](output/LinF-whorl/whorlMotion.mp4)　[七组定格](output/LinF-whorl/whorl.png)
+
+![左列 D，右列 E。上排向左，下排向右。观察额前开口上方的发缝、发旋和后发轮廓](docs/linf-whorl.png)
+
+E 保留 D 从额角到鬓发末端的造型，让头顶发旋在转头时落后于额前开口，后发从下面托住游丝。点「标出发缝」看两端怎样错开。工作室在「光影 → 发束与衣领」里选择「E 发旋纵深」，可单独关闭「发根明暗」。已有绑定保持原样。[制作与测量记录](art/V13-whorl.md)
+
 ## 鬓发 D · 主弧与发尾
 
 [左下对照](http://127.0.0.1:4126/root.html#cd)　[右下对照](http://127.0.0.1:4126/root.html#rightdown)　[侧转对照](http://127.0.0.1:4126/root.html#side)　[24 秒视频](output/LinF-temple-curve/curveMotion.mp4)　[七组高清定格](output/LinF-temple-curve/curve.png)

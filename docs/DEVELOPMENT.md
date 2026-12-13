@@ -48,6 +48,14 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核发旋 E
+
+- 打开[对照](http://127.0.0.1:4126/whorl.html#right)。勾选「标出发缝」「关闭动态受光」，检查方点相对圆点的位移。切到左右斜低头，确认后发接在细发下方。把纵深设为 0% 检查与 D 是否重合。对照页不连接工作室。
+- 运行 `node --test test/whorl.test.mjs test/performance.test.mjs test/server.test.mjs` 检查 23 × 23 姿态、8 秒轨迹、高增益快速换向、旧绑定读写及输出端重连。用 `npm test` 复核全套。
+- 运行 `node scripts/check-whorl.mjs`，读取发缝前端减后端的水平与垂直投影差、额前漂移和最小纵向间距。几何量均用模型单位。对照页、定格和脚本使用 [whorl-study.js](../public/whorl-study.js) 的同一条轨迹及同一组取样点。
+- `npm run export` 的「发旋对照 PNG」导出左右两列、七行共 2160 × 7560 的对照。「发旋同轨 MP4」导出 24 秒 1080p60。将本地成品放到 `output/LinF-whorl/`，命名为 `whorl.png` 和 `whorlMotion.mp4`。用 `node scripts/check-whorl.mjs output/LinF-whorl/whorl.png` 复核无损像素，跳过每格顶部 88 行的标签，正面最大通道差容许 1 级，其余姿势要求超过 1000 像素有大于 5 级的变化。比较前不要缩放或压缩。
+- 本轮沿用 V13 图集与绑定格式。大图、视频与循环预览留在本地。若修改网格密度或替换原画，先核对 [制作记录](../art/V13-whorl.md) 中的两端和图集坐标。
+
 ## 复核鬓发 D
 
 - 在[对照页](http://127.0.0.1:4126/root.html#cd)查看 3.28 和 6.96 秒的两侧斜低头。打开弧线与发尾标记，切换「截图方向」「反向」「左上」「右上」，比较脸颊、眼角和鬓发末梢。旧的 A/B/C 入口仍保留。

@@ -182,7 +182,7 @@ test('baked responses survive the pose relay and agree across common tracking ra
     }
   }
 })
-function checkReversals(templeCurve, templeFall) {
+function checkReversals(templeCurve, templeFall, partingDepth = 0) {
   const settings = {
     ...rig,
     turn: 1.1,
@@ -194,6 +194,7 @@ function checkReversals(templeCurve, templeFall) {
     templeWrap: 1,
     templeCurve,
     templeFall,
+    partingDepth,
     earTrim: 1.25,
     cheekVolume: 1.25,
     jawCurve: 1.25,
@@ -259,3 +260,5 @@ test('fast diagonal reversals and grins at maximum settings preserve C face and 
   checkReversals(0, 0))
 test('D with full arc and tip motion preserves winding at maximum gains', () => checkReversals(1, 1))
 test('D without tip motion does not crush the fine strand at the far eye', () => checkReversals(1, 0))
+test('E preserves face and hair winding through fast reversals at maximum gains', () =>
+  checkReversals(1, 1, 1))

@@ -29,6 +29,8 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="whorl">发旋对照 PNG</button
+  ><button id="whorlMotion">发旋同轨 MP4</button
   ><button id="curve">顺弧对照 PNG</button
   ><button id="curveMotion">顺弧同轨 MP4</button
   ><button id="temples">鬓发三版 PNG</button
@@ -51,6 +53,14 @@
   <script type="module">
     import { createRenderer } from './renderer.js'
     import { rootCamera, rootPose } from './root-study.js'
+    import {
+      whorlPose,
+      whorlCamera,
+      whorlRig,
+      drawParting,
+      partingPoints,
+      sheetStops,
+    } from './whorl-study.js'
     import { halfShot } from './torso.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest } from './rig.js'
@@ -194,14 +204,73 @@
       }
       await save('curve', await new Promise((r) => out.toBlob(r)))
     }
-    async function clip(dual = false, roots = false, temples = false, curves = false) {
+    function whorlPair(ctx, p, shot, w, h, trace = false, label = '') {
+      const size = canvas.width,
+        origin = whorlCamera(p, shot, size, size)
+      const ratio = w / h
+      for (const [i, style] of ['D', 'E'].entries()) {
+        const x = w * i,
+          settings = whorlRig(style)
+        const bg = ctx.createLinearGradient(x, 0, x, h)
+        bg.addColorStop(0, '#fbfcff')
+        bg.addColorStop(1, '#d9e8fb')
+        ctx.fillStyle = bg
+        ctx.fillRect(x, 0, w, h)
+        r.paint(p, settings, { origin })
+        ctx.drawImage(canvas, (size * (1 - ratio)) / 2, 0, size * ratio, size, x, 0, w, h)
+        if (trace)
+          drawParting(
+            ctx,
+            partingPoints(p, settings),
+            {
+              scale: (origin.scale * h) / size,
+              x: x + (w - h) / 2 + (origin.x * h) / size,
+              y: (origin.y * h) / size,
+            },
+            !i,
+          )
+        ctx.fillStyle = i ? '#325fe8' : '#56708e'
+        ctx.beginPath()
+        ctx.roundRect(x + 20, 17, i ? 191 : 147, 47, 11)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.font = '600 25px "Microsoft YaHei",sans-serif'
+        ctx.fillText(i ? 'E   发旋纵深' : 'D   原版', x + 40, 50)
+        if (label) {
+          ctx.fillStyle = '#415774'
+          ctx.fillText(label, x + w - 91, 50)
+        }
+      }
+    }
+    async function whorlSheet() {
+      const out = document.createElement('canvas')
+      out.width = 2160
+      out.height = 1080 * sheetStops.length
+      const ctx = out.getContext('2d')
+      for (const [label, t] of sheetStops) {
+        whorlPair(ctx, whorlPose(t), 'close', 1080, 1080, false, label)
+        ctx.translate(0, 1080)
+      }
+      await save('whorl', await new Promise((r) => out.toBlob(r)))
+    }
+    async function clip(dual = false, roots = false, temples = false, curves = false, whorl = false) {
       const w = dual ? 1920 : 1080
       const h = 1080
       view.width = w
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (curves) {
+      if (whorl) {
+        pair = (t) =>
+          whorlPair(
+            c,
+            t < 16 ? whorlPose(t) : tracks.motion(t - 16),
+            t < 16 ? 'close' : 'head',
+            960,
+            1080,
+            t >= 8 && t < 16,
+          )
+      } else if (curves) {
         pair = (t) =>
           rootPair(
             c,
@@ -347,7 +416,17 @@
       encoder.close()
       mux.finalize()
       await save(
-        curves ? 'curveMotion' : temples ? 'templeMotion' : roots ? 'rootMotion' : dual ? 'dual' : 'demo',
+        whorl
+          ? 'whorlMotion'
+          : curves
+            ? 'curveMotion'
+            : temples
+              ? 'templeMotion'
+              : roots
+                ? 'rootMotion'
+                : dual
+                  ? 'dual'
+                  : 'demo',
         mux.target.buffer,
       )
       if (dual) {
@@ -429,6 +508,8 @@
       sheet,
       demo: () => clip(false),
       dual: () => clip(true),
+      whorl: whorlSheet,
+      whorlMotion: () => clip(true, false, false, false, true),
       curve: curveSheet,
       curveMotion: () => clip(true, false, false, true),
       temples: templeSheet,
