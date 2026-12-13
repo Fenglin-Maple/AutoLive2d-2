@@ -1,3 +1,4 @@
+import { opening, eyeTurn } from './bow.js'
 import { templeSheets, pieceUV, templeExposure } from './temple-arc.js'
 import { buildRims, fillRims, depthAxis, overlapGroup, createOverlapPass } from './strand.js'
 import { createNeckPass } from './neck-pass.js'
@@ -54,6 +55,7 @@ function shaders(gl) {
       'rootArc',
       'whorlGain',
       'sideRelief',
+      'bowTurn',
       'lockDepth',
       'receive',
       'pixel',
@@ -235,6 +237,7 @@ export async function createRenderer(canvas) {
       arcOnly = false,
       arcMark = false,
       frontOnly = false,
+      hideFront = false,
     } = {},
   ) {
     const width = canvas.width,
@@ -309,6 +312,7 @@ export async function createRenderer(canvas) {
     gl.uniform1f(u.whorlGain, rig.partingLight !== false && (a || b) ? (rig.partingDepth ?? 0) : 0)
     const sideRelief = (rig.templeDepth ?? 0) * smooth(0.01, 1, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
     gl.uniform1f(u.sideRelief, sideRelief)
+    gl.uniform2f(u.bowTurn, opening(-1, a, b, rig), opening(1, a, b, rig))
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
     gl.uniform1f(u.thickness, rig.plane ?? 1)
@@ -364,6 +368,11 @@ export async function createRenderer(canvas) {
         casting = pass < firstColor
       const { atlas, id, buf, count, n, m, data, role, side } = part
       const extra = role === 'templeArc'
+      // Diagnostic pass only. Keep head fitting, eye anchors and the face
+      // stencil identical even while looking through the fringe.
+      if (hideFront && (extra || role === 'bang' || role === 'brooch' || role === 'cheekLock')) {
+        if (hideFront !== 'exceptWings' || !id.startsWith('wing')) continue
+      }
       if (frontOnly && !extra && role !== 'bang' && role !== 'cheekLock') continue
       if (arcOnly && (!extra || (typeof arcOnly === 'string' && id !== arcOnly && part.kind !== arcOnly)))
         continue
@@ -537,6 +546,20 @@ export async function createRenderer(canvas) {
             gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
           }
           gl.uniform1f(u.shell, 0)
+        }
+        // Only the distal upper lash may pass the skin stencil. It still
+        // goes behind the hair. The iris keeps the original white mask.
+        if (role === 'lash' && !ignoreClips && !only && !debugPass && clip && !rig.groups.face?.hidden) {
+          const reveal = eyeTurn(side, a, b, rig)
+          if (reveal > 0) {
+            gl.stencilFunc(gl.EQUAL, 0, 1)
+            gl.uniform1f(u.alpha, opacity * smooth(0, 0.31, reveal))
+            gl.uniform1i(u.eyePass, 4)
+            gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
+            gl.stencilFunc(gl.EQUAL, 1, 1)
+            gl.uniform1i(u.eyePass, 2)
+            gl.uniform1f(u.alpha, opacity)
+          }
         }
         // Two disjoint passes. Outside the face the helix stays visible.
         // Inside, only the near ear turns forward over the cheek.

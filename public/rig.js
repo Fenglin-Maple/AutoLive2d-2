@@ -1,3 +1,4 @@
+import { projectBow } from './bow.js'
 import { projectSidelocks } from './sidelock.js'
 import { supportWhorl } from './whorl.js'
 import { curveHair, arcPanel } from './temple-curve.js'
@@ -90,6 +91,9 @@ export const newRig = () => ({
   partingDepth: 0,
   templeWidth: 0,
   templeDepth: 0,
+  bowGap: 0,
+  rootLay: 0,
+  farEye: 0,
   partingLight: true,
   lockVolume: 1,
   lockOverlap: 1,
@@ -154,7 +158,17 @@ export function parseRig(data) {
       if (typeof data.partingLight !== 'boolean') throw Error('发根明暗开关无效')
       out.partingLight = data.partingLight
     }
-    for (const key of ['rootArc', 'templeCurve', 'templeFall', 'partingDepth', 'templeWidth', 'templeDepth'])
+    for (const key of [
+      'rootArc',
+      'templeCurve',
+      'templeFall',
+      'partingDepth',
+      'templeWidth',
+      'templeDepth',
+      'bowGap',
+      'rootLay',
+      'farEye',
+    ])
       if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
     if (typeof data.hairGlints !== 'boolean') throw Error('发丝高光开关无效')
@@ -290,7 +304,7 @@ export function frame(pose, rig) {
   const drape = drapeFrame(h, pose, rig, a, b, trim, torso)
   const followTemple = templeFollow(h, a, rig.templeWrap)
   const combed = curveHair(h, a, b, rig, projectHair(h, a, b, rig, pose, strand), parts)
-  const hair = projectSidelocks(h, a, b, rig, pose, combed)
+  const hair = projectBow(h, a, b, rig, projectSidelocks(h, a, b, rig, pose, combed))
   function build(part) {
     const { id, role, side, flex } = part
     if (part.ocular) return eyeMesh(eyes, part, pose, rig)

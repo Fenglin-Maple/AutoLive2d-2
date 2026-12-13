@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核低头与远眼 G
+
+- [对照页](http://127.0.0.1:4126/bow.html)与工作室共用 [bow-study.js](../public/bow-study.js) 的 8 秒输入。检查 1.65、5.31 秒的左右低头，2.51、4.45 秒的中间角度，以及 3.48 秒的正中低头。逐项归零测试。隐藏前发后保持原始头骨和眼锚，逐个切换眼睑。
+- `node --test test/bow.test.mjs test/performance.test.mjs test/server.test.mjs` 覆盖九点姿势以外的过渡角度、眨眼、网格绕序、快速换向及绑定中继。用 `npm test` 跑全套。
+- 运行 `npm run export`，选择「低头对照 PNG」「远眼检查 PNG」「低头同轨 MP4」。本地成品放在 `output/LinF-bow/`，分别命名为 `bow.png`、`eyeStudy.png` 和 `bowMotion.mp4`。两张无损图分别为 2160 × 9720、2280 × 2600。
+- 用 `node scripts/check-bow.mjs output/LinF-bow/bow.png output/LinF-bow/eyeStudy.png` 复核实际网格位移、弧线及像素。两个图像参数可省略。像素检查跳过顶部标题，使用固定相机与裁剪，更新画稿或布局后要重新核对暗色像素是否仍落在外眼角上。[制作记录](../art/V13-bow.md)
+
 ## 复核立体鬓发 F
 
 1. 打开[对照](http://127.0.0.1:4126/sidelock.html#left)，组合「标出宽度」「只看展宽」「恢复默认」与「关闭动态受光」。分别检查平转、斜低头与抬头时的内外弧线、耳廓、眼角及发饰。打开「惯性换向」看过正中时的发尖，两个滑杆归零后两栏应一致。

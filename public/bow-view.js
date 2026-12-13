@@ -1,0 +1,151 @@
+import { createRenderer } from './renderer.js'
+import { whorlRig } from './whorl-study.js'
+import { bowPose, bowStops, bowCamera } from './bow-study.js'
+
+const el = (id) => document.getElementById(id)
+const controls = ['bowGap', 'rootLay', 'farEye']
+const shots = ['root', 'head', 'eye']
+const press = (node, on) => node.setAttribute('aria-pressed', String(on))
+async function start() {
+  const outputs = [el('old'), el('next')]
+  const source = document.createElement('canvas')
+  source.width = source.height = 1080
+  const renderer = await createRenderer(source)
+  const rigs = [whorlRig('F'), whorlRig('G')]
+  let time = 1.65,
+    shot = 'head',
+    speed = 0.5,
+    id = null,
+    last
+  const buttons = bowStops.map(([name, t]) => {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => seek(t)
+    el('keys').append(b)
+    return b
+  })
+  function draw() {
+    const pose = bowPose(time)
+    pose.l = pose.r = Number(el('lid').value)
+    const origin = bowCamera(pose, shot, source.width, source.height)
+    for (const [index, canvas] of outputs.entries()) {
+      renderer.paint(pose, rigs[index], { origin, hideFront: el('bare').checked })
+      const ctx = canvas.getContext('2d')
+      ctx.clearRect(0, 0, canvas.width, canvas.height)
+      ctx.drawImage(source, 0, 0)
+    }
+    el('clock').value = time.toFixed(2) + ' / 8.00 s'
+    el('time').value = Math.min(799, Math.round(time * 100))
+    buttons.forEach((b, i) => press(b, Math.abs(bowStops[i][1] - time) < 0.006))
+  }
+  function update() {
+    for (const key of controls) {
+      rigs[1][key] = Number(el(key).value) / 100
+      el(key + 'Value').value = el(key).value + '%'
+    }
+    shots.forEach((key) => press(el(key), key === shot))
+    el('notes').textContent = el('bare').checked
+      ? '只隐藏前发和发饰，保持脸缘位置。切换眼睑，观察远眼轮廓和睫毛收笔。'
+      : shot === 'root'
+        ? '观察靠近镜头一侧的发根与后发上缘。发根后贴只在斜低头时生效。'
+        : '左栏固定 F，右栏调节 G。三个滑杆归零可还原 F。此页不写入工作室绑定。'
+    draw()
+  }
+  function pause() {
+    if (id !== null) cancelAnimationFrame(id)
+    el('play').textContent = '播放'
+    id = null
+  }
+  function tick(now) {
+    time = (time + Math.max(0, now - last) * 0.001 * speed) % 8
+    last = now
+    draw()
+    id = requestAnimationFrame(tick)
+  }
+  function seek(t) {
+    pause()
+    time = t
+    draw()
+  }
+  function select() {
+    const stop = bowStops.find(([, , key]) => key === location.hash.slice(1)) ?? bowStops[2]
+    seek(stop[1])
+  }
+  el('play').onclick = () => {
+    if (id !== null) return pause()
+    el('play').textContent = '暂停'
+    last = performance.now()
+    id = requestAnimationFrame(tick)
+  }
+  el('speed').onclick = () => {
+    speed = speed === 1 ? 0.25 : speed * 2
+    el('speed').textContent = speed + '×'
+  }
+  el('time').oninput = () => seek(Number(el('time').value) / 100)
+  shots.forEach(
+    (key) =>
+      (el(key).onclick = () => {
+        shot = key
+        update()
+      }),
+  )
+  for (const k of [...controls, 'lid', 'bare']) el(k).oninput = update
+  el('reset').onclick = () => {
+    for (const k of controls) el(k).value = 100
+    el('bare').checked = false
+    el('lid').value = '1'
+    update()
+  }
+  el('save').onclick = () => {
+    pause()
+    const out = document.createElement('canvas'),
+      w = source.width,
+      h = source.height
+    out.width = w * 2
+    out.height = h + 60
+    const c = out.getContext('2d')
+    c.fillStyle = '#edf4ff'
+    c.fillRect(0, 0, out.width, out.height)
+    outputs.forEach((canvas, i) => {
+      c.drawImage(canvas, i * w, 60)
+      c.fillStyle = i ? '#315ae9' : '#536984'
+      c.fillRect(i * w, 0, w, 60)
+      c.fillStyle = '#fff'
+      c.font = '600 23px Microsoft YaHei, sans-serif'
+      c.fillText(
+        i
+          ? 'G    间隙 ' +
+              el('bowGap').value +
+              '%    后贴 ' +
+              el('rootLay').value +
+              '%    远眼 ' +
+              el('farEye').value +
+              '%'
+          : 'F   立体鬓发',
+        i * w + 20,
+        39,
+      )
+      c.fillText(time.toFixed(2) + ' s', i * w + w - 120, 39)
+    })
+    out.toBlob((blob) => {
+      if (!blob) return
+      const a = document.createElement('a')
+      a.href = URL.createObjectURL(blob)
+      a.download = 'LinF-bow-' + time.toFixed(2) + 's.png'
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+    })
+  }
+  new ResizeObserver(([e]) => {
+    const { width, height } = e.contentRect
+    if (!width || !height) return
+    const w = Math.round(1080 * Math.min(width / height, 2))
+    if (w === source.width) return
+    for (const c of [source, ...outputs]) c.width = w
+    draw()
+  }).observe(outputs[0])
+  window.onhashchange = select
+  select()
+  update()
+}
+start().catch((e) => (el('notes').textContent = e.message))

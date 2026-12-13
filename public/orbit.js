@@ -1,3 +1,4 @@
+import { eyeTurn } from './bow.js'
 import { orbitFit } from './orbitfit.js'
 const clamp = (x, min = 0, max = 1) => Math.max(min, Math.min(max, x))
 const mix = (x, y, t) => x + (y - x) * t
@@ -49,7 +50,23 @@ export function orbitState(h, a, b, pose, rig, response, portrait) {
   }
   const left = eye(-1),
     right = eye(1)
-  return { a, b, depth, emote, joy, up, down, tip, left, right, gazeX, gazeY, portrait, world: h.world }
+  return {
+    a,
+    b,
+    depth,
+    emote,
+    joy,
+    up,
+    down,
+    tip,
+    left,
+    right,
+    gazeX,
+    gazeY,
+    portrait,
+    rim: h.rim,
+    world: h.world,
+  }
 }
 
 // Center of the opaque painted lash line in the source atlas sampled at
@@ -69,6 +86,7 @@ export function eyeMesh(state, part, pose, rig) {
   const arch = orbitFit.lidArch * 161
   const asym = emote * side * (pose.arch || 0)
   const half = 1 - open
+  const limit = role === 'brow' ? 0 : eyeTurn(side, a, b, rig)
 
   return (X, Y, u, v) => {
     const along = (X - side * 127) * side
@@ -144,6 +162,22 @@ export function eyeMesh(state, part, pose, rig) {
       (ball ? 0.00053 : 0.00079) * b * dx * dx +
       0.00032 * side * a * dx * dx
     const [rx, ry] = state.portrait.socket(side, dx, dy, ball)
-    return world(Xp + rx, Yp + ry)
+    if (!limit) return world(Xp + rx, Yp + ry)
+    const outside = side * dx
+    const outer = ease((outside - 12) / 86)
+    const tip = role === 'lash' ? Math.max(0, outside - 90) : 0
+    const arc = Math.exp(-((dy / 46) ** 2))
+    const shift = ball ? -2.4 - 0.067 * outside + 1.8 * arc : -4.1 - 6 * outer + 9 * arc * outer + 0.26 * tip
+    const px = Xp + rx + side * limit * shift
+    const lid = role === 'lash' || role === 'crease' || role === 'eye' || role === 'shade'
+    const dome = lid ? bow * open * ease((547 - Y) / 35) : 0
+    const py = Yp + ry + limit * ((ball ? 0.7 : 4.7) * outer - 0.1 * tip - 6.4 * dome)
+    // A soft limit turns the orbital patch back in before it meets the
+    // silhouette. Keep the external brush free to taper beyond the rim.
+    const margin = 7 - 13 * ease(tip / 32)
+    const over = side * (px - state.rim(side, py)) + margin
+    const tuck = 0.445 * (over + Math.hypot(over, 11))
+    const clear = ease((far - 0.27) / 0.37) * (rig.farEye ?? 0)
+    return world(px - side * clear * tuck, py)
   }
 }

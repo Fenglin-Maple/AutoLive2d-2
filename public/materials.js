@@ -1,3 +1,4 @@
+import {locks} from './fringe.js'
 import { rootRow, forkRow } from './sidelock.js'
 import {radiance} from './radiance.js'
 import { atlasHeight } from './wardrobe.js'
@@ -73,6 +74,7 @@ uniform vec3 layer; // depth, arch, signed crossing family
 uniform float rootArc;
 uniform float whorlGain;
 uniform float sideRelief;
+uniform vec2 bowTurn;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
@@ -231,9 +233,25 @@ void main(){
         }
       }
    }
+   // The base and wing carry some of the same painted strands. Retreat
+   // the hidden copy with the *interpolated* wing edge in all passes.
+   float air=orbital.w<0.?bowTurn.x:bowTurn.y;
+   if(layer.z==-1. && air>0.){
+      int id=orbital.w<0.?${locks.wingL.index}:${locks.wingR.index};
+      vec2 band=mix(texelFetch(bands,ivec2(int(row),id),0).xy,
+                    texelFetch(bands,ivec2(int(row)+1,id),0).xy,fract(row));
+      float reach=smoothstep(.01,.57,air)*smoothstep(258.,537.,point.y);
+      if(orbital.w<0.)sides.x=mix(sides.x,band.y-11.,reach);
+      else sides.y=mix(sides.y,band.x+11.,reach);
+   }
    float dx=min(point.x-sides.x,sides.y-point.x);
    float aa=max(.65,.57*fwidth(dx));
    col*=sides.z*smoothstep(-aa,aa,dx);
+   if(layer.z==-1.&&air>0.&&shade<.5&&shell==0.&&debugPass==0){
+     float edge=orbital.w<0.?point.x-sides.x:sides.y-point.x;
+     float shadow=exp(-max(0.,edge)/11.)+.56*(1.-smoothstep(.4,3.1,edge));
+     col.rgb*=1.-air*smoothstep(335.,567.,point.y)*vec3(.20,.125,.044)*shadow;
+   }
    bank=clamp((2.*point.x-sides.x-sides.y)/max(1.,sides.y-sides.x),-1.,1.);
    rolloff=sides.w;
    halfWidth=max(0.,sides.y-sides.x)*(375./1254.);
@@ -470,7 +488,8 @@ void main(){
    vec2 profileAxis=nasalAxis(nr,inverseRoll);
    float lipOfNose=orbital.w*profileAxis.x+(9.2+1.4*max(0.,-turn.y))*(1.-.36*profileAxis.y);
    crest=mix(crest,lipOfNose,min(1.,portrait.x)*.84);
-   if(eyePass==2)crest-=3.5;
+   if(eyePass==4)col*=smoothstep(.64,.78,.5+(st.x-.5)*orbital.w);
+   if(eyePass==2||eyePass==4)crest-=3.5;
    float horizontal=orbital.w*nr.x;
    float top=(1.-smoothstep(2.,19.,nr.y))*smoothstep(-73.,-34.,nr.y);
    float cut=fade*top*(1.-smoothstep(crest-2.5,crest+2.5,horizontal));

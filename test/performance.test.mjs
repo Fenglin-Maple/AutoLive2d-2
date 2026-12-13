@@ -182,7 +182,14 @@ test('baked responses survive the pose relay and agree across common tracking ra
     }
   }
 })
-function checkReversals(templeCurve, templeFall, partingDepth = 0, templeWidth = 0, templeDepth = 0) {
+function checkReversals(
+  templeCurve,
+  templeFall,
+  partingDepth = 0,
+  templeWidth = 0,
+  templeDepth = 0,
+  bow = 0,
+) {
   const settings = {
     ...rig,
     turn: 1.1,
@@ -197,6 +204,9 @@ function checkReversals(templeCurve, templeFall, partingDepth = 0, templeWidth =
     partingDepth,
     templeWidth,
     templeDepth,
+    bowGap: bow,
+    rootLay: bow,
+    farEye: bow,
     earTrim: 1.25,
     cheekVolume: 1.25,
     jawCurve: 1.25,
@@ -267,3 +277,5 @@ test('E preserves face and hair winding through fast reversals at maximum gains'
 test('F preserves the rolling sidelocks and their inner seams through rapid turn reversals', () =>
   checkReversals(1, 1, 1, 1, 1))
 test('F relief alone stays upright at the foreshortened side', () => checkReversals(1, 1, 1, 0, 1))
+test('G keeps the separated fringe and far eyelids upright in rapid smiling diagonal turns', () =>
+  checkReversals(1, 1, 1, 1, 1, 1))

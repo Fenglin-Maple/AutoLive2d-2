@@ -29,6 +29,9 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="eyeStudy">远眼检查 PNG</button
+  ><button id="bow">低头对照 PNG</button
+  ><button id="bowMotion">低头同轨 MP4</button
   ><button id="sidelock">鬓发分束 PNG</button
   ><button id="sidelockMotion">鬓发分束 MP4</button
   ><button id="whorl">发旋对照 PNG</button
@@ -66,7 +69,8 @@
     import { halfShot } from './torso.js'
     import { lockPose, lockCamera, lockBanks, drawLocks, lockSheetStops } from './sidelock-study.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
-    import { newRig, rest } from './rig.js'
+    import { newRig, rest, frame } from './rig.js'
+    import { bowPose, bowCamera, bowSheetStops } from './bow-study.js'
     import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
     const view = document.querySelector('canvas'),
@@ -207,12 +211,43 @@
       }
       await save('curve', await new Promise((r) => out.toBlob(r)))
     }
+    async function eyeStudy() {
+      const out = document.createElement('canvas')
+      out.width = 2280
+      out.height = 2600
+      const c = out.getContext('2d')
+      c.fillStyle = '#dbe9fb'
+      c.fillRect(0, 0, out.width, out.height)
+      const names = ['完整', '无外束', '仅外束', '去前发', '眨眼', '闭眼']
+      const wings = Object.fromEntries(['wingL', 'wingR'].map((k) => [k, { hidden: true }]))
+      for (const [j, t] of [1.65, 2.51, 0.82, 5.31].entries()) {
+        for (const [i, groups] of [{}, wings, {}, {}, {}, {}].entries())
+          for (const [n, style] of ['F', 'G'].entries()) {
+            const p = bowPose(t)
+            if (i >= 4) p.l = p.r = i === 4 ? 0.51 : 0
+            const rig = { ...whorlRig(style), groups }
+            const f = frame(p, rig),
+              o = p.x < 0 ? f.orbits.left : f.orbits.right
+            const [x, y] = f.head.world(o.x, o.y)
+            const origin = { x: 540 - 3 * x, y: 540 - 3 * y, scale: 3 }
+            r.paint(p, rig, { origin, hideFront: i === 2 ? 'exceptWings' : i === 3 })
+            const a = i * 380,
+              b = j * 650 + n * 325
+            c.drawImage(canvas, 162, 207, 756, 642, a, b, 378, 321)
+            c.fillStyle = '#304875'
+            c.font = 'bold 16px Microsoft YaHei'
+            c.fillText(style + ' · ' + names[i] + '   ' + t + 's', a + 8, b + 21)
+          }
+      }
+      await save('eyeStudy', await new Promise((ok) => out.toBlob(ok)))
+    }
     function hairPair(ctx, p, shot, w, h, study, trace = false, label = '') {
-      const side = study === 'sidelock'
+      const bow = study === 'bow',
+        side = study === 'sidelock'
       const size = canvas.width,
-        origin = (side ? lockCamera : whorlCamera)(p, shot, size, size)
+        origin = (bow ? bowCamera : side ? lockCamera : whorlCamera)(p, shot, size, size)
       const ratio = w / h
-      for (const [i, style] of (side ? ['E', 'F'] : ['D', 'E']).entries()) {
+      for (const [i, style] of (bow ? ['F', 'G'] : side ? ['E', 'F'] : ['D', 'E']).entries()) {
         const x = w * i,
           settings = whorlRig(style)
         // The opposite temple can be outside the close-up. Do not let
@@ -228,7 +263,7 @@
         ctx.fillRect(x, 0, w, h)
         r.paint(p, settings, { origin })
         ctx.drawImage(canvas, (size * (1 - ratio)) / 2, 0, size * ratio, size, x, 0, w, h)
-        if (trace)
+        if (trace && !bow)
           (side ? drawLocks : drawParting)(
             ctx,
             (side ? lockBanks : partingPoints)(p, settings),
@@ -241,12 +276,22 @@
           )
         ctx.fillStyle = i ? '#325fe8' : '#56708e'
         ctx.beginPath()
-        ctx.roundRect(x + 20, 17, i || side ? 191 : 147, 47, 11)
+        ctx.roundRect(x + 20, 17, i || side || bow ? 191 : 147, 47, 11)
         ctx.fill()
         ctx.fillStyle = '#fff'
         ctx.font = '600 25px "Microsoft YaHei",sans-serif'
         ctx.fillText(
-          side ? (i ? 'F   立体鬓发' : 'E   发旋纵深') : i ? 'E   发旋纵深' : 'D   原版',
+          bow
+            ? i
+              ? 'G   俯视修形'
+              : 'F   立体鬓发'
+            : side
+              ? i
+                ? 'F   立体鬓发'
+                : 'E   发旋纵深'
+              : i
+                ? 'E   发旋纵深'
+                : 'D   原版',
           x + 40,
           50,
         )
@@ -258,8 +303,9 @@
       }
     }
     async function hairSheet(study) {
-      const side = study === 'sidelock',
-        stops = side ? lockSheetStops : sheetStops
+      const bow = study === 'bow',
+        side = study === 'sidelock',
+        stops = bow ? bowSheetStops : side ? lockSheetStops : sheetStops
       const out = document.createElement('canvas')
       out.width = 2160
       out.height = 1080 * stops.length
@@ -267,8 +313,8 @@
       for (const [label, t] of stops) {
         hairPair(
           ctx,
-          side ? lockPose(t) : whorlPose(t),
-          side ? 'head' : 'close',
+          bow ? bowPose(t) : side ? lockPose(t) : whorlPose(t),
+          side || bow ? 'head' : 'close',
           1080,
           1080,
           study,
@@ -287,12 +333,13 @@
       let pair
       const tracks = hairTracks()
       if (study) {
-        const side = study === 'sidelock'
+        const side = study === 'sidelock',
+          bow = study === 'bow'
         pair = (t) =>
           hairPair(
             c,
-            t < 16 ? (side ? lockPose : whorlPose)(t) : tracks.motion(t - 16),
-            t < 16 && (!side || t >= 8) ? 'close' : 'head',
+            bow || t < 16 ? (bow ? bowPose : side ? lockPose : whorlPose)(t) : tracks.motion(t - 16),
+            bow ? (t < 8 ? 'head' : t < 16 ? 'eye' : 'root') : t < 16 && (!side || t >= 8) ? 'close' : 'head',
             960,
             1080,
             study,
@@ -538,6 +585,9 @@
       dual: () => clip(true),
       whorl: () => hairSheet('whorl'),
       whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      eyeStudy,
+      bow: () => hairSheet('bow'),
+      bowMotion: () => clip(true, false, false, false, 'bow'),
       sidelock: () => hairSheet('sidelock'),
       sidelockMotion: () => clip(true, false, false, false, 'sidelock'),
       curve: curveSheet,

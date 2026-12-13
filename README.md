@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## 俯视 G · 低头时的鬓发与远眼
+
+[左下对照](http://127.0.0.1:4126/bow.html#leftdown)　[右下对照](http://127.0.0.1:4126/bow.html#rightdown)　[正中低头](http://127.0.0.1:4126/bow.html#down)　[24 秒视频](output/LinF-bow/bowMotion.mp4)　[远眼分层检查](output/LinF-bow/eyeStudy.png)
+
+![左栏 F，右栏 G。观察远侧鬓发、上睫毛和近侧发根](docs/linf-bow.png)
+
+G 沿用 F 的发束。斜低头时远侧鬓发垂开，近侧发根沿头顶向后贴。眼球和外眼角在脸缘内转弯，只有上睫毛尖能伸过轮廓。工作室「光影 → 发束与衣领」新增「G 俯视修形」，三项可独立调节。旧绑定保留原值。[操作手册](docs/USAGE.md)　[制作与验证](art/V13-bow.md)
+
 ## 鬓发 F · 从额角绕到耳前
 
 [比较 E 和 F](http://127.0.0.1:4126/sidelock.html#left)　[反向](http://127.0.0.1:4126/sidelock.html#right)　[左下](http://127.0.0.1:4126/sidelock.html#leftdown)　[右下](http://127.0.0.1:4126/sidelock.html#rightdown)　[24 秒视频](output/LinF-sidelock/sidelockMotion.mp4)　[七组定格](output/LinF-sidelock/sidelock.png)

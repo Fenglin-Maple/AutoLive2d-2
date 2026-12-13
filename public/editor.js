@@ -1,3 +1,4 @@
+import { bowPose } from './bow-study.js'
 import { lockPose } from './sidelock-study.js'
 import { whorlPose, hairPreset } from './whorl-study.js'
 import { rootPose } from './root-study.js'
@@ -142,6 +143,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  bow: { label: '俯视', ticks: ['左侧低头', '正中换向', '右侧抬起'], bake: () => bowPose },
   sidelock: { label: '鬓发', ticks: ['左侧俯仰', '换向', '右侧俯仰'], bake: () => lockPose },
   whorl: { label: '发旋', ticks: ['左右平转', '低头横扫', '抬头回正'], bake: () => whorlPose },
   roots: { label: '发顶', ticks: ['截图方向', '正面', '反向俯仰'], bake: () => rootPose },
@@ -362,6 +364,9 @@ slider('sideBend', 'templeFall', '发尾下垂', 0, 100, '%', 'rig')
 slider('sideBend', 'partingDepth', '发缝纵深', 0, 100, '%', 'rig')
 slider('sideBend', 'templeWidth', '鬓发展宽', 0, 100, '%', 'rig')
 slider('sideBend', 'templeDepth', '鬓发厚度', 0, 100, '%', 'rig')
+slider('sideBend', 'bowGap', '鬓发间隙', 0, 100, '%', 'rig')
+slider('sideBend', 'rootLay', '发根后贴', 0, 100, '%', 'rig')
+slider('sideBend', 'farEye', '远眼弧度', 0, 100, '%', 'rig')
 slider('hairControls', 'templeWrap', '鬓发绕转', 0, 100, '%', 'rig')
 slider('hairControls', 'rootArc', '发根弧度', 0, 100, '%', 'rig')
 slider('hairControls', 'lockVolume', '发束厚度', 0, 100, '%', 'rig')
@@ -585,6 +590,9 @@ function refresh() {
     'partingDepth',
     'templeWidth',
     'templeDepth',
+    'bowGap',
+    'rootLay',
+    'farEye',
     'lockVolume',
     'lockOverlap',
     'pinContact',
@@ -968,7 +976,7 @@ function framing() {
     return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
   }
   if (mode !== 'sweep') return view
-  if ($('#beat').value === 'sidelock' && closeView)
+  if (['sidelock', 'bow'].includes($('#beat').value) && closeView)
     return { ...view, zoom: view.zoom * 1.53, panY: view.panY + 207 }
   if ($('#beat').value === 'whorl' && closeView)
     return { ...view, zoom: view.zoom * 1.98, panY: view.panY + 365 }
