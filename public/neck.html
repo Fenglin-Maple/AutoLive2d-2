@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · V10 下颌与颈部实验</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="./neck/study.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img src="/icon.svg" alt="" />
+          <h1>下颌与颈部</h1>
+          <small>V10 实验</small>
+        </div>
+        <nav aria-label="回放片段" class="seg">
+          <button data-track="profile" aria-pressed="true">侧转与仰头</button
+          ><button data-track="talk">说话与歪头</button>
+        </nav>
+      </header>
+      <section id="stage" aria-label="同一帧的三种处理">
+        <figure><figcaption></figcaption></figure>
+        <figure><figcaption></figcaption></figure>
+        <figure><figcaption></figcaption></figure>
+      </section>
+      <div class="panel">
+        <div class="row transport">
+          <button id="play" class="play">播放</button><output id="time">1.94 / 8.00 s</output>
+          <input
+            type="range"
+            min="0"
+            max="799"
+            step="1"
+            value="194"
+            id="clock"
+            aria-label="回放进度"
+          /><button id="speed" aria-label="回放速度">0.5×</button>
+        </div>
+        <div class="row view">
+          <div id="keys" class="row"></div>
+          <div class="row">
+            <select id="shot" aria-label="取景">
+              <option value="jaw">下颌特写</option>
+              <option value="neck">颈部放大</option>
+              <option value="face">完整头部</option>
+            </select>
+            <label><input type="checkbox" checked id="ref" /><span id="refLabel">显示 V11</span></label>
+            <label><input type="checkbox" id="mask" />显示作用区</label>
+          </div>
+        </div>
+      </div>
+      <section class="panel tuning">
+        <div class="row head">
+          <h2>柔和过渡</h2>
+          <div class="seg" aria-label="实验预设">
+            <button data-look="line">只淡线</button
+            ><button data-look="soft" aria-pressed="true">线色融合</button
+            ><button data-look="shade">保留暗部</button>
+          </div>
+          <button id="reset">恢复默认</button><button id="save">保存对照图</button>
+        </div>
+        <div class="levels">
+          <label
+            >描线淡化<output></output><input type="range" min="0" max="100" id="line" aria-label="描线淡化"
+          /></label>
+          <label
+            >肤色过渡<output></output><input type="range" min="0" max="100" id="color" aria-label="肤色过渡"
+          /></label>
+          <label
+            >过渡宽度<output></output><input type="range" min="50" max="135" id="span" aria-label="过渡宽度"
+          /></label>
+          <label
+            >颈影保留<output></output><input type="range" min="0" max="100" id="shade" aria-label="颈影保留"
+          /></label>
+        </div>
+      </section>
+      <footer>
+        <span id="status" role="status">载入角色中…</span><span>仅调整实验画面，不写入工作室和 OBS。</span>
+      </footer>
+    </main>
+    <script type="module" src="./neck/study-view.js"></script>
+  </body>
+</html>
