@@ -32,6 +32,7 @@ test(
       '/',
       '/output?bg=green',
       '/hair.html',
+      '/studio-rig.js',
       '/root.html',
       '/root-arc.js',
       '/temple-arc.js',

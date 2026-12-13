@@ -20,6 +20,7 @@ const formats = {
   dual: 'mp4',
   roots: 'png',
   temples: 'png',
+  diagonal: 'png',
   inertia: 'png',
   inertiaMotion: 'mp4',
   arch: 'png',

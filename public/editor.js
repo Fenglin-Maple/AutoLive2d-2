@@ -1,3 +1,4 @@
+import { activeHair, currentHair, studioRig, startStudio } from './studio-rig.js'
 import { bakeInertia } from './inertia-study.js'
 import { archPose } from './arch-study.js'
 import { bakeGravity } from './gravity-study.js'
@@ -33,7 +34,7 @@ const mark = (s, test) =>
 const canvas = $('#live'),
   overlay = $('#overlay'),
   ctx = overlay.getContext('2d')
-let rig = newRig(),
+let rig = studioRig(),
   edit = 4,
   part = parts.find((p) => p.id === 'cap'),
   tab = 'pose',
@@ -61,7 +62,9 @@ function toast(text) {
   toastTimer = setTimeout(() => (el.hidden = true), 2600)
 }
 try {
-  rig = parseRig(storedRig() || newRig())
+  const start = startStudio(storedRig())
+  rig = start.rig
+  if (start.previous) history.push(JSON.stringify(start.previous))
 } catch {
   toast('绑定读取失败，已用内置模型')
 }
@@ -526,6 +529,13 @@ function changeLook(changes) {
   save()
   refresh()
 }
+on('#activeHair', () => {
+  show('light')
+  const group = $('#hairPresets')
+  group.scrollIntoView({ block: 'center' })
+  const target = group.querySelector('.on') || byHair(currentHair)
+  target.focus({ preventScroll: true })
+})
 on('[data-sidelock]', (el) => {
   changeLook(hairPreset(el.dataset.sidelock))
 })
@@ -536,10 +546,23 @@ const lookFlags = ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails', 
 for (const key of lookFlags) {
   by(key).onchange = () => changeLook({ [key]: by(key).checked })
 }
+const byHair = (id) => document.querySelector('[data-sidelock="' + id + '"]')
 function refreshSidePreset() {
-  mark('[data-sidelock]', (el) =>
-    Object.entries(hairPreset(el.dataset.sidelock)).every(([key, value]) => rig[key] === value),
-  )
+  const key = activeHair(rig)
+  mark('[data-sidelock]', (el) => el.dataset.sidelock === key)
+  const code = key === 'custom' ? '自定义' : key
+  const label = key === 'V13' ? '基础' : byHair(key)?.textContent.trim().slice(1).trim() || ''
+  $('#hairId').textContent = code
+  $('#hairName').textContent = label
+  $('#hairName').hidden = !label
+  const fullName = (code + ' ' + label).trim()
+  document.title = 'Lin Studio · LinF V13 · 发型 ' + fullName
+  $('#activeHair').title = '当前发型 ' + fullName + '，点击查看预设'
+  $('#hairHint').textContent =
+    key === currentHair
+      ? '当前为最新预设 ' + currentHair + '。低头时远侧鬓发自然垂开，近侧保持顺弧。'
+      : '当前为 ' + fullName + '。刷新工作室后会自动使用「' + byHair(currentHair).textContent.trim() + '」。'
+
   by('partingLight').disabled = rig.partingDepth === 0
 }
 function refreshLook() {
@@ -1142,6 +1165,9 @@ for (const [x, y, r] of [
   $('.stars').append(star)
 }
 refresh()
+// Mirror the actual launch state for the sheet and review tabs. A single
+// undo restores the previous binding, including a custom in-between preset.
+if (history.length) save()
 window.addEventListener('load', icons)
 try {
   renderer = await createRenderer(canvas)

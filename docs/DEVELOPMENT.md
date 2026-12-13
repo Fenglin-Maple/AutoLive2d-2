@@ -48,6 +48,12 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核工作室启动方案
+
+- 在 [studio-rig.js](../public/studio-rig.js) 的发型列表末尾追加最新方案，和 [index.html](../public/index.html) 中的预设按钮保持同序。新增发型参数时在 `hairPreset` 中同时列出旧方案对应的关闭值。基础绑定和老版本对照仍使用 `newRig()`。
+- 运行 `node --test test/studio.test.mjs`，检查末项、重载、还原、自定义设置和两个低头角的弧线。运行 `npm run export` 后点击「C / K 斜低头 PNG」，对照同样输入下左右两鬓。当前检查图存放在本机 `output/LinF-inertia/diagonal.png`。
+- 用独立端口选 C 和 A、关闭脸部阴影再刷新。应显示 K 和 B，阴影保持关闭，Ctrl+Z 能回到 C 和 A。再改一个发型参数确认「自定义」和刷新行为。[制作记录](../art/V13-startup.md)
+
 ## 复核发束惯性 K
 
 1. 运行 `node --test test/inertia.test.mjs test/gravity.test.mjs test/server.test.mjs`，再运行 `npm test`。全套测试包含最大强度下 320 帧转头、俯仰和歪头叠加的三角形朝向检查。

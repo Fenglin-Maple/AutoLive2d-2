@@ -21,7 +21,8 @@
     <script type="module">
       import { createRenderer, sizeCanvas } from './renderer.js'
       import { breathe, halfShot } from './torso.js'
-      import { newRig, rest, parseRig, mix } from './rig.js'
+      import { studioRig } from './studio-rig.js'
+      import { rest, parseRig, mix } from './rig.js'
       const canvas = document.querySelector('canvas')
       const args = new URLSearchParams(location.search)
       const shot = args.get('shot') === 'torso' ? halfShot : {}
@@ -29,7 +30,7 @@
       const r = await createRenderer(canvas)
       let pose = rest(),
         target = rest(),
-        rig = newRig(),
+        rig = studioRig(),
         last = 0,
         connected = false,
         stamp = 0

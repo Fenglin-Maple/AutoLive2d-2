@@ -11,11 +11,14 @@
   <body>
     <header class="appbar">
       <div class="logo"><img src="/icon.svg" alt="" />Lin Studio</div>
-      <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
-      ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
+      <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b>
+      <button id="activeHair" aria-controls="hairPresets" title="查看发型预设">
+        <span>发型</span><b id="hairId"></b><span id="hairName"></span><i data-lucide="chevron-down"></i>
+      </button>
+      <small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
       <div class="grow"></div>
-      <a href="/hair.html" class="fitLink" target="_blank" title="发束厚度与高光对照"
-        ><i data-lucide="columns-2"></i><span>V13 对照</span></a
+      <a href="/hair.html" class="fitLink" target="_blank" title="V12 与 V13 基础发型的厚度及高光对照"
+        ><i data-lucide="columns-2"></i><span>基础发型对照</span></a
       >
       <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
         ><i data-lucide="layers-3"></i><span>前发对照</span></a
@@ -280,7 +283,7 @@
             </section>
             <section>
               <h2>发束与衣领<a class="link" href="/hair.html" target="_blank">V13 对照</a></h2>
-              <div class="segmented hairPresets">
+              <div class="segmented hairPresets" id="hairPresets" role="group" aria-label="发型预设">
                 <button data-sidelock="C" title="保留发根弧度和鬓发绕转，关闭顺滑、下垂和纵深">C 原弧</button>
                 <button data-sidelock="D" title="在 C 上增加主弧顺滑和发尾下垂，关闭纵深">D 顺弧垂落</button>
                 <button data-sidelock="E" title="在 D 上增加发缝纵深，保留发根明暗设置">E 发旋纵深</button>
@@ -301,6 +304,7 @@
                   K 发束惯性
                 </button>
               </div>
+              <p id="hairHint"></p>
               <p>
                 <a href="/gravity.html" target="_blank" class="link">G / H 重力对照</a>　<a
                   href="/bow.html"
@@ -334,8 +338,8 @@
               </p>
               <div id="hairControls"></div>
               <p>
-                关闭独立呆毛，将头发随动三项、鬓发遮挡修正、额角底发至远眼弧度各项，以及鬓发绕转与发根弧度调至 0%，可恢复
-                V13。<a class="link" href="/root.html" target="_blank">发顶弧面对照</a>
+                关闭独立呆毛，将头发随动三项、鬓发遮挡修正、额角底发至远眼弧度各项，以及鬓发绕转与发根弧度调至
+                0%，可恢复 V13。<a class="link" href="/root.html" target="_blank">发顶弧面对照</a>
               </p>
               <h2>
                 <label class="toggle" title="鬓发绕转时显示独立的发旋游丝和卷鬓"

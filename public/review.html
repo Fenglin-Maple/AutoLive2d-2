@@ -67,12 +67,13 @@
     import { storedRig } from './version.js'
     import { createRenderer } from './renderer.js'
     import { createRenderer as prev } from './v12/renderer.js'
-    import { rest, newRig, parseRig, parts } from './rig.js'
+    import { previewRig } from './studio-rig.js'
+    import { rest, parts } from './rig.js'
     import { review, clayComparison, mouthStudy, mapStudy } from './review.js'
     const c = document.querySelector('canvas'),
       msg = document.querySelector('#msg')
     try {
-      const rig = parseRig(storedRig() || newRig())
+      const rig = previewRig(storedRig())
       const buffers = [document.createElement('canvas'), document.createElement('canvas')]
       for (const tile of buffers) tile.width = tile.height = 720
       const painters = await Promise.all([prev(buffers[0]), createRenderer(buffers[1])])

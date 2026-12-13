@@ -29,6 +29,7 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="diagonal">C / K 斜低头 PNG</button
   ><button id="inertia">发束惯性 PNG</button
   ><button id="inertiaMotion">发束惯性 MP4</button
   ><button id="arch">呆毛起翘 PNG</button
@@ -286,6 +287,16 @@
           crestCell(c, bowPose(t), 'crest', n, 1080 * n, j * 714, 1080, 714, label, false, 'arch')
       await save('arch', await new Promise((ok) => out.toBlob(ok)))
     }
+    async function diagonalSheet() {
+      const out = Object.assign(document.createElement('canvas'), { width: 1800, height: 1664 })
+      const ctx = out.getContext('2d')
+      for (const [i, x] of [-1, 1].entries()) {
+        const p = { ...rest(), x, y: 1 }
+        for (let n = 0; n < 2; n++)
+          crestCell(ctx, p, 'head', n, n * 900, i * 832, 900, 832, i ? '右下' : '左下', false, 'diagonal')
+      }
+      await save('diagonal', await new Promise((ok) => out.toBlob(ok)))
+    }
     async function inertiaSheet() {
       const out = Object.assign(document.createElement('canvas'), {
         width: 2160,
@@ -303,7 +314,16 @@
     function crestCell(ctx, p, mode, n, x, y, w, h, label, guide = false, study = '') {
       const arch = study === 'arch',
         inertia = study === 'inertia'
-      const rig = whorlRig(inertia ? (n ? 'K' : 'J') : arch ? (n ? 'J' : 'I') : n ? 'I' : 'H')
+      const pairs = { diagonal: 'CK', inertia: 'JK', arch: 'IJ' }
+      const labels = {
+        C: 'C   原弧',
+        H: 'H   原版',
+        I: 'I   独立呆毛',
+        J: 'J   呆毛与鬓发',
+        K: 'K   发束惯性',
+      }
+      const style = (pairs[study] ?? 'HI')[n] ?? 'I'
+      const rig = whorlRig(style)
       if (n === 2) rig.groups.crest = { hidden: true, shapes: {} }
       const o = (inertia ? inertiaCamera : arch ? archCamera : crestCamera)(p, mode, w, h)
       const scale = canvas.width / Math.max(w, h)
@@ -341,19 +361,7 @@
         ctx.roundRect(18, 16, 178, 46, 12)
         ctx.fill()
         ctx.fillStyle = '#fff'
-        ctx.fillText(
-          inertia
-            ? n
-              ? 'K   发束惯性'
-              : 'J   呆毛与鬓发'
-            : arch
-              ? n
-                ? 'J   呆毛与鬓发'
-                : 'I   独立呆毛'
-              : ['H   原版', 'I    独立呆毛', 'I    隐藏呆毛'][n],
-          36,
-          48,
-        )
+        ctx.fillText(n === 2 ? 'I    隐藏呆毛' : labels[style], 36, 48)
         if (label) {
           ctx.fillStyle = '#324d72'
           ctx.fillText(label, w - 92, 48)
@@ -832,6 +840,7 @@
       dual: () => clip(true),
       whorl: () => hairSheet('whorl'),
       whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      diagonal: diagonalSheet,
       inertia: inertiaSheet,
       inertiaMotion: () => clip(true, false, false, false, 'inertia'),
       arch: archSheet,
