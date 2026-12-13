@@ -1,3 +1,5 @@
+import { stillExpression, expressionState } from './expression.js'
+import { profileState } from './profile.js'
 import { torsoFrame, stillCloth } from './torso.js'
 import { drapeFrame } from './drape.js'
 import { stillHair } from './locks-motion.js'
@@ -26,6 +28,7 @@ export const rest = () => ({
   mouth: 0,
   ...stillHair,
   ...stillCloth,
+  ...stillExpression,
   jawLag: 0,
   spread: 0,
   press: 0,
@@ -72,6 +75,10 @@ export const rest = () => ({
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
   version: rigVersion,
+  jawCurve: 1,
+  rearVolume: 1,
+  smileFollow: 1,
+  talkFollow: 1,
   earTrim: 1,
   cheekVolume: 1,
   bodyTurn: 1,
@@ -114,6 +121,9 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 10) {
+    for (const k of ['jawCurve', 'rearVolume', 'smileFollow', 'talkFollow']) out[k] = num(data[k], 0, 1.25)
+  }
   if (data.version >= 9) {
     for (const key of ['earTrim', 'cheekVolume', 'bodyTurn', 'breathe', 'fabric'])
       out[key] = num(data[key], 0, 1.25)
@@ -197,8 +207,10 @@ export function frame(pose, rig) {
     b = y * rig.tilt,
     up = Math.max(0, -b),
     down = Math.max(0, b)
+  const profile = profileState(a, b, rig)
   const trim = (rig.trim ?? 0.83) * smooth(0.08, 1.04, Math.abs(a))
-  const lips = mouthShape(pose, rig)
+  const response = expressionState(pose, rig)
+  const lips = mouthShape(pose, rig, response)
   const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge, rig)
   const drift = pose.sway * rig.physics,
     swing = (pose.swing ?? 0) * rig.physics,
@@ -206,7 +218,7 @@ export function frame(pose, rig) {
   const ws = weights(x, y)
   const ox = pose.torsoX ?? 0
   const sail = (pose.sail ?? 0) * rig.physics
-  const eyes = orbitState(h, a, b, pose, rig)
+  const eyes = orbitState(h, a, b, pose, rig, response)
   const oral = oralProject(h, lips, rig)
   function strand(side, t) {
     const key = side < 0 ? 'lagL' : 'lagR',
@@ -270,10 +282,11 @@ export function frame(pose, rig) {
       const w = 1 + 0.062 * a * a - 0.204 * trim,
         hh = 1 - 0.052 * b * b - 0.057 * trim
       return (X, Y, u, v) => {
+        const [rearX, rearY] = profile.dome(u, v)
         const edge = 4 * u * (1 - u) * 4 * v * (1 - v)
         return h.world(
-          cx + X * w + edge * (68 - 32 * trim) * a,
-          cy + (Y - 376) * hh + edge * b * 49 + 15 * down + 27 * down * (1 - smooth(0, 0.44, v)),
+          cx + rearX + X * w + edge * (68 - 32 * trim) * a,
+          cy + rearY + (Y - 376) * hh + edge * b * 49 + 15 * down + 27 * down * (1 - smooth(0, 0.44, v)),
         )
       }
     }
@@ -286,16 +299,20 @@ export function frame(pose, rig) {
       // a second cheek. Keep the earlobe attached in both pitch directions.
       const bend = strength * (0.44 + exposed * 0.56)
       const raised = exposed * Math.min(1.25, strength * (rig.earTrim ?? 1)) * smooth(0, 1, up)
-      const centerY = cy - bend * (5 + 9 * up - 3 * down) - 5 * raised
-      const sx = 0.78 + 0.33 * visible - 0.23 * bend - 0.1 * raised
-      const height = 133 - 15 * bend - 16 * raised
+      const reveal = profile.ear(side)
+      const centerY = cy - bend * (5 + 9 * up - 3 * down) - 5 * raised + reveal * (4 + 8 * up)
+      const sx = 0.78 + 0.33 * visible - 0.23 * bend - 0.1 * raised + 0.07 * reveal
+      const height = 133 - 15 * bend - 16 * raised + reveal * (2 + 8 * up)
       const rim = h.rim(side, centerY)
       const attach =
         mix(cx, rim + side * (4 - 8 * bend - 5 * raised), 0.93 * exposed) - side * 6 * bend * (1 - exposed)
       return (X, Y, u, v) => {
         const y = centerY + (v - 0.5) * height
         const follow = clamp(h.rim(side, y) - rim, -36, 36)
-        return h.world(attach + (u - 0.5) * 89 * sx + 0.53 * bend * follow, y)
+        return h.world(
+          attach + (u - 0.5) * 89 * sx + 0.53 * bend * follow + side * reveal * (2.5 + 7 * (0.5 - v)),
+          y,
+        )
       }
     }
     if (role === 'silk') {
@@ -357,12 +374,13 @@ export function frame(pose, rig) {
       return (X, Y, u, v) =>
         h.world(
           cheekX +
-            (u - 0.5) * 151 * (1 - 0.34 * side * a) +
+            (u - 0.5) * (151 + 16 * e.action.glow) * (1 - 0.34 * side * a) +
             side * (5 * lips.broad - 6 * lips.pout) +
             0.18 * lips.hinge.slide,
           cheekY +
             (v - 0.5) * 123 -
-            15 * e.cheek +
+            15 * e.cheek -
+            9 * e.action.pad +
             0.31 * lips.hinge.travel -
             5.8 * lips.broad +
             side * 2.2 * (pose.corner || 0),
@@ -417,6 +435,8 @@ export function frame(pose, rig) {
       return [px, py]
     }
   }
+  model.expression = response
+  model.profile = profile
   model.orbits = eyes
   model.lips = lips
   model.head = h

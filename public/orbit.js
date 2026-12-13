@@ -8,7 +8,7 @@ function ease(x) {
 
 // Both eyes, skin, nose and blush are evaluated before head roll. Angles
 // are dimensionless fractions of the two calibrated axes in anatomy.js.
-export function orbitState(h, a, b, pose, rig) {
+export function orbitState(h, a, b, pose, rig, response) {
   const depth = rig.depthCue ?? 1,
     emote = rig.emote ?? 1
   const joy = ease((pose.smile - 0.23) / 0.76),
@@ -26,6 +26,7 @@ export function orbitState(h, a, b, pose, rig) {
   function eye(side) {
     const far = Math.max(a * side, 0),
       near = Math.max(0, -a * side)
+    const action = side < 0 ? response.left : response.right
     const wink = ease(close(side) - close(-side))
     const cheek =
       clamp(
@@ -38,12 +39,13 @@ export function orbitState(h, a, b, pose, rig) {
     const open =
       (1 - close(side)) *
       (1 - 0.14 * down * down - 0.035 * far * down - 0.073 * far * up) *
-      (1 - 0.13 * cheek)
+      (1 - 0.13 * cheek) *
+      (1 - action.narrow)
     const [x, y] = h.anchor('eye', side)
     const sx = far ? farScale : nearScale
     const irisX = far ? nearScale * ratio : sx
     const sy = 1 - 0.07 * b * b - 0.038 * far
-    return { side, near, far, x, y, open, cheek, wink, sx, sy, irisX }
+    return { side, near, far, action, x, y, open, cheek, wink, sx, sy, irisX }
   }
   const left = eye(-1),
     right = eye(1)
@@ -61,7 +63,7 @@ function lashAt(u) {
 export function eyeMesh(state, part, pose, rig) {
   const { side, role } = part
   const { a, b, world, depth, emote, joy, down, gazeX, gazeY } = state
-  const { far, near, x, y, open, cheek, wink, sx, sy, irisX } = side < 0 ? state.left : state.right
+  const { far, near, action, x, y, open, cheek, wink, sx, sy, irisX } = side < 0 ? state.left : state.right
   const { smile, brow } = pose
   const ball = role === 'iris' || role === 'spark' || role === 'glaze'
   const arch = orbitFit.lidArch * 161
@@ -74,18 +76,27 @@ export function eyeMesh(state, part, pose, rig) {
     const bow = 4 * t * (1 - t)
     // A blink sweeps down. A happy closure raises the cheeks and curves up.
     const smileLid = clamp(0.8 * joy + 0.23 * wink + 0.21 * cheek)
-    const closeY = 553 - 13 * smileLid + (7 - (7 + arch) * smileLid) * bow - 3.1 * t + 4.1 * down
+    const closeY =
+      553 -
+      action.pad * (1.4 + 4.6 * bow) -
+      13 * smileLid +
+      (7 - (7 + arch) * smileLid) * bow -
+      3.1 * t +
+      4.1 * down
     const follow = (4.1 * gazeY - 2.4 * cheek) * open
     if (ball) {
       X += gazeX * (20 - 4 * far) + side * 3
-      Y += gazeY * 14
+      // Follow the rising lid by shifting the eye as a unit; its diameter
+      // and the alignment of the pupil, gloss and catchlights are preserved.
+      Y += gazeY * 14 - 11.5 * action.pad
       if (role === 'spark') {
         X -= gazeX * 7 + 6 * a + rig.lightX * 5
         Y -= gazeY * 5 + 4 * b + rig.lightY * 3
       }
     } else if (role === 'eye' || role === 'shade') {
       const floor = ease((Y - 527) / 58)
-      const raised = Y + (bow * 8.7 - 2.9) * floor - 10 * cheek * floor * (0.4 + 0.6 * bow)
+      const raised =
+        Y + (bow * 8.7 - 2.9) * floor - (10 * cheek + 5.9 * action.pad) * floor * (0.4 + 0.6 * bow)
       Y = mix(closeY + 0.018 * (Y - 530), raised, open) + follow
     } else if (role === 'lash') {
       const base = lashAt(side < 0 ? u : 1 - u)
@@ -93,11 +104,18 @@ export function eyeMesh(state, part, pose, rig) {
         closeY + 0.75 * (Y - base) - 0.53 * Math.max(0, Y - base - 8) + smileLid * 2.8 * (1 - bow)
       Y = mix(Y, closed, half) + follow - 3 * cheek * bow * open
     } else if (role === 'lower') {
-      Y = mix(Y + 6.1 * bow - 10 * cheek * (0.4 + 0.6 * bow), closeY + 3 + (Y - 576) * 0.29, half) + follow
+      Y =
+        mix(
+          Y + 6.1 * bow - (10 * cheek + 5.9 * action.pad) * (0.4 + 0.6 * bow),
+          closeY + 3 + (Y - 576) * 0.29,
+          half,
+        ) + follow
     } else if (role === 'crease') {
-      Y += half * (43 - 29 * smileLid) + follow - 3 * cheek
+      Y += half * (43 - 29 * smileLid) + follow - 3 * cheek - 3 * action.pad
     } else if (role === 'brow') {
       Y += -brow * 30 - smile * 6 + along * (0.14 * brow + 0.053 * smile) - 4 * near + down * 3
+      // The inner third and arch do more of the work than the brow tail.
+      Y -= action.brow * (0.66 + 0.45 * bow - 0.24 * t) + action.pad * (4.1 * bow - 5.6 * t)
       Y += emote * (wink * 6.2 - 5 * joy * bow + 3.4 * gazeY) - (13 + along * 0.15) * asym
     }
     // Iris and specular are on a rounded eyeball. Its gaze and size remain

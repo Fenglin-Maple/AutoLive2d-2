@@ -514,8 +514,16 @@ export function projectHair(h, a, b, rig, pose, strand) {
       const [x, y] = sample(X, Y, u, v)
       const weight =
         wing || cheek ? ease(wing ? 464 : 497, wing ? 610 : 650, Y) * (1 - ease(179, 309, Math.abs(X))) : 0
+      // Comb the overlapping temple windows towards the front of the
+      // helix. Shared coordinates leave the root and eye clearance fixed.
+      const earSpace =
+        ease(0.38, 1, near) *
+        (1 - ease(0.02, 0.74, Math.abs(b))) *
+        ease(159, 284, Math.abs(X)) *
+        ease(322, 524, Y) *
+        (1 - ease(554, 674, Y))
       const slide = clear * ease(523, 656, Y) * (1 - ease(210, 293, Math.abs(X)))
-      return h.world(x + dx * weight + side * 13 * slide, y + dy * weight - 15 * slide)
+      return h.world(x + dx * weight + side * (13 * slide - 19 * earSpace), y + dy * weight - 15 * slide)
     }
   }
 }

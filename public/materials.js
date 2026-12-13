@@ -41,6 +41,8 @@ uniform float pinSlide;
 uniform vec4 articulation;
 uniform float depthCue;
 uniform vec2 contourCue;
+uniform float rearVolume;
+uniform vec2 expressionLight;
 uniform vec2 gaze;
 out vec4 colorOut;
 uniform sampler2D art;
@@ -158,6 +160,10 @@ void main(){
  float x=st.x*2.-1.;
  float y=st.y;
  if(effect==1){
+   // Roll the visible scalp behind the temple above the exposed ear.
+   // The hair behind the skin supplies the pixels revealed through the locks.
+   float recession=rearVolume*(1.-smoothstep(.51,.611,y))*(1.-smoothstep(.27,.94,abs(turn.y)));
+   if(-sign(turn.x)*x>1.-.199*recession)discard;
    // A clean region of the actual face texture supplies the base skin.
    // Geometry, graded rim and key light follow the projected hull.
    vec3 skin=col.rgb/max(.01,col.a);
@@ -188,8 +194,9 @@ void main(){
    float r=length(st*2.-1.);
    float stripes=smoothstep(.83,1.,cos(st.x*55.+st.y*20.));
    float rose=1.-smoothstep(.07,1.,r);
-   float intensity=.242+.07*joy+.038*max(0.,turn.y)+.092*orbital.z;
-   col=solid(mix(vec3(1.,.40,.41),vec3(.98,.52,.57),y),rose*(intensity+stripes*.14));
+   float glow=orbital.w<0.?expressionLight.x:expressionLight.y;
+   float intensity=.242+.086*glow+.07*joy+.038*max(0.,turn.y)+.092*orbital.z;
+   col=solid(mix(vec3(1.,.40,.41),vec3(.98,.52,.57),y),rose*(intensity+stripes*(.14+.056*glow)));
  }else if(effect==5){
    float distance=y-(.04+x*x*.28);
    float occlusion=.42*(1.-smoothstep(-.02,.36,distance));
@@ -247,7 +254,17 @@ void main(){
  }else if(effect==8){
    vec4 opposite=texture(art,vec2(1.-uv.x,uv.y));
    float cover=1.-smoothstep(.59,.95,y)*(1.-.27*smoothstep(.25,.90,abs(turn.x)));
+   float rear=smoothstep(-.35,.60,-sign(turn.x)*x);
+   float fullness=min(1.,rearVolume)*rear*smoothstep(.37,.67,y);
+   cover=mix(cover,1.-smoothstep(.76,.96,y),fullness*.84);
    col=mix(opposite,col,smoothstep(-.20,.20,turn.x))*cover;
+   col.rgb*=1.+fullness*(.074-.28*smoothstep(.62,.89,y));
+ }else if(effect==9){
+   // The root merges into skin. Keep the painted antihelix distinct.
+   float outer=orbital.w*x;
+   float contact=smoothstep(-.73,-.09,outer+.27*(.6-y));
+   float lobe=1.-smoothstep(.65,.94,y)*(1.-smoothstep(-.37,.16,outer));
+   col*=contact*lobe;
  }else if(effect==41||effect==42){
    vec2 p=uv*vec2(1122.,1402.);
    float split=max(6.,164.-.26*(p.y-820.));

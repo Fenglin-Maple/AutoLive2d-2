@@ -1,3 +1,4 @@
+import { expressionState } from './expression.js'
 import { speechFit } from './speechfit.js'
 import { hingeFor } from './jaw.js'
 import { orbitFit } from './orbitfit.js'
@@ -15,7 +16,7 @@ export function lipUV(id, u, v) {
   if (id === 'lip') return [c.left + 0.5 + u * (c.right - c.left), k[0] + 0.5 + v * (k[1] - k[0])]
   return [c.left + 0.5 + u * (c.right - c.left), k + 0.5 + (v - 0.5) * (id === 'lipLower' ? 46 : 30)]
 }
-export function mouthShape(p, rig = {}) {
+export function mouthShape(p, rig = {}, response = expressionState(p, rig)) {
   const pressure = sat(p.press || 0)
   const open = sat(p.mouth) * (1 - pressure),
     size = open ** 0.86
@@ -33,18 +34,20 @@ export function mouthShape(p, rig = {}) {
     Math.max(13, 26 + 22 * smile + 16 * size + 12 * broad + 2 * pressure) *
       (1 - (1 - speechFit.roundWidth) * round) +
     2 +
-    5.2 * round * size
+    5.2 * round * size +
+    3.7 * response.parting
   const relaxed = 54 * (1 - 0.1 * smile) + 0.18 * (2 * width * speechFit.aspect - 54)
   const target = relaxed + grin * (2 * width * orbitFit.mouthAspect - relaxed) * 0.69
   const rounded = target * (1 - 0.46 * round) + 0.46 * round * Math.min(56, 2 * width * speechFit.roundAspect)
-  const height = size * rounded * (1 - 0.12 * broad) * (1 + 0.15 * round)
+  const height = size * (rounded + 4.6 * response.parting) * (1 - 0.12 * broad) * (1 + 0.15 * round)
   const hinge = hingeFor(p, rig, height)
   const share = speechFit.upper + 0.213 * round - 0.068 * grin
   const arch = (2.2 + 11 * smile + 3.2 * broad - 2.6 * grin * size) * (1 - 0.83 * round)
   const lipRise = -4.2 * grin * size - 1.7 * broad * size
   function edges(t) {
     const r = Math.max(0, 1 - t * t)
-    const corners = -arch * t * t + 0.65 * smile - 6 * t * skew + lipRise
+    const corners =
+      -arch * t * t - response.curl * t * t * (1.6 - 0.6 * t * t) + 0.65 * smile - 6 * t * skew + lipRise
     const h = Math.max(0.16, height * (0.004 + 0.996 * r ** (0.605 - 0.11 * round)))
     const bow = (1 - round) * size * (1.25 * Math.exp(-t * t * 21) - 0.47) * r
     const upper = corners - share * h + bow
@@ -52,7 +55,10 @@ export function mouthShape(p, rig = {}) {
   }
   const top = edges(0).upper,
     bottom = edges(0).lower
-  const toothBand = Math.min(11, (3.35 + height * speechFit.toothRatio + 1.5 * broad) * (1 - 0.73 * round))
+  const toothBand = Math.min(
+    12.5,
+    (3.35 + 2.2 * response.parting + height * speechFit.toothRatio + 1.5 * broad) * (1 - 0.73 * round),
+  )
   function point(id, u, v) {
     const t = 2 * u - 1
     const { corners, h, upper, lower } = edges(t)

@@ -31,6 +31,8 @@ npm start
 | `npm run fit` | 从整人白模重建中立头部、标注数据和 OBJ |
 | `npm run validate:head` | 重新计算头部验证结果 |
 | `npm run fit:eyes` | 从眼部标注重建 orbitfit.js |
+| `npm run inspect:pose -- profile 1.94` | 检查左上角的下颌、耳朵进入脸内的权重和后脑发层，右上角用 4.22 |
+| `npm run inspect:pose -- dialogue 3.53` | 比较同帧开关两项联动时的眉眼、脸颊和嘴角，换用 5.98 观察收笑 |
 | `npm run inspect:pose -- corners 6.04` | 单独核对近、远腮线与下巴中心，左上用 1.12，正低头用 4.85 |
 | `npm run inspect:pose -- torso 3.72` | 在同一姿态切换衣饰惯性，比较肩缝、胸针与飘带位置，再用 4.07 检查回弹 |
 | `npm run inspect:pose -- hair 1.99` | 查看指定帧的姿态、网格点和消息大小，换用 turn、acting 或 speech 可检查其他轨迹 |
@@ -39,17 +41,24 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核 V10
+
+- 在 [侧脸与神态对照](http://127.0.0.1:4126/performance.html)看 V9 与当前版本。打开下颌对照线检查颏底和耳下转折。关闭局部特写检查后脑、发根和头顶。选择[说话与微笑](http://127.0.0.1:4126/performance.html#dialogue)检查曲线拖动、连续播放与慢放。
+- 运行 `node --test test/performance.test.mjs` 可单独复核本轮的几何、状态、迁移、时间采样与快速换向。在 [V10 制作记录](../art/V10.md) 查看校验值、限制和演示时刻。关闭新参数只消除对应的算法贡献，完整旧版使用 `public/v9` 渲染。
+- 耳朵按模板位 1 分两次绘制。若出现漏层，在整人、仅看本层、PSD 预览中分别复现。检查写入皮肤的绘制顺序、内侧淡入权重以及发根裁切。麦克风不参与表情推理。
+- 比对时注意 V10 的 24 秒视频顺序。0–8 秒为仰头与侧转，8–16 秒为说话和笑容。同轨版尾段截取两组 2 秒画面分别半速播放。单角色版尾段为手势和灯光。
+
 ## 复核 V9
 
-- 对照页使用 `public/v8` 和当前渲染器，旧版长发页固定到 V7 与 V8。冻结快照后不要批量替换历史目录的导入。V8 与 V9 共用原衣服图，V9 在上传纹理时生成分区。
-- 运行 `node --test test/torso.test.mjs` 可单查本轮回归。看[四角](http://127.0.0.1:4126/torso.html)时，检查远侧重合、近侧饱满、正低头不变。看[换向](http://127.0.0.1:4126/torso.html#torso)时，观察条纹在领尖接合、星形胸针位置和三条飘带。用[版本记录](../art/V9.md)的时间点比对视频。
+- V9 对照页固定使用 `public/v8` 和 `public/v9`，旧版长发页固定到 V7 与 V8。冻结快照后不要批量替换历史目录的导入。V8 与 V9 共用原衣服图，V9 在上传纹理时生成分区。
+- 运行 `node --test test/torso.test.mjs` 可单查肩颈与四角回归。看[四角](http://127.0.0.1:4126/torso.html)时，检查远侧重合、近侧饱满、正低头不变。看[换向](http://127.0.0.1:4126/torso.html#torso)时，观察条纹在领尖接合、星形胸针位置和三条飘带。用[版本记录](../art/V9.md)的时间点比对视频。
 - 绑定页中饰件继承衣服的手调网格。投影再叠加自己的网格。新增贴图片区必须留透明采样边距，同步核对 `patch`、原始 `uv` 和归一化高度。生成 PSD 后检查单独图层以及整体回读。
 - 本轮界面验证包括衣饰单层编辑、半身取景和输出同步。修改控制字段时，别漏掉 `rest()`、导入范围、旧配置迁移、编辑器刷新和消息长度测试。
 
 ## 导出与离线包
 
 1. 运行 `npm run export`，打开 [导出页](http://127.0.0.1:4127/)，选择检查图、视频与分层包。浏览器使用 WebGL 2 和 WebCodecs H.264。使用内置绑定，导出结果带时间戳，保存在 `output`。
-2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v9-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
+2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v10-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
 3. `npm run psd` 从标准命名的分层 ZIP 生成 PSD，目标已存在时不会覆盖。试验时可用 `npm run psd -- output/选定图层.zip output/新文件.psd`。用 `npm run check:stack` 回读标准命名的两份文件，核对逐层像素和整体合成误差。
 4. 更新文档和测试，运行 `npm test` 与 `git diff --check`，提交准备发布的源文件。运行 `npm run pack:offline` 校验模型与静态图层，将已跟踪文件、当前版本的导出物、两个追踪模型与锁文件对应的已安装依赖装入离线 ZIP。脚本检查已跟踪文件的改动，包内 `release.json` 记录提交和文件哈希。离线包无需 Git 环境即可运行，重新打包需要 Git 工作目录。已有同名 ZIP 时可以传入 `npm run pack:offline -- Lin-Studio-local.zip`。
 5. 复核视频、发布包和 `git status`，用带注释的 Git 标签标记验证过的提交。本地标签不自动上传。
@@ -62,6 +71,9 @@ npm start
 | [art/prompts.md](../art/prompts.md) | 最初的分层参考关系及提示词 |
 | [public/assets](../public/assets) | 部件、原画、整人白模、深度、法线与口型图集 |
 | [art/antigravity.md](../art/antigravity.md) | Antigravity CLI 的四组提示词及图像使用记录 |
+| [public/profile.js](../public/profile.js) 和 [volume.js](../public/volume.js) | 分侧耳廓遮挡、发壳下缘和下颌修形 |
+| [public/expression.js](../public/expression.js) 和 [dialogue.js](../public/dialogue.js) | 笑肌联动、说话神态与两条检查轨迹 |
+| [public/performance-view.js](../public/performance-view.js) | 版本对照、下颌叠线与表情时序曲线 |
 | [public/parts.js](../public/parts.js) | 88 个部件，头部相关 69 个。头发 28 层，口型 10 层，合计 64,318 个三角形 |
 | [public/anatomy.js](../public/anatomy.js) 和 [headmodel.js](../public/headmodel.js) | 颅骨、脸颊和下颌的三维截面以及可见轮廓计算 |
 | [public/fringe.js](../public/fringe.js) 和 [volume.js](../public/volume.js) | 前发分束、曲面深度和头部轮廓修形 |

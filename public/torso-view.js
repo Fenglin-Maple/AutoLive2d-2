@@ -1,9 +1,9 @@
 import * as v8 from './v8/rig.js'
-import * as v9 from './rig.js'
+import * as v9 from './v9/rig.js'
 import { createRenderer as previous } from './v8/renderer.js'
-import { createRenderer } from './renderer.js'
-import { bakeCorners, bakeTorso, keyTimes } from './turns.js'
-import { bakeSweep } from './motion.js'
+import { createRenderer } from './v9/renderer.js'
+import { bakeCorners, bakeTorso, keyTimes } from './v9/turns.js'
+import { bakeSweep } from './v9/motion.js'
 const $ = (id) => document.getElementById(id)
 const on = (button, yes) => button.setAttribute('aria-pressed', String(yes))
 const versions = [v8, v9]

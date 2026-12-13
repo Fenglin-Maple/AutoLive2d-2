@@ -54,6 +54,8 @@ function shaders(gl) {
       'articulation',
       'depthCue',
       'contourCue',
+      'rearVolume',
+      'expressionLight',
       'gaze',
     ].map((name) => [name, gl.getUniformLocation(p, name)]),
   )
@@ -227,6 +229,8 @@ export async function createRenderer(canvas) {
     gl.uniform3f(u.bridge, ...ridge, rig.groups.bridge?.hidden ? 0 : 1)
     gl.uniform2f(u.gaze, eyes.gazeX, eyes.gazeY)
     gl.uniform1f(u.depthCue, eyes.depth)
+    gl.uniform1f(u.rearVolume, rig.groups.crown?.hidden || rig.groups.cap?.hidden ? 0 : get.profile.body)
+    gl.uniform2f(u.expressionLight, get.expression.left.glow, get.expression.right.glow)
     gl.uniform2f(
       u.contourCue,
       (rig.contour ?? 1) * (rig.earTrim ?? 1),
@@ -401,6 +405,18 @@ export async function createRenderer(canvas) {
           gl.uniform1f(u.shell, thickness)
           gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
           gl.uniform1f(u.shell, 0)
+        }
+        // Two disjoint passes. Outside the face the helix stays visible.
+        // Inside, only the near ear turns forward over the cheek.
+        if (role === 'ear' && !ignoreClips) {
+          gl.enable(gl.STENCIL_TEST)
+          gl.stencilMask(0)
+          gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP)
+          gl.stencilFunc(gl.EQUAL, 0, 1)
+          gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
+          gl.stencilFunc(gl.EQUAL, 1, 1)
+          gl.uniform1i(u.effect, 9)
+          gl.uniform1f(u.alpha, opacity * get.profile.ear(side))
         }
         gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
         gl.disable(gl.STENCIL_TEST)

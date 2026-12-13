@@ -110,13 +110,13 @@ both('后发', 'temple', '鬓发', 'temples', [-357, 176, 198, 513], [6, 228, 32
 parts.at(-1).uv = [537, 228, 855, 992]
 both('后发', 'silk', '侧浮发', 'silk', [-370, 252, 121, 474], maps.silk[0].uv, 10, 28, { mirror: false })
 parts.at(-1).uv = maps.silk[1].uv
-both('脸部', 'ear', '耳', 'ears', [-280, 485, 89, 136], [39, 234, 246, 541], 12, 16, { mirror: false })
-parts.at(-1).uv = [1095, 234, 1304, 541]
 add('脸部', 'face', '面部 · 颅骨轮廓', 'face', [-271, 96, 542, 670], [366, 215, 869, 737], 40, 80, {
   effect: 1,
   write: 1,
 })
 add('脸部', 'chin', '下颌 · 底面', 'ink', [-273, 618, 546, 145], [0, 0, 4, 4], 36, 14, { effect: 2, clip: 1 })
+both('脸部', 'ear', '耳', 'ears', [-280, 485, 89, 136], [39, 234, 246, 541], 12, 16, { mirror: false })
+parts.at(-1).uv = [1095, 234, 1304, 541]
 both('脸部', 'flush', '脸颊 · 腮红', 'ink', [-226, 534, 147, 127], [0, 0, 4, 4], 12, 10, {
   effect: 4,
   clip: 1,
@@ -210,7 +210,7 @@ for (const lock of Object.values(locks)) {
 }
 both('脸部', 'brow', '眉', 'ink', [-212, 396, 150, 50], [100, 0, 400, 100], 12, 4, {
   ocular: true,
-  alpha: 0.6,
+  alpha: 0.76,
 })
 function feather(id, name, uv, flex, effect) {
   cut('发饰', id, name, 'locks', [0, 46, 349, 1262], [-502, 38, 212, 746], uv, 10, 16, {

@@ -1,5 +1,6 @@
 // Read-only frame probe for maintainers. Uses the same baked inputs as
 // the comparison pages and deliberately does not open the editor socket.
+import { bakeProfile, bakeDialogue } from '../public/dialogue.js'
 import { bakeCorners, bakeTorso } from '../public/turns.js'
 import { bakeHair } from '../public/sway.js'
 import { bakeActing, bakeSweep } from '../public/motion.js'
@@ -8,6 +9,8 @@ import { parts, frame, newRig } from '../public/rig.js'
 
 const [track = 'hair', time = '1.99'] = process.argv.slice(2)
 const sources = {
+  profile: bakeProfile,
+  dialogue: bakeDialogue,
   corners: bakeCorners,
   torso: bakeTorso,
   hair: bakeHair,
@@ -17,12 +20,22 @@ const sources = {
 }
 const t = Number(time)
 if (!Object.hasOwn(sources, track) || !Number.isFinite(t) || t < 0 || t >= 8)
-  throw Error('Usage: npm run inspect:pose -- corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>')
+  throw Error(
+    'Usage: npm run inspect:pose -- profile|dialogue|corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>',
+  )
 const pose = sources[track]()(t)
 const rig = newRig()
 const scene = frame(pose, rig)
 const shirt = track === 'torso'
-const still = frame(pose, { ...rig, [shirt ? 'fabric' : 'longSwing']: 0 })
+const compare =
+  track === 'profile'
+    ? { jawCurve: 0, rearVolume: 0 }
+    : track === 'dialogue'
+      ? { smileFollow: 0, talkFollow: 0 }
+      : shirt
+        ? { fabric: 0 }
+        : { longSwing: 0 }
+const still = frame(pose, { ...rig, ...compare })
 const digits = (n, d = 2) => Number(n.toFixed(d))
 function sample(id, u, v) {
   const p = parts.find((p) => p.id === id)
@@ -61,9 +74,17 @@ console.log(
           'tieL',
           'tieR',
           'tieRed',
+          'cheekLag',
+          'warmLag',
+          'accent',
+          'articulation',
+          'release',
         ].map((k) => [k, digits(pose[k], 4)]),
       ),
       head: {
+        jawAt40: [-1, 1].map((s) => digits(head.rim(s, head.maxY - 40))),
+        jawAt40Off: [-1, 1].map((s) => digits(still.head.rim(s, still.head.maxY - 40))),
+        skinOverlap: [-1, 1].map((s) => digits(scene.profile.ear(s))),
         chin: head.chin.map((x) => digits(x)),
         lipToContourX: digits(head.anchor('lip')[0] - (head.rim(-1, head.maxY) + head.rim(1, head.maxY)) / 2),
         cheeksAt82: [-1, 1].map((s) => digits(head.rim(s, head.maxY - 82))),
@@ -71,24 +92,37 @@ console.log(
         jawTravel: digits(scene.lips.hinge.travel),
         lipGap: digits(scene.lips.height),
       },
-      units: 'model pixels, dx/dy = current minus ' + (shirt ? 'fabric' : 'longSwing') + '=0 at this pose',
-      points: shirt
-        ? [
-            landmark('body', 376, 232),
-            landmark('body', 1072, 232),
-            landmark('jewel', 724, 424),
-            landmark('tieL', 659, 764),
-            landmark('tieR', 789, 764),
-            landmark('tieRed', 891, 706),
-          ]
-        : [
-            sample('left', 0.5, 0.89),
-            sample('trailingL', 0.34, 0.85),
-            sample('backL', 0.47, 0.747),
-            sample('right', 0.5, 0.89),
-            sample('trailingR', 0.66, 0.85),
-            sample('backR', 0.53, 0.747),
-          ],
+      units: 'model pixels, dx/dy = current minus ' + Object.keys(compare).join('=0, ') + '=0 at this pose',
+      expression: track === 'dialogue' ? scene.expression : undefined,
+      points:
+        track === 'profile'
+          ? [
+              sample('crown', 0.15, 0.69),
+              sample('crown', 0.85, 0.69),
+              sample('earL', 0.5, 0.5),
+              sample('earR', 0.5, 0.5),
+            ]
+          : track === 'dialogue'
+            ? ['browL', 'browR', 'lowerL', 'lowerR', 'flushL', 'flushR', 'lip'].map((id) =>
+                sample(id, id === 'lip' ? 1 : 0.5, 0.5),
+              )
+            : shirt
+              ? [
+                  landmark('body', 376, 232),
+                  landmark('body', 1072, 232),
+                  landmark('jewel', 724, 424),
+                  landmark('tieL', 659, 764),
+                  landmark('tieR', 789, 764),
+                  landmark('tieRed', 891, 706),
+                ]
+              : [
+                  sample('left', 0.5, 0.89),
+                  sample('trailingL', 0.34, 0.85),
+                  sample('backL', 0.47, 0.747),
+                  sample('right', 0.5, 0.89),
+                  sample('trailingR', 0.66, 0.85),
+                  sample('backR', 0.53, 0.747),
+                ],
       wireBytes: Buffer.byteLength(JSON.stringify({ kind: 'pose', p: pose })),
     },
     null,

@@ -5,8 +5,8 @@ export function review(canvas, buffers, painters, kind, rig) {
     compare: [
       [-1, -1],
       [1, -1],
-      [-1, 1],
-      [1, 1],
+      [-1, 0],
+      [1, 0],
     ],
     light: [
       [-0.65, -0.16],
@@ -61,9 +61,9 @@ export function review(canvas, buffers, painters, kind, rig) {
       kind === 'compare'
         ? {
             origin: {
-              x: buffers[prev].width / 2 - x * 50,
-              y: buffers[prev].height / 2 - (y < 0 ? 513 : 660) * 1.8,
-              scale: 1.8,
+              x: buffers[prev].width / 2 - x * (y < 0 ? 40 : 0),
+              y: buffers[prev].height / 2 - (y < 0 ? 513 * 1.8 : 442 * 1.18),
+              scale: y < 0 ? 1.8 : 1.18,
             },
           }
         : { zoom, panY: kind === 'blink' ? 98 : 156 },
@@ -76,11 +76,11 @@ export function review(canvas, buffers, painters, kind, rig) {
     if (kind === 'compare') {
       ctx.fillStyle = prev ? '#365de4' : '#667287'
       ctx.beginPath()
-      ctx.roundRect(X + 20, Y + 20, 79, 47, 12)
+      ctx.roundRect(X + 20, Y + 20, 89, 47, 12)
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V9' : 'V8', X + 43, Y + 52)
+      ctx.fillText(prev ? 'V10' : 'V9', X + (prev ? 40 : 48), Y + 52)
     }
   }
 }

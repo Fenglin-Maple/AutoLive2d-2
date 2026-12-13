@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V10 · 侧脸与神态对照</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <style>
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      .line#keys {
+        gap: 6px;
+      }
+      #notes {
+        line-height: 1.6;
+      }
+      #player figure canvas {
+        height: clamp(222px, calc(100dvh - 273px), 552px);
+      }
+      @media (max-width: 710px) {
+        #player figure canvas {
+          height: auto;
+          aspect-ratio: 1000/934;
+        }
+        header {
+          height: auto;
+          flex-wrap: wrap;
+          padding: 14px 0;
+          gap: 10px;
+        }
+        header nav {
+          margin-left: 0;
+        }
+        figure figcaption {
+          top: 6px;
+          left: 6px;
+        }
+        figure figcaption b {
+          font-size: 11px;
+          padding: 2px 6px;
+        }
+      }
+      #chart {
+        border-top: 1px solid #e9eff9;
+        margin-top: 12px;
+        padding-top: 8px;
+      }
+      #chart .tags {
+        margin: 0 0 5px;
+        gap: 14px;
+      }
+      #lines {
+        width: 100%;
+        height: 64px;
+        display: block;
+        cursor: crosshair;
+        touch-action: none;
+        border-radius: 6px;
+        background: #f7faff;
+      }
+      #player:has(#chart:not([hidden])) figure canvas {
+        height: clamp(232px, calc(100dvh - 381px), 492px);
+      }
+      @media (max-width: 710px) {
+        #player:has(#chart:not([hidden])) figure canvas {
+          height: auto;
+        }
+        #chart .tags {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>侧脸与神态对照</h1>
+        <nav aria-label="对照内容">
+          <button id="profile" aria-pressed="true">侧转与仰头</button>
+          <button id="dialogue">说话与微笑</button><button id="sweep">参考转头</button>
+        </nav>
+      </header>
+      <section id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="V9 旧版"></canvas>
+            <figcaption><b>V9</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="V10 新版"></canvas>
+            <figcaption><b>V10</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.94 / 8.00 s</output
+            ><input type="range" id="time" min="0" max="799" step="1" aria-label="播放进度" /><button
+              id="speed"
+              aria-label="速度"
+            >
+              0.5×
+            </button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" checked />局部特写</label>
+            <label><input type="checkbox" id="trace" /><span id="hint">对照线</span></label>
+          </div>
+          <div id="chart" hidden>
+            <div class="tags">
+              <span><i style="background: #294fca"></i>开口</span
+              ><span><i style="background: #d18416"></i>起眉</span
+              ><span><i style="background: #067f80"></i>提腮</span
+              ><span><i style="background: #cc4082"></i>红晕</span>
+            </div>
+            <canvas
+              id="lines"
+              aria-label="开口与表情响应时间线，拖动查看对应姿态"
+              width="1800"
+              height="120"
+            ></canvas>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载两个版本的模型…</div>
+    </main>
+    <script type="module" src="./performance-view.js"></script>
+  </body>
+</html>

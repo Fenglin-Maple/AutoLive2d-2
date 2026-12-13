@@ -1,3 +1,4 @@
+import { ExpressionMotion } from './expression.js'
 import { GarmentMotion } from './torso.js'
 import { createStrands } from './locks-motion.js'
 import { samples } from './sweep.js'
@@ -163,6 +164,7 @@ export class HairChain {
 }
 
 export class Motion {
+  expression = new ExpressionMotion()
   clothes = new GarmentMotion()
   longHair = createStrands()
   braids = [new HairChain(-1), new HairChain(1)]
@@ -243,6 +245,7 @@ export class Motion {
     const damp = (value, goal, rate) => mix(value, goal, 1 - Math.exp(-dt * rate))
     // A closure may complete before the mandible settles. Send the
     // transient offset through the same pose packet as the lip parameters.
+    this.expression.advance(p, dt)
     this.jaw = damp(this.jaw, p.mouth, p.mouth > this.jaw ? 22 : 16)
     p.jawLag = clamp(this.jaw - p.mouth, -0.26, 0.33)
     this.trackingX = damp(this.trackingX, p.x, 8)

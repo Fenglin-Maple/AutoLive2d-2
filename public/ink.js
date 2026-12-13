@@ -19,8 +19,8 @@ export function ink(ctx, p) {
   ctx.beginPath()
   ctx.moveTo(101, 74)
   ctx.bezierCurveTo(200, 34, 290, 23, 394, 48)
-  ctx.bezierCurveTo(354, 53, 296, 36, 256, 41)
-  ctx.quadraticCurveTo(181, 45, 101, 74)
+  ctx.bezierCurveTo(350, 56, 299, 39, 256, 43)
+  ctx.quadraticCurveTo(181, 47, 101, 74)
   ctx.fill()
 
   // Catchlights sit on the cornea, moving less than the iris.

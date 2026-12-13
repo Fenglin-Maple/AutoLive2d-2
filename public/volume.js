@@ -19,6 +19,10 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
   // Only the corners of the pose grid need this pass. Work in the unrolled
   // plane so rolling the head carries the silhouette and helix together.
   const liftTurn = Math.min(1.25, back * (rig.earTrim ?? 1)) * ease(-b)
+  // Limit the correction to the rear bank of the exposed underside,
+  // between the chin pole and the angle just below the ear.
+  const angleSpan = Math.max(94, maxY - earY - 11)
+  const bevel = liftTurn * (rig.jawCurve ?? 1) * (19 - 2.8 * jawOpen)
   const dipTurn = Math.min(1.25, back * (rig.cheekVolume ?? 1)) * ease(b)
   const lip = skull.anchor('lip')[0]
   const pole = (skull.rim(-1, maxY) + skull.rim(1, maxY)) / 2 + 6.5 * a * nod
@@ -52,7 +56,13 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
       const round = 2.8 * ease(d / 12) * ease((52 - d) / 35)
       lower = recenter * ease(1 - d / 112) + sign * (cushion - round)
     }
-    return sign * (pad - tuck - returnPlane) + 6.5 * a * nod * ease(1 - d / 90) + dipTurn * lower
+    const t = d / angleSpan
+    const bevelOffset = nearBank
+      ? bevel * (1 - Math.exp(-t * 13)) * Math.exp(-3.7 * t * t) * (1 - ease((t - 0.7) / 0.3))
+      : 0
+    return (
+      sign * (pad - tuck - returnPlane - bevelOffset) + 6.5 * a * nod * ease(1 - d / 90) + dipTurn * lower
+    )
   }
   const rows = Array.from({ length: 81 }, (_, i) => {
     const y = minY + (maxY - minY) * (0.5 - 0.5 * Math.cos((i * Math.PI) / 80))

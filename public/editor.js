@@ -1,3 +1,4 @@
+import { bakeDialogue, bakeProfile } from './dialogue.js'
 import { halfShot } from './torso.js'
 import { bakeTorso, bakeCorners } from './turns.js'
 import { bakeHair } from './sway.js'
@@ -130,26 +131,31 @@ function clockUI() {
   $('#tight').classList.toggle('on', closeView)
   icons()
 }
+const beats = {
+  turn: {
+    ticks: ['入场', '低头横扫', '仰头换向'],
+    bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
+  },
+  profile: { label: '侧转', ticks: ['左转抬头', '右转抬头', '斜低头'], bake: bakeProfile },
+  dialogue: {
+    label: '说笑',
+    ticks: ['开口', '侧笑', '笑眼回落'],
+    bake: () => bakeDialogue($('#breath').checked),
+  },
+  torso: { label: '衣服', ticks: ['呼吸', '转肩', '侧倾急停'], bake: () => bakeTorso($('#breath').checked) },
+  corners: { label: '四角', ticks: ['左右抬头', '正低头', '左下回正'], bake: bakeCorners },
+  hair: { label: '长发', ticks: ['转头换向', '俯身', '歪头急停'], bake: bakeHair },
+  talk: { label: '口型', ticks: ['张口', '圆唇与闭唇', '侧转笑口'], bake: bakeSpeech },
+  act: { label: '表情', ticks: ['转眸', '眨眼换向', '笑眼回正'], bake: bakeActing },
+}
 function scrub(time) {
   playTime = time
   $('#seek').value = Math.round(playTime * 100)
   $('#seek').style.setProperty('--at', (playTime / 8) * 100 + '%')
-  $('#clockRead').textContent =
-    $('#beat').value === 'torso'
-      ? '衣服 · ' + time.toFixed(2) + ' s'
-      : $('#beat').value === 'corners'
-        ? '四角 · ' + time.toFixed(2) + ' s'
-        : $('#beat').value === 'hair'
-          ? '长发 · ' + time.toFixed(2) + ' s'
-          : $('#beat').value === 'talk'
-            ? '口型 · ' + time.toFixed(2) + ' s'
-            : $('#beat').value === 'act'
-              ? '表情 · ' + time.toFixed(2) + ' s'
-              : time < 1
-                ? '转入 · ' + time.toFixed(2) + ' s'
-                : time >= 7
-                  ? '回正 · ' + time.toFixed(2) + ' s'
-                  : '参考 ' + (time + 15).toFixed(2) + ' s'
+  const label = beats[$('#beat').value].label || (time < 1 ? '转入' : time >= 7 ? '回正' : '')
+  $('#clockRead').textContent = label
+    ? label + ' · ' + time.toFixed(2) + ' s'
+    : '参考 ' + (time + 15).toFixed(2) + ' s'
 }
 $('#seek').oninput = (e) => {
   playing = false
@@ -218,18 +224,7 @@ $('#beat').onchange = () => {
   closeView = !wide
   $('#tight').title = wide ? '切换肩部特写' : '切换头部特写'
   clockUI()
-  $('.ticks').innerHTML =
-    choice === 'torso'
-      ? '<span>呼吸</span><span>转肩</span><span>侧倾急停</span>'
-      : choice === 'corners'
-        ? '<span>左右抬头</span><span>正低头</span><span>左下回正</span>'
-        : choice === 'hair'
-          ? '<span>转头换向</span><span>俯身</span><span>歪头急停</span>'
-          : choice === 'talk'
-            ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
-            : choice === 'act'
-              ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
-              : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
+  $('.ticks').innerHTML = beats[choice].ticks.map((name) => '<span>' + name + '</span>').join('')
   scrub(0)
 }
 on('.cam', () => {
@@ -330,8 +325,12 @@ slider('amplitude', 'jawDrive', '下颌联动', 0, 125, '%', 'rig')
 slider('amplitude', 'lipDepth', '口腔纵深', 0, 125, '%', 'rig')
 slider('amplitude', 'depthCue', '眼鼻层次', 0, 125, '%', 'rig')
 slider('physics', 'emote', '表情联动', 0, 125, '%', 'rig')
+slider('physics', 'smileFollow', '笑肌联动', 0, 125, '%', 'rig')
+slider('physics', 'talkFollow', '说话神态', 0, 125, '%', 'rig')
 slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
 slider('amplitude', 'contour', '脸型修正', 0, 125, '%', 'rig')
+slider('amplitude', 'jawCurve', '仰头颌线', 0, 125, '%', 'rig')
+slider('amplitude', 'rearVolume', '耳后弧度', 0, 125, '%', 'rig')
 slider('amplitude', 'earTrim', '耳前收束', 0, 125, '%', 'rig')
 slider('amplitude', 'cheekVolume', '近侧腮线', 0, 125, '%', 'rig')
 slider('amplitude', 'trim', '后脑收束', 0, 100, '%', 'rig')
@@ -482,6 +481,8 @@ function refresh() {
     'turn',
     'tilt',
     'trim',
+    'jawCurve',
+    'rearVolume',
     'earTrim',
     'cheekVolume',
     'bodyTurn',
@@ -494,6 +495,8 @@ function refresh() {
     'lipDepth',
     'depthCue',
     'emote',
+    'smileFollow',
+    'talkFollow',
     'plane',
     'contour',
     'relight',
@@ -833,18 +836,7 @@ function update(now) {
   } else if (mode === 'sweep') {
     const flags = $('#beat').value + ':' + +$('#blink').checked + ':' + +$('#breath').checked
     if (flags !== previousFlags) {
-      playback =
-        $('#beat').value === 'torso'
-          ? bakeTorso($('#breath').checked)
-          : $('#beat').value === 'corners'
-            ? bakeCorners()
-            : $('#beat').value === 'hair'
-              ? bakeHair()
-              : $('#beat').value === 'talk'
-                ? bakeSpeech()
-                : $('#beat').value === 'act'
-                  ? bakeActing()
-                  : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
+      playback = beats[$('#beat').value].bake()
       previousFlags = flags
     }
     if (playing) scrub((playTime + (Math.max(0, now - lastTick) * playSpeed) / 1000) % 8)
@@ -879,6 +871,8 @@ function framing() {
     return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
   }
   if (mode !== 'sweep') return view
+  if ($('#beat').value === 'dialogue' && closeView)
+    return { ...view, zoom: view.zoom * 1.56, panY: view.panY + 119 }
   if ($('#beat').value === 'torso')
     return closeView
       ? { ...view, zoom: view.zoom * 1.42, panY: view.panY - 427 }

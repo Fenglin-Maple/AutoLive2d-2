@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Lin Studio · LinF V9</title>
+    <title>Lin Studio · LinF V10</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/ui.css" />
     <script src="/icons.js" defer></script>
@@ -14,8 +14,8 @@
       <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
       ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
       <div class="grow"></div>
-      <a href="/torso.html" class="fitLink" target="_blank" title="脸型与衣服对照"
-        ><i data-lucide="columns-2"></i><span>V9 对照</span></a
+      <a href="/performance.html" class="fitLink" target="_blank" title="侧脸与神态对照"
+        ><i data-lucide="columns-2"></i><span>V10 对照</span></a
       >
       <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
         ><i data-lucide="layers-3"></i><span>前发对照</span></a
@@ -80,6 +80,8 @@
                 <h2>
                   回放片段<select id="beat" aria-label="回放片段">
                     <option value="turn">参考转头</option>
+                    <option value="profile">侧转与仰头</option>
+                    <option value="dialogue">说话与微笑</option>
                     <option value="corners">四角与正低头</option>
                     <option value="torso">肩颈与衣服</option>
                     <option value="act">表情演示</option>
@@ -156,6 +158,11 @@
               </h2>
               <div id="physics"></div>
               <div class="line">
+                <a href="/performance.html#dialogue" class="link" target="_blank"
+                  ><i data-lucide="smile"></i>说话与微笑</a
+                ><a href="/torso.html" class="link" target="_blank"><i data-lucide="columns-2"></i>V9 脸型</a>
+              </div>
+              <div class="line">
                 <a href="/torso.html#torso" class="link" target="_blank"
                   ><i data-lucide="shirt"></i>肩颈与衣服</a
                 ><a href="/drape.html" class="link" target="_blank"><i data-lucide="wind"></i>长发对照</a>
@@ -204,7 +211,7 @@
               </p>
             </section>
             <section>
-              <h2>绑定文件 <span class="count">V9</span></h2>
+              <h2>绑定文件 <span class="count">V10</span></h2>
               <div class="line">
                 <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
                 ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>

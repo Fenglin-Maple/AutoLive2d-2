@@ -50,7 +50,11 @@ test('diagonal lift pulls back the exposed ear and cheek together without losing
       assert.ok(x * (ear - prev) > 34)
       near(now.head.maxY, old.head.maxY)
       near(now.head.rim(x, y), old.head.rim(x, y))
-      near(width(now.head, 12), width(old.head, 12), 0.4)
+      const previousCurve = frame({ ...rest(), x, y: -1, mouth }, { ...newRig(), jawCurve: 0 }).head
+      near(width(previousCurve, 12), width(old.head, 12), 0.4)
+      near(width(now.head, 0), width(old.head, 0), 0.1)
+      const delta = width(previousCurve, 12) - width(now.head, 12)
+      assert.ok(delta > 5 && delta < 13)
     }
 })
 test('the near cheek curves outward, chin approaches lip axis and the two turns mirror', () => {
