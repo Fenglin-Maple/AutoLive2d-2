@@ -20,6 +20,7 @@ const media = [
   'dual.mp4',
   'comparison.png',
   'looks.png',
+  'locks.png',
   'expressions.png',
   'nine-poses.png',
   'layers.zip',
@@ -30,6 +31,9 @@ const media = [
 ]
 for (const name of media) inputs.add('output/' + fileStem + '-' + name)
 inputs.add('output/' + fileStem + '.psd')
+// Optional short loop encoded from the same release's dual clip.
+const loop = 'output/' + fileStem + '-turn.webp'
+if ((await stat(loop).catch(() => null))?.isFile()) inputs.add(loop)
 for (const name of ['face', 'hand']) inputs.add('public/models/' + name + '.task')
 async function collect(folder) {
   for (const file of await readdir(folder, { withFileTypes: true })) {

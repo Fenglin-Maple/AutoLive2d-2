@@ -78,6 +78,10 @@ export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下'
 export const newRig = () => ({
   version: rigVersion,
   ...defaultLook,
+  lockVolume: 1,
+  lockOverlap: 1,
+  hairGlints: true,
+  pinContact: 1,
   chinReturn: 1,
   faceDepth: 1,
   faceLight: 1,
@@ -127,6 +131,11 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 13) {
+    for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
+    if (typeof data.hairGlints !== 'boolean') throw Error('发丝高光开关无效')
+    out.hairGlints = data.hairGlints
+  }
   if (data.version >= 12) {
     if (typeof data.jawMode !== 'string' || !Object.hasOwn(jawLooks, data.jawMode))
       throw Error('下颌方案无效')

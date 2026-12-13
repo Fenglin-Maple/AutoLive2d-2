@@ -53,9 +53,9 @@
     }
   </style>
   <header>
-    <b>LinF · 形变检查</b><button id="compare">版本对比</button><button id="looks">五官光影</button
-    ><button id="clay">白模参考</button><button id="maps">贴图对比</button><button id="mouth">口型</button
-    ><button id="light">光向对照</button><button id="stress">组合动作</button
+    <b>LinF · 形变检查</b><button id="compare">版本对比</button><button id="locks">发束分解</button
+    ><button id="looks">五官光影</button><button id="clay">白模参考</button><button id="maps">贴图对比</button
+    ><button id="mouth">口型</button><button id="light">光向对照</button><button id="stress">组合动作</button
     ><button id="blink">眨眼过程</button><button id="volume">头部结构</button
     ><button id="save">保存 PNG</button>
   </header>
@@ -66,7 +66,7 @@
   <script type="module">
     import { storedRig } from './version.js'
     import { createRenderer } from './renderer.js'
-    import { createRenderer as prev } from './v11/renderer.js'
+    import { createRenderer as prev } from './v12/renderer.js'
     import { rest, newRig, parseRig, parts } from './rig.js'
     import { review, clayComparison, mouthStudy, mapStudy } from './review.js'
     const c = document.querySelector('canvas'),
@@ -87,8 +87,9 @@
           msg.textContent = {
             mouth: '闭口及 A、I、U、E、O 的网格实拍。',
             maps: '上排从整幅原画生成，下排从正面白模生成。亮度代表相对深度，颜色代表法线方向。',
-            looks: '同一姿势的出厂设置。左起为 V11、B 默认、B 关脸部阴影、B 关 V11 五官光影。',
-            compare: '上排 V11，下排 V12。左上、正抬头、右上及正抬头张嘴。',
+            looks: '统一使用 V13 头发。左起为 V11 颌线、B 默认、B 关脸部阴影、B 关 V11 五官光影。',
+            locks: '逐列开启截面与侧缘、交叠遮挡、动态高光。最右的粉色标出后层转到前面的区域。',
+            compare: '上排 V12，下排 V13。左转、左上、右下和右转。',
             clay: '上排为生成的白模参考，下排为运行时模型。角度和镜头为近似匹配。',
             light: '上排为左侧主光，下排为右侧主光。',
             stress: '复合角度、表情与大幅歪头',
@@ -98,7 +99,7 @@
         }
       document
         .getElementById(
-          ['looks', 'maps', 'mouth', 'light', 'clay', 'blink', 'stress', 'volume'].includes(
+          ['locks', 'looks', 'maps', 'mouth', 'light', 'clay', 'blink', 'stress', 'volume'].includes(
             location.hash.slice(1),
           )
             ? location.hash.slice(1)

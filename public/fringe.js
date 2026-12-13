@@ -1,3 +1,4 @@
+import { fringeFit } from './fringe-fit.js'
 import { relief, contextZ, maps } from './relief.js'
 
 // Trace the painted parting, split ends and long curved ink seams in original
@@ -357,6 +358,34 @@ export const locks = Object.fromEntries(
     return [id, { id, index, side, z, arch, flex, wall, cast, receive, start, end, rows }]
   }),
 )
+// The crescent is painted across the two central locks. Follow the
+// thin curved stroke inside its original editable cage.
+export const crescent = {
+  ...locks.curl,
+  rows: [
+    [201, 620, 635],
+    [257, 546, 608],
+    [315, 523, 570],
+    [350, 509, 546],
+    [385, 498, 523],
+    [420, 489, 512],
+    [469, 483, 512],
+    [504, 484, 516],
+    [535, 487, 519],
+    [565, 493, 526],
+    [595, 501, 537],
+    [625, 512, 550],
+    [655, 526, 564],
+    [685, 544, 581],
+    [715, 568, 604],
+    [730, 582, 616],
+    [745, 599, 632],
+    [760, 620, 654],
+    [770, 641, 675],
+    [775, 663, 694],
+    [778, 690, 695],
+  ],
+}
 const sat = (t) => Math.max(0, Math.min(1, t))
 function ease(l, r, x) {
   const t = sat((x - l) / (r - l))
@@ -391,6 +420,22 @@ export function lockTable() {
     for (let y = 0; y < 1254; y++) data.set(section(lock, y + 0.5), 4 * (1254 * lock.index + y))
   return { height: list.length, data }
 }
+// Extra lookup row for the hidden paint, independent of the 14 masks.
+export function studioTable() {
+  const base = lockTable()
+  const data = new Float32Array(base.data.length + 1254 * 4)
+  data.set(base.data)
+  const mid = (k) => {
+    const [a, b] = section(crescent, k)
+    return (a + b) * 0.5
+  }
+  for (let y = 0; y < 1254; y++) {
+    const [l, r] = section(crescent, y + 0.5)
+    const slope = (mid(y + 4.5) - mid(y - 3.5)) / 8
+    data.set([l, r, 1 / Math.hypot(1, slope), -slope / Math.hypot(1, slope)], base.data.length + 4 * y)
+  }
+  return { height: base.height + 1, data }
+}
 // Cross sections sweep over a dome tangent to the fitted parting. Preserve
 // the parting's measured Z. Avoid the sharp change in horizontal velocity
 // when the V4 cap transitioned directly to independently pulled tips.
@@ -401,10 +446,28 @@ const forward = 223 + (measured.bang - measured.eye) * 1.5
 const dome = (y) => forward - (forward - 88) * Math.max(0, 1 - y / 489) ** 1.96
 const rolloff = (x) => x * x - Math.max(0, Math.abs(x) - 206) ** 2
 const bound = (x, m) => m * Math.tanh(x / m)
+// Horizontal sections follow the painted banks, not the bounding box.
+// Limit the depth slope near the narrow tips. The apparent half-width
+// of the rolled ellipse follows the same support construction as the jaw.
+export function lockSection(lock, X, Y, yaw) {
+  const [l, r, fade, wall] = section(lock, ((Y + 2) * 1254) / 719)
+  const radius = Math.max(0, ((r - l) * 375) / 1254)
+  const offset = X - (((r + l) * 375) / 1254 - 375)
+  const q = Math.max(-1, Math.min(1, offset / Math.max(7, radius)))
+  const arch = Math.min(0.31 * radius, 1.45 * lock.arch)
+  const crown = arch * (1 - q * q) ** 2
+  const exposed = Math.hypot(radius * Math.cos(yaw), arch * Math.sin(yaw)) - radius * Math.cos(yaw)
+  return { crown, expansion: q * exposed * wall, radius, fade, wall, q }
+}
 export function projectHair(h, a, b, rig, pose, strand) {
   const lift = Math.max(0, -b),
     nod = Math.max(0, b)
   const strength = rig.plane ?? 1
+  // Horizontal and vertical compression compound when looking diagonally
+  // down. Ease away the extra slope before a bank can turn inside out.
+  const [depthX] = h.at(0, 430, 1),
+    [baseX] = h.at(0, 430, 0)
+  const compression = ease(0.64, 1.1, Math.abs(a)) * ease(0.56, 1.1, b)
   const [px, py] = h.anchor('part'),
     [qx, qy] = h.at(0, 111, dome(111))
   const topY = h.at(0, 0, dome(0))[1]
@@ -416,6 +479,14 @@ export function projectHair(h, a, b, rig, pose, strand) {
     const cheek = part.role === 'cheekLock',
       wing = id.startsWith('wing')
     const thread = id.startsWith('thread')
+    const volume = (rig.lockVolume ?? 0) * Math.min(1, strength) * (1 - 0.52 * compression)
+    const shaped = volume > 0 && !cheek && id !== 'cap'
+    const fix =
+      wing || cheek || id.startsWith('fringe')
+        ? fringeFit.temple
+        : id === 'curl'
+          ? fringeFit.over
+          : fringeFit.middle
     const z = cheek ? -8 : lock.z
     const flex = cheek ? 1.2 : lock.flex
     const late = thread ? 0.24 : cheek ? 0.56 : id === 'reverse' ? 0.28 : id === 'curl' ? 0.08 : 0.16
@@ -454,7 +525,25 @@ export function projectHair(h, a, b, rig, pose, strand) {
             ? 0.61 * (1 - ease(296, 423, Y))
             : 0
       const layer = (z + arch) * sectionWeight * strength * (1 - 0.36 * loose) * (1 - fused)
-      const d = base + broad + fine + layer
+      let correction = 0,
+        widen = 0
+      if (volume && (shaped || cheek)) {
+        // Keep the parting attached. The tips follow the clay parallax.
+        const t = ease(193, wing || cheek ? 632 : id === 'curl' ? 438 : 524, Y)
+        correction = fix * t
+        // Preserve the fitted eye clearance at a receding temple. The
+        // oblique pitch already wraps the central tip around the brow.
+        const temple = wing || cheek || id.startsWith('fringe')
+        const hold = temple ? 0.91 * ease(0.07, 0.85, far) : 0.78 * ease(0.06, 0.54, Math.abs(a * b))
+        widen -= correction * volume * (depthX - baseX) * hold
+        if (shaped) {
+          const ring = lockSection(id === 'curl' ? crescent : lock, X, Y, 0.64 * a)
+          const relief = ring.wall * sectionWeight * (1 - 0.49 * far)
+          correction += relief * (ring.crown - arch * 0.8 + z * 0.2)
+          widen += ring.expansion * volume
+        }
+      }
+      const d = base + broad + fine + layer + correction * volume
       const [sx, sy] = h.at(X, Y, d)
       const inner = 1 - ease(0, 380, Math.abs(X))
       const attach = inner * (1 - spread) * (1 - root)
@@ -472,7 +561,15 @@ export function projectHair(h, a, b, rig, pose, strand) {
       const roll = side * (wing || cheek ? 1 : 0) * loose * (7 * lift + 5 * near + 6 * nod)
       const inertia = loose * (flex * impulse + extra) * (1 - 0.32 * far)
       const x =
-        sx + shift + wrap + (px - qx) * attach + roll + inertia - a * 5 * glide - a * rim * spread * far * 6
+        sx +
+        widen +
+        shift +
+        wrap +
+        (px - qx) * attach +
+        roll +
+        inertia -
+        a * 5 * glide -
+        a * rim * spread * far * 6
       const y =
         sy +
         (nod * 52 + lift * 7 - topY) * root +

@@ -1,3 +1,4 @@
+import { hairCamera, combPose } from './hair-study.js'
 import { vowels } from './motion.js'
 import { parts, rest, newRig } from './rig.js'
 export const lookSheet = { cell: 720, bar: 66, span: 545, centerY: 560 }
@@ -9,7 +10,7 @@ export function lookOrigin(size, x) {
 // captures influence the reference settings.
 export function looks(canvas, buffers, painters) {
   const styles = [
-    ['V11 原版', {}],
+    ['V11 颌线', { jawMode: 'V11' }],
     ['B · 默认', {}],
     ['B · 关脸部阴影', { faceShadows: false }],
     ['B · 关 V11 五官光影', { v11Features: false }],
@@ -19,18 +20,17 @@ export function looks(canvas, buffers, painters) {
   canvas.height = 2 * cell
   const ctx = canvas.getContext('2d')
   for (const [i, [title, options]] of styles.entries()) {
-    const index = i === 0 ? 0 : 1
-    const size = buffers[index].width
+    const size = buffers[1].width
     const rig = { ...newRig(), ...options }
     for (const [j, x] of [0, -1].entries()) {
       const pose = { ...rest(), x, y: -1, smile: 0.24 }
       const origin = lookOrigin(size, x)
-      painters[index].paint(pose, rig, { origin })
+      painters[1].paint(pose, rig, { origin })
       const X = i * cell,
         Y = j * cell
       ctx.fillStyle = '#edf4ff'
       ctx.fillRect(X, Y, cell, cell)
-      ctx.drawImage(buffers[index], X, Y, cell, cell)
+      ctx.drawImage(buffers[1], X, Y, cell, cell)
       ctx.fillStyle = i === 0 ? '#485d81' : i === 1 ? '#345dda' : '#253a64'
       ctx.fillRect(X, Y, cell, bar)
       ctx.fillStyle = 'white'
@@ -42,14 +42,50 @@ export function looks(canvas, buffers, painters) {
     }
   }
 }
+// Same input in each row. Each successive column enables just one feature.
+export function hairProof(canvas, buffer, renderer) {
+  const columns = [
+    ['基础', { lockVolume: 0, lockOverlap: 0, hairGlints: false }],
+    ['截面与侧缘', { lockOverlap: 0, hairGlints: false }],
+    ['加入交叠遮挡', { hairGlints: false }],
+    ['加入动态高光', {}],
+    ['遮挡区域', {}],
+  ]
+  const cell = 660,
+    bar = 58
+  canvas.width = cell * columns.length
+  canvas.height = cell * 2
+  const c = canvas.getContext('2d')
+  for (const [j, t] of [1.25, 4.76].entries()) {
+    const p = combPose(t)
+    const origin = hairCamera('turn', p, true, buffer.width, buffer.height)
+    for (const [i, [name, settings]] of columns.entries()) {
+      const x = cell * i,
+        y = cell * j
+      renderer.paint(p, { ...newRig(), ...settings }, { origin, showOverlap: i === 4 })
+      c.fillStyle = '#edf4ff'
+      c.fillRect(x, y, cell, cell)
+      c.drawImage(buffer, x, y, cell, cell)
+      c.fillStyle = i === 3 ? '#3563e4' : '#25395a'
+      c.fillRect(x, y, cell, bar)
+      c.fillStyle = '#fff'
+      c.font = '600 26px "Microsoft YaHei",sans-serif'
+      c.fillText(name, x + 21, y + 38)
+      c.fillStyle = '#cfddff'
+      c.font = '22px "Microsoft YaHei",sans-serif'
+      c.fillText(j ? '右转' : '左转', x + cell - 73, y + 37)
+    }
+  }
+}
 export function review(canvas, buffers, painters, kind, rig) {
+  if (kind === 'locks') return hairProof(canvas, buffers[1], painters[1])
   if (kind === 'looks') return looks(canvas, buffers, painters)
   const sets = {
     compare: [
+      [-1, 0],
       [-1, -1],
-      [0, -1],
-      [1, -1],
-      [0, -1, 0.06, 0.81, 1, 1, 0.72],
+      [1, 0.85],
+      [1, 0],
     ],
     light: [
       [-0.94, -0.46],
@@ -103,17 +139,13 @@ export function review(canvas, buffers, painters, kind, rig) {
       params,
       kind === 'compare'
         ? {
-            origin: {
-              x: buffers[prev].width * (0.5 - (x * 40) / 1080),
-              y: buffers[prev].height * (0.5 - 513 / 600),
-              scale: buffers[prev].width / 600,
-            },
+            origin: hairCamera('turn', pose, true, buffers[prev].width, buffers[prev].height),
           }
         : { zoom, panY: kind === 'blink' ? 98 : 156 },
     )
     const X = (i % 4) * cell,
       Y = Math.floor(i / 4) * cell
-    ctx.fillStyle = (i + Math.floor(i / 4)) % 2 ? '#e1edff' : '#fafbff'
+    ctx.fillStyle = kind === 'compare' ? '#eef5ff' : (i + Math.floor(i / 4)) % 2 ? '#e1edff' : '#fafbff'
     ctx.fillRect(X, Y, cell, cell)
     ctx.drawImage(buffers[prev], X, Y, cell, cell)
     if (kind === 'compare') {
@@ -123,7 +155,7 @@ export function review(canvas, buffers, painters, kind, rig) {
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V12' : 'V11', X + 40, Y + 52)
+      ctx.fillText(prev ? 'V13' : 'V12', X + 40, Y + 52)
     }
   }
 }

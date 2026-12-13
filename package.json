@@ -1,7 +1,7 @@
 {
   "name": "lin-studio",
   "private": true,
-  "version": "0.12.0",
+  "version": "0.13.0",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
@@ -13,7 +13,9 @@
     "psd": "node scripts/psd.mjs",
     "calibrate": "node scripts/calibrate.mjs",
     "check:stack": "node scripts/check-stack.mjs",
+    "check:hair": "node scripts/check-hair.mjs",
     "check:lift": "node scripts/check-lift.mjs",
+    "fit:fringe": "node scripts/fit-fringe.mjs",
     "fit:drape": "node scripts/fit-drape.mjs",
     "fit:speech": "node scripts/fit-speech.mjs",
     "fit:eyes": "node scripts/fit-orbit.mjs",

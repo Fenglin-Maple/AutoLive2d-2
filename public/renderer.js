@@ -1,8 +1,9 @@
+import { buildRims, fillRims, depthAxis, overlapGroup, createOverlapPass } from './strand.js'
 import { createNeckPass } from './neck-pass.js'
 import { studioContact } from './neck-band.js'
 import { rimSlopes } from './portrait.js'
 import { costumeTexture } from './wardrobe.js'
-import { lockTable } from './fringe.js'
+import { studioTable } from './fringe.js'
 import { lipUV } from './mouth.js'
 import { rest, newRig } from './rig.js'
 import { frame, parts, clamp, mix, smooth } from './rig.js'
@@ -47,6 +48,9 @@ function shaders(gl) {
       'surface',
       'debugPass',
       'castMap',
+      'layer',
+      'hairStyle',
+      'lockDepth',
       'receive',
       'pixel',
       'joy',
@@ -89,6 +93,7 @@ export async function createRenderer(canvas) {
   if (!gl) throw Error('需要 WebGL 2，请在支持硬件加速的 Edge 或 Chrome 中打开。')
   const u = shaders(gl),
     assets = {}
+  let fringePixels
   const tile = document.createElement('canvas')
   tile.width = 792
   tile.height = 866
@@ -114,6 +119,14 @@ export async function createRenderer(canvas) {
           img.src = '/assets/' + name + '.png'
           await img.decode()
           if (name === 'body') img = costumeTexture(img)
+          if (name === 'fringe') {
+            const sample = document.createElement('canvas')
+            sample.width = img.width
+            sample.height = img.height
+            const ctx = sample.getContext('2d')
+            ctx.drawImage(img, 0, 0)
+            fringePixels = ctx.getImageData(0, 0, img.width, img.height).data
+          }
         }
         const tex = gl.createTexture()
         gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -141,7 +154,7 @@ export async function createRenderer(canvas) {
     gl.uniform1i(u[name + 'Field'], index)
   }
   gl.activeTexture(gl.TEXTURE0)
-  const table = lockTable()
+  const table = studioTable()
   gl.activeTexture(gl.TEXTURE6)
   gl.bindTexture(gl.TEXTURE_2D, gl.createTexture())
   // Floating-point coordinates are data, never premultiplied colors.
@@ -165,6 +178,7 @@ export async function createRenderer(canvas) {
   gl.activeTexture(gl.TEXTURE0)
   let sw = 0,
     sh = 0
+  const overlap = createOverlapPass(gl, u.lockDepth)
   const slopes = new Float32Array(162)
   const reference = frame(rest(), newRig())
   const meshes = parts.map((p) => {
@@ -183,9 +197,11 @@ export async function createRenderer(canvas) {
         data[k + 6] = (442 + x * 0.795) / 864
         data[k + 7] = (8 + y * 0.854) / 1152
       }
-    return { ...p, buf, count: indices.length, data }
+    return { ...p, buf, count: indices.length, data, rims: p.lock?.wall ? buildRims(p, fringePixels) : null }
   })
+  fringePixels = null
   const occluders = meshes.filter((m) => m.role === 'bang' || m.role === 'cheekLock')
+  const buried = occluders.filter((p) => overlapGroup[p.id] < 0)
   const neckLayers = Object.fromEntries(
     ['face', 'body', 'neck'].map((id) => [id, meshes.find((m) => m.id === id)]),
   )
@@ -204,6 +220,7 @@ export async function createRenderer(canvas) {
       origin = null,
       debugPass = 0,
       showNeckMask = false,
+      showOverlap = false,
     } = {},
   ) {
     const width = canvas.width,
@@ -266,6 +283,13 @@ export async function createRenderer(canvas) {
 
     const a = pose.x * rig.turn,
       b = pose.y * rig.tilt
+    const volume = (rig.lockVolume ?? 0) * Math.min(1, rig.plane ?? 1)
+    const weave =
+      only || debugPass
+        ? 0
+        : (rig.lockOverlap ?? 0) * smooth(0.04, 0.67, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
+    const axis = depthAxis(get.head)
+    gl.uniform4f(u.hairStyle, weave, rig.hairGlints ? 1 : 0, showOverlap ? 1 : 0, volume)
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
     gl.uniform1f(u.thickness, rig.plane ?? 1)
@@ -302,10 +326,15 @@ export async function createRenderer(canvas) {
     gl.viewport(0, 0, sw, sh)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT)
-    const draws = [...occluders, ...ordered]
+    const supports = weave > 0 ? buried : []
+    const firstColor = occluders.length + supports.length
+    const draws = [...occluders, ...supports, ...ordered]
     for (let pass = 0; pass < draws.length; pass++) {
-      if (pass === occluders.length) {
+      const depthOnly = pass >= occluders.length && pass < firstColor
+      if (depthOnly && pass === occluders.length) overlap.begin(sw, sh, assets.ink.tex)
+      if (pass === firstColor) {
         gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+        if (weave > 0) overlap.finish()
         gl.activeTexture(gl.TEXTURE5)
         gl.bindTexture(gl.TEXTURE_2D, shadowTexture)
         gl.generateMipmap(gl.TEXTURE_2D)
@@ -313,7 +342,7 @@ export async function createRenderer(canvas) {
         gl.viewport(0, 0, width, height)
       }
       const part = draws[pass],
-        casting = pass < occluders.length
+        casting = pass < firstColor
       const { atlas, id, buf, count, n, m, data, role, side } = part
       // Composite immediately after the skin and chin. This keeps all
       // foreground elements (including the tracked hand) untouched.
@@ -371,7 +400,7 @@ export async function createRenderer(canvas) {
       if (opacity < 0.004) continue
       // The shadow pass already projected this lock into its own array
       // earlier in this frame. Reuse that geometry for the colored mesh.
-      const reuse = !casting && occluders.includes(part)
+      const reuse = (depthOnly || !casting) && (role === 'bang' || role === 'cheekLock')
       const transform = reuse ? null : get(part)
       const { tex, w, h } = assets[atlas]
       gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -390,7 +419,9 @@ export async function createRenderer(canvas) {
       gl.uniform1f(u.pinSlide, role === 'brooch' && !part.rear && !only ? behind : 0)
       gl.uniform1i(u.lockId, lock?.index ?? -1)
       gl.uniform1i(u.under, lock?.receive ?? 0)
-      if (casting) gl.colorMask(lock?.cast === 1, lock?.cast === 2, lock?.cast === 3, true)
+      gl.uniform3f(u.layer, lock?.z ?? 0, lock?.arch ?? 0, overlapGroup[id] ?? 0)
+      if (depthOnly) gl.colorMask(true, true, true, true)
+      else if (casting) gl.colorMask(lock?.cast === 1, lock?.cast === 2, lock?.cast === 3, true)
       else gl.colorMask(!isolated, !isolated, !isolated, !isolated)
       const draw = ([x0, y0, x1, y1], opacity) => {
         if (opacity < 0.004) return
@@ -459,12 +490,21 @@ export async function createRenderer(canvas) {
                   ? 0.63
                   : 0,
         )
-        gl.uniform1f(u.shade, casting ? 1 : 0)
+        gl.uniform1f(u.shade, depthOnly ? 2 : casting ? 1 : 0)
         gl.uniform1f(u.alpha, opacity)
         const thickness = (lock?.wall ?? 0) * (rig.plane ?? 1)
         if (!casting && thickness && !debugPass && Math.abs(a) + Math.abs(b) > 0.001) {
-          gl.uniform1f(u.shell, thickness)
-          gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
+          if (volume < 1) {
+            gl.uniform1f(u.shell, thickness * (1 - volume))
+            gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
+          }
+          if (volume > 0 && part.rims) {
+            const strips = fillRims(part.rims, data, axis, volume)
+            gl.uniform1f(u.shell, -1)
+            gl.bufferData(gl.ARRAY_BUFFER, strips, gl.DYNAMIC_DRAW)
+            for (let i = 0; i < 4; i++) gl.drawArrays(gl.TRIANGLE_STRIP, i * part.rims.count, part.rims.count)
+            gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW)
+          }
           gl.uniform1f(u.shell, 0)
         }
         // Two disjoint passes. Outside the face the helix stays visible.

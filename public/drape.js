@@ -34,6 +34,31 @@ export function shoulderContact(lateral, y, z, outer) {
   const adjusted = z + (outer ? -push : push)
   return { push, adjusted, target }
 }
+// The collar edge and the upper arc of each bow loop are moving padded
+// supports. The projected strand slides outwards as it approaches the loop,
+// then follows the rounded edge down. The shadow uses the same clearance.
+export function collarSupport(torso, side, rig) {
+  const id = side < 0 ? 'loopL' : 'loopR'
+  const [bx, by] = torso.ornament({ id, side, kind: 'loop' })(side * 127, 1152)
+  const [cx, cy] = torso.body(side * 211, 929)
+  const loop = rig.groups[id]?.hidden ? 0 : 1
+  const cs = Math.cos(torso.angle),
+    sn = Math.sin(torso.angle)
+  return (x, y, z) => {
+    const d = side * ((x - bx) * cs + (y - by) * sn),
+      height = (y - by) * cs - (x - bx) * sn
+    const button = loop * (1 - smooth(-8, 129, d)) * (1 - smooth(6, 152, Math.abs(height)))
+    const collar = (1 - smooth(0, 118, Math.abs(x - cx))) * (1 - smooth(0, 129, Math.abs(y - cy)))
+    const contact = (1 - smooth(113, 184, z)) * (rig.pinContact ?? 0)
+    const arc = contact * button
+    const shoulder = contact * collar
+    return {
+      dx: side * (21 * arc + 7 * shoulder),
+      dy: 7 * arc * limit(height / 50, 1) - 4 * shoulder,
+      pressure: Math.min(1, arc + 0.6 * shoulder),
+    }
+  }
+}
 export function drapeFrame(h, pose, rig, a, b, trim, torso) {
   const shoulder = rig.shoulder ?? 1,
     amount = (rig.longSwing ?? 1) * rig.physics
@@ -87,6 +112,7 @@ export function drapeFrame(h, pose, rig, a, b, trim, torso) {
     const pull = side * (chestRadius - atPin - chestRadius * drapeFit.tightening * nod) * 0.8
     const outward = side * (72 + 40 * near - 23 * far)
     const shift = -pinY * drapeFit.sideOffset * a
+    const support = collarSupport(torso, side, rig)
     const width = 1 - 0.16 * a * a + 0.056 * near - 0.07 * trim * near
     return (X, Y) => {
       const t = sat((Y - 410) / (height - 410)),
@@ -122,13 +148,15 @@ export function drapeFrame(h, pose, rig, a, b, trim, torso) {
       const y0 =
         mix(waistY, headY, follow) + (z + displacement) * b * 0.19 - slack - 0.11 * hit.push * shoulder
       const curl = side * (outer ? 22 : 10) * Math.sin(t * Math.PI) * free
-      return [
-        x0 + curl * shoulder,
-        y0 + (outer ? 13 : 0) * below + shoulderBand * shoulder * (11 * near - 5 * far),
-      ]
+      const endX = x0 + curl * shoulder
+      const endY = y0 + (outer ? 13 : 0) * below + shoulderBand * shoulder * (11 * near - 5 * far)
+      if (outer || !rig.pinContact || Y < 610) return [endX, endY]
+      const slideBy = support(endX, endY, hit.adjusted)
+      return [endX + slideBy.dx, endY + slideBy.dy]
     }
   }
   function shadow(source, side) {
+    const support = collarSupport(torso, side, rig)
     const dynamic = curve(side, 'main')
     const [shoulderX, shoulderY] = torso.shoulderAt(side)
     return (X, Y, u, v) => {
@@ -140,7 +168,9 @@ export function drapeFrame(h, pose, rig, a, b, trim, torso) {
         87 + 0.76 * limit(z, 91) - 15 * side * a + 14 * nod,
         false,
       )
-      const gap = 5 + 14 * smooth(0, 98, hit.adjusted - hit.target)
+      const gap =
+        (5 + 14 * smooth(0, 98, hit.adjusted - hit.target)) *
+        (1 - 0.38 * support(x, y, hit.adjusted).pressure)
       const dx = -rig.lightX * rig.relight * gap + side * 2
       const dy = 4.7 + (0.55 + 0.33 * rig.lightY) * gap
       return [x + dx, y + dy]

@@ -67,6 +67,9 @@ uniform sampler2D depthField;
 uniform vec3 lighting; // screen X, height, strength
 uniform float roll;
 uniform sampler2D castMap;
+uniform sampler2D lockDepth;
+uniform vec3 layer; // depth, arch, signed crossing family
+uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
 uniform float joy;
@@ -153,17 +156,77 @@ vec3 relight(vec3 paint){
 vec4 solid(vec3 color,float a){return vec4(color*a,a);}
 void main(){
  vec4 col=texture(art,uv);
- float bank=0., rolloff=0.;
+ float bank=0., rolloff=0.,halfWidth=0.;
+ vec2 across=vec2(1.,0.);
  if(lockId>=0) {
    vec2 point=uv*1254.;
    float row=clamp(point.y-.5,0.,1252.99);
    vec4 sides=mix(texelFetch(bands,ivec2(int(row),lockId),0),
                   texelFetch(bands,ivec2(int(row)+1,lockId),0),fract(row));
+   // Transfer the painted arc to the moving curl. Continue the underlying
+   // color across its former footprint using samples NORMAL to the stroke,
+   // not a horizontal smear which would widen as the tip turns sideways.
+   int arcIndex=textureSize(bands,0).y-1;
+   if(hairStyle.w>0.&&(lockId==arcIndex-1||abs(layer.z)==3.||layer.z==-2.)){
+      vec4 arc=mix(texelFetch(bands,ivec2(int(row),arcIndex),0),
+                   texelFetch(bands,ivec2(int(row)+1,arcIndex),0),fract(row));
+      if(lockId==arcIndex-1)sides.xy=mix(sides.xy,arc.xy,hairStyle.w);
+      else if(shade<.5&&debugPass==0){
+        float width=.5*(arc.y-arc.x)*arc.z;
+        float d=(point.x-.5*(arc.x+arc.y))*arc.z;
+        float coverInk=(1.-smoothstep(width,width+6.,abs(d)))
+                 *smoothstep(325.,471.,point.y)*(1.-smoothstep(770.,781.,point.y));
+        if(coverInk>.001){
+          vec2 mid=uv-arc.zw*(d/1254.);
+          vec2 offset=arc.zw*((width+10.)/1254.);
+          vec4 a=textureLod(art,mid-offset,3.1),b=textureLod(art,mid+offset,3.1);
+          vec3 fill=mix(a.rgb,b.rgb,smoothstep(-width-5.,width+5.,d));
+          col.rgb=mix(col.rgb,fill*col.a,coverInk*hairStyle.w*smoothstep(.92,1.,min(a.a,b.a)));
+        }
+      }
+   }
    float dx=min(point.x-sides.x,sides.y-point.x);
    float aa=max(.65,.57*fwidth(dx));
    col*=sides.z*smoothstep(-aa,aa,dx);
    bank=clamp((2.*point.x-sides.x-sides.y)/max(1.,sides.y-sides.x),-1.,1.);
    rolloff=sides.w;
+   halfWidth=max(0.,sides.y-sides.x)*(375./1254.);
+   // The gradient of the actual bank coordinate follows the ink seam,
+   // including roll, flutter, and the user's 5x5 cage.
+   vec2 grad=vec2(dFdx(bank),dFdy(bank));
+   across=grad/max(.00001,length(grad));
+ }
+ // Camera depth of the section relative to its local overlap group.
+ // Frontmost support wins only where the two projected masks intersect.
+ if(layer.z!=0.&&hairStyle.x>0.) {
+   float yaw=.64*turn.x;
+   float crown=min(halfWidth*.31,1.45*layer.y)*(1.-bank*bank)*(1.-bank*bank);
+   float depth=cos(yaw)*(layer.x+crown)+sin(yaw)*bank*min(98.,halfWidth)*.78;
+   int ch=int(abs(layer.z)) - 1;
+   if(shade>1.5){
+     float feather=1.-smoothstep(.80,1.,abs(bank));
+     float value=(.5+(depth-18.*(1.-feather))/224.)*smoothstep(.25,.95,col.a);
+     colorOut=vec4(ch==0?value:0.,ch==1?value:0.,ch==2?value:0.,0.);
+     return;
+   }
+   if(layer.z>0.&&shade<.5){
+     float behind=(texture(lockDepth,gl_FragCoord.xy*.5/vec2(textureSize(lockDepth,0)))[ch]-.5)*224.;
+     float hide=smoothstep(-2.,14.,behind-depth);
+     float cover=rolloff*hairStyle.x*hide;
+     if(hairStyle.z>0.)col.rgb=mix(col.rgb,col.a*vec3(.99,.12,.39),cover);
+     else col*=1.-cover;
+   }
+ }
+ if(shell<0.){
+   if(col.a<.08||st.y<.04)discard;
+   // A strand edge participates in the same local depth test as its
+   // front. Avoid an orphaned stroke when the other lock comes forward.
+   float tip=smoothstep(.04,2.8,st.y);
+   float a=alpha*tip*.84*smoothstep(.025,.61,length(turn));
+   vec3 cool=mix(vec3(.91,.95,.99),vec3(.69,.78,.92),st.x);
+   vec3 rim=mix(col.rgb,col.a*vec3(.59,.74,.91),.35);
+   colorOut=vec4(rim*cool,col.a)*a;
+   return;
  }
  float edge=min(st.x,1.-st.x);
  float x=st.x*2.-1.;
@@ -375,13 +438,33 @@ void main(){
     float tone=.034*sheen-.060*edge+.021*bank*(lighting.x-turn.x);
     col.rgb=clamp(col.rgb+vec3(1.,.88,.58)*tone*rolloff*lighting.z*thickness*col.a,vec3(0.),vec3(col.a));
  }
+ if(lockId>0 && debugPass==0 && hairStyle.y>0.){
+    // Anisotropic highlight in the strand frame. The tangent follows
+    // the deformed lock, and the highlight travels across its width.
+    vec2 tangent=vec2(-across.y,across.x);
+    vec2 beam=lighting.xy-.56*vec2(turn.x,-turn.y);
+    float mobile=clamp(.53*dot(across,beam)-.25*turn.x,-.84,.84);
+    float s=bank-mobile;
+    float band=exp(-s*s*23.);
+    float along=(uv.y-.418-.069*turn.y+.056*dot(tangent,lighting.xy))/.106;
+    float glint=band*exp(-along*along)*(.50+.5*abs(dot(beam,across)));
+    float rim=smoothstep(.52,.98,abs(bank));
+    float rollLight=.042*bank*dot(across,beam)-.058*rim;
+    vec3 tint=vec3(.69,.88,1.)*(.135*glint+.021*band)
+             +vec3(.97,.79,.45)*rollLight;
+    float fade=rolloff*hairStyle.y*lighting.z*smoothstep(1.,11.,halfWidth);
+    col.rgb=clamp(col.rgb+tint*fade*col.a,vec3(0.),vec3(col.a));
+ }
  if(under>0 && thickness>0. && debugPass==0) {
     vec2 uvScreen=gl_FragCoord.xy*.5/vec2(textureSize(castMap,0));
     vec2 shift=pixel*vec2(-lighting.x*lighting.z*8.-turn.x*5.,-7.+3.*turn.y);
     vec3 nearMask=textureLod(castMap,uvScreen-.5*shift,.26).rgb;
     vec3 farMask=textureLod(castMap,uvScreen-shift,1.12).rgb;
     float contact=.53*nearMask[under-1]+.47*farMask[under-1];
-    col.rgb*=1.-vec3(.147,.104,.055)*contact*thickness;
+    // The old casting channel can also belong to the lock this
+    // surface just passed. Release that shadow across the near bank.
+    float reveal=layer.z<0.?hairStyle.x*rolloff*smoothstep(-.18,.52,bank*turn.x):0.;
+    col.rgb*=1.-vec3(.147,.104,.055)*contact*thickness*(1.-.88*reveal);
  }
  if(pinSlide>0.) {
    // Only the portion that intersects foreground hair passes behind it.

@@ -31,6 +31,7 @@
   <button id="dual">同轨对比 MP4</button
   ><button id="proof">拟合报告 PNG</button
   ><button id="comparison">版本对比 PNG</button
+  ><button id="locks">发束分解 PNG</button
   ><button id="looks">五官光影 PNG</button
   ><button id="clay">白模参考图</button
   ><button id="light">光向对照</button
@@ -42,8 +43,7 @@
   <script type="module">
     import { createRenderer } from './renderer.js'
     import { halfShot } from './torso.js'
-    import { bakeLift } from './lift.js'
-    import { bakeSideSpeech } from './studio-light.js'
+    import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest } from './rig.js'
     import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
@@ -119,34 +119,42 @@
       view.width = w
       view.height = h
       let pair
-      const current = bakeLift(),
-        dialogue = bakeSideSpeech()
+      const tracks = hairTracks()
       if (dual) {
-        const { createRenderer } = await import('./v11/renderer.js')
+        const { createRenderer } = await import('./v12/renderer.js')
 
         const second = document.createElement('canvas')
         second.width = second.height = 1080
         const old = await createRenderer(second)
         pair = (t) => {
-          const lighting = t >= 16,
-            speaking = t >= 8 && !lighting,
-            clock = t % 8
-          const scenePose = lighting ? current(1.32) : speaking ? dialogue(clock) : current(clock)
-          const flat = lighting && t >= 20
-          const settings = lighting ? { ...rig, v11Features: flat, faceShadows: !flat } : rig
+          const mode = t < 8 ? 'turn' : t < 16 ? 'glow' : 'motion'
+          const clock = t % 8,
+            scenePose = tracks[mode](clock)
+          const settings = mode === 'glow' ? { ...rig, ...lightSweep(clock) } : rig
+          const title = {
+            turn: '固定光源 · 刘海慢转',
+            glow: '固定头姿 · 移动光源',
+            motion: '换向与急停 · 长发绕领',
+          }[mode]
           for (let k = 0; k < 2; k++) {
             const tx = k * 960
             const col = c.createRadialGradient(tx + 480, 390, 20, tx + 480, 490, 670)
             col.addColorStop(0, '#fff')
-            col.addColorStop(1, k ? '#cee3fc' : '#e2eaf9')
+            col.addColorStop(1, '#dfeafd')
             c.fillStyle = col
             c.fillRect(tx, 0, 960, 1080)
             const renderer = k ? r : old
-            renderer.paint(scenePose, k ? settings : rig, {
-              zoom: lighting ? 1.76 : speaking ? 1.64 : 1.66,
-              panX: -scenePose.x * 45,
-              panY: 80 - scenePose.y * 59,
-            })
+            const origin = hairCamera(mode, scenePose, mode !== 'motion', 1080, 1080)
+            if (mode === 'turn') {
+              const t = 1 - Math.cos((Math.PI * clock) / 4) ** 8
+              const scale = 1080 / (890 - 302 * t)
+              Object.assign(origin, {
+                scale,
+                x: 540 - scale * scenePose.x * (70 + 64 * t),
+                y: 540 - scale * (415 - 45 * t + scenePose.y * 106),
+              })
+            }
+            renderer.paint(scenePose, settings, { origin })
             c.save()
             c.beginPath()
             c.rect(tx, 0, 960, 1010)
@@ -159,26 +167,12 @@
             c.fill()
             c.font = '600 26px Segoe UI'
             c.fillStyle = 'white'
-            c.fillText(k ? 'V12' : 'V11', tx + 52, 62)
+            c.fillText(k ? 'V13' : 'V12', tx + 52, 62)
             c.fillStyle = '#1b2f52'
             c.fillRect(tx, 1010, 960, 70)
             c.fillStyle = '#d3e4ff'
             c.font = '500 23px "Microsoft YaHei",sans-serif'
-            c.fillText(
-              (k ? '当前版本' : '上一版') +
-                '　/　' +
-                (lighting
-                  ? k
-                    ? flat
-                      ? 'V11 透视 · 关脸部阴影'
-                      : '关闭 V11 五官光影'
-                    : '正抬头'
-                  : speaking
-                    ? '侧脸说话'
-                    : '正抬头与转向'),
-              tx + 32,
-              1054,
-            )
+            c.fillText((k ? '当前版本' : '上一版') + '　/　' + title, tx + 32, 1054)
             c.fillText(clock.toFixed(2) + ' s', tx + 835, 1054)
             c.fillStyle = '#4479e8'
             c.fillRect(tx, 1002, ((t % 8) / 8) * 960, 8)
@@ -235,12 +229,12 @@
         if (dual) pair(t)
         else
           paint(
-            t < 8 ? current(t) : t < 16 ? dialogue(t - 8) : next,
+            t < 8 ? tracks.turn(t) : t < 16 ? tracks.motion(t - 8) : next,
             lamps,
             t < 8
               ? 1 + 0.34 * Math.min(1, t * 2, (8 - t) * 2)
               : t < 16
-                ? 1 + 0.31 * Math.min(1, (t - 8) * 2, (16 - t) * 2)
+                ? 1 - 0.13 * Math.min(1, (t - 8) * 2, (16 - t) * 2)
                 : 1,
           )
         const frame = new VideoFrame(view, {
@@ -297,13 +291,13 @@
     }
     async function comparison(kind) {
       const { review } = await import('./review.js')
-      const { createRenderer: previous } = await import('./v11/renderer.js')
+      const { createRenderer: previous } = await import('./v12/renderer.js')
       const old = document.createElement('canvas')
       old.width = old.height = 1080
       const output = document.createElement('canvas')
       review(output, [old, canvas], [await previous(old), r], kind, rig)
       await save(
-        kind === 'looks' ? 'looks' : 'comparison',
+        kind === 'compare' ? 'comparison' : kind,
         await new Promise((resolve) => output.toBlob(resolve)),
       )
     }
@@ -343,6 +337,7 @@
       expressions: expressionSheet,
       comparison: () => comparison('compare'),
       looks: () => comparison('looks'),
+      locks: () => comparison('locks'),
       layers,
       clay,
       light,

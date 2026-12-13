@@ -18,7 +18,7 @@ test('V12 defaults to B, upgrades a V11 binding without mutating its gains or ke
   const copy = structuredClone(input)
   const updated = parseRig(input)
   assert.deepEqual(input, copy)
-  assert.deepEqual(updated, { ...input, version: 12, ...defaultLook })
+  assert.deepEqual(updated, { ...newRig(), ...input, version: newRig().version, ...defaultLook })
   assert.equal(updated.jawMode, 'B')
   assert.equal(appearance(sample(2.62), updated).chinReturn, 0.435)
   const custom = {

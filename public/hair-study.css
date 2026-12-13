@@ -1,0 +1,79 @@
+header a {
+  color: var(--blue);
+  margin-left: auto;
+  text-decoration: none;
+}
+header a:hover {
+  text-decoration: underline;
+}
+#keys,
+.options {
+  flex-wrap: wrap;
+}
+#keys {
+  gap: 6px;
+}
+#adjust output {
+  min-width: 3em;
+}
+#adjust label:first-of-type {
+  margin-left: 0;
+}
+#gain {
+  min-width: 90px;
+  max-width: 320px;
+  flex: 1;
+}
+#reset {
+  margin-left: auto;
+}
+#notes {
+  line-height: 1.5;
+}
+@media (min-width: 930px) {
+  figure canvas {
+    height: clamp(240px, calc(100dvh - 343px), 520px);
+  }
+}
+@media (max-width: 600px) {
+  .stage {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  figure {
+    flex: 1 0 100%;
+  }
+  figure canvas {
+    height: clamp(172px, 31dvh, 330px);
+  }
+  main #keys button {
+    padding: 5px 7px;
+  }
+  #adjust label {
+    margin-left: 0;
+  }
+}
+header nav {
+  margin-left: 16px;
+}
+header a {
+  font-size: 13px;
+}
+#adjust label:has(input:disabled) {
+  opacity: 0.45;
+}
+
+@media (max-width: 740px) {
+  header nav {
+    margin: 0;
+    order: 3;
+  }
+}
+@media (min-width: 741px) and (max-width: 1010px) {
+  #keys button {
+    padding: 6px 8px;
+  }
+  #keys {
+    flex-wrap: wrap;
+  }
+}

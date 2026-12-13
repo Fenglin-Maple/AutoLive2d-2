@@ -30,6 +30,9 @@ npm start
 | `npm run calibrate` | 重建头发深度数据和口唇曲线 |
 | `npm run fit` | 从整人白模重建中立头部、标注数据和 OBJ |
 | `npm run validate:head` | 重新计算头部验证结果 |
+| `npm run fit:fringe` | 从八张整头白模标注和 V12 投影估计三组发梢深度修正，重建 fringe-fit.js |
+| `npm run inspect:pose -- comb 1.25` | 看左转时五个发尖相对发束厚度为零的位移，右转用 4.76 |
+| `npm run check:hair` | 用最终投影复核发尖标注，读取发束分解 PNG 检查各项效果 |
 | `npm run fit:eyes` | 从眼部标注重建 orbitfit.js |
 | `npm run inspect:pose -- lift 1.32` | 查看 B 的正仰接缝中心、权重与有效参数。左上、右上用 2.62、5.06 |
 | `npm run check:lift` | 读取已导出的五官光影图，在同姿势上检查五处接缝和带外像素 |
@@ -44,6 +47,15 @@ npm start
 | `npm run fit:speech` | 从八组成对白模的手工标注重建 speechfit.js |
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
+
+## 复核 V13
+
+- 运行 `node --test test/strand.test.mjs test/fringe.test.mjs test/performance.test.mjs test/drape.test.mjs`。重点看零增益复现、控制网格变动、发尖边界、斜低头急转时三角形绕序、后发与发根的位置。旧版对照依赖 `public/v12`，其中包含复现 B 下颌与正抬头所需的模块。
+- [固定光源](http://127.0.0.1:4126/hair.html)看 1.25、2.38、4.76、5.92 秒，切「标出遮挡」核对局部区域。[固定头姿](http://127.0.0.1:4126/hair.html#glow)比较左右侧光。看[长发与衣领](http://127.0.0.1:4126/hair.html#motion)的 1.99、2.35 和 6.19 秒。工作室「光影」页改动后需复核刷新与输出同步。
+- 改图集后先核对 [fringe-points.mjs](../scripts/fringe-points.mjs) 的五个发尖、白模同名点和 SHA-256。标定命令报告沿深度轴的估计。最终误差请用 `npm run check:hair`，它还包括远侧、斜俯仰和躲眼的修正。两个复核角度参与过视觉调参。结果不可当作独立泛化测试。
+- 在导出页生成「发束分解 PNG」。用 `npm run check:hair -- output/文件名.png` 可先检查带时间戳的原始图。每格 660 × 660，排除顶部标题条。相邻两列对比中，任一 RGB 通道差大于 5 的像素计为有变化。这个检查可发现某一步未启用或遮挡超出局部范围，最终效果仍需看视频。
+- WebGL 纹理单元 6 存发束边界与月牙束补色行，7 供脸颈合成，8 为三组交叠深度。前置绘制时解绑被写入的纹理，结束时恢复混合方程、颜色写入、视口和主纹理单元。主画面、导出和输出共用渲染器。
+- 同轨视频 0–8 秒固定光源，8–16 秒固定头姿换光，16–24 秒绕领与急停。单角色演示后两段依次为长发动作和手势换光。短循环可选用 `ffmpeg -t 8 -i output/LinF-v13-dual.mp4 -vf "fps=20,crop=1920:1002:0:0,scale=800:418:flags=lanczos" -c:v libwebp -quality 82 -loop 0 output/LinF-v13-turn.webp`。该文件存在时打入离线包。
 
 ## 复核 V12
 
@@ -91,7 +103,7 @@ npm start
 ## 导出与离线包
 
 1. 运行 `npm run export`，打开 [导出页](http://127.0.0.1:4127/)，选择检查图、视频与分层包。浏览器使用 WebGL 2 和 WebCodecs H.264。使用内置绑定，导出结果带时间戳，保存在 `output`。
-2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v12-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
+2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v13-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
 3. `npm run psd` 从标准命名的分层 ZIP 生成 PSD，目标已存在时不会覆盖。试验时可用 `npm run psd -- output/选定图层.zip output/新文件.psd`。用 `npm run check:stack` 回读标准命名的两份文件，核对逐层像素和整体合成误差。
 4. 更新文档和测试，运行 `npm test` 与 `git diff --check`，提交准备发布的源文件。运行 `npm run pack:offline` 校验模型与静态图层，将已跟踪文件、当前版本的导出物、两个追踪模型与锁文件对应的已安装依赖装入离线 ZIP。脚本检查已跟踪文件的改动，包内 `release.json` 记录提交和文件哈希。离线包无需 Git 环境即可运行，重新打包需要 Git 工作目录。已有同名 ZIP 时可以传入 `npm run pack:offline -- Lin-Studio-local.zip`。
 5. 复核视频、发布包和 `git status`，用带注释的 Git 标签标记验证过的提交。本地标签不自动上传。
@@ -104,6 +116,9 @@ npm start
 | [art/prompts.md](../art/prompts.md) | 最初的分层参考关系及提示词 |
 | [public/assets](../public/assets) | 部件、原画、整人白模、深度、法线与口型图集 |
 | [art/antigravity.md](../art/antigravity.md) | Antigravity CLI 的四组提示词及图像使用记录 |
+| [public/strand.js](../public/strand.js) | 发束侧带、原画透明度边缘和局部遮挡纹理 |
+| [public/hair-study.js](../public/hair-study.js) 与 [hair-view.js](../public/hair-view.js) | 固定头姿换光、慢转与衣领对照 |
+| [scripts/fit-fringe.mjs](../scripts/fit-fringe.mjs) 与 [check-hair.mjs](../scripts/check-hair.mjs) | 发尖深度校准、最终投影复测和分步检查图 |
 | [public/look.js](../public/look.js) | 下颌形态、接缝强度与两个独立的光影选项 |
 | [public/neck-band.js](../public/neck-band.js) 与 [neck-pass.js](../public/neck-pass.js) | 当前轮廓求交、接缝区域采样和局部着色 |
 | [public/lift.js](../public/lift.js) 与 [lift-view.js](../public/lift-view.js) | 正抬头、侧转、开口与 V11 同轨对照 |

@@ -31,6 +31,8 @@ test(
     for (const path of [
       '/',
       '/output?bg=green',
+      '/hair.html',
+      '/v12/renderer.js',
       '/lift.html',
       '/v11/renderer.js',
       '/assets/face.png',
@@ -52,7 +54,16 @@ test(
     assert.equal((await message(controller)).viewers, 1)
     const pkg = {
       kind: 'config',
-      rig: { ...newRig(), v11Features: false, faceShadows: false, frontSoftness: 0.65 },
+      rig: {
+        ...newRig(),
+        v11Features: false,
+        faceShadows: false,
+        frontSoftness: 0.65,
+        lockVolume: 0.63,
+        lockOverlap: 0.32,
+        pinContact: 0.5,
+        hairGlints: false,
+      },
     }
     const pose = { kind: 'pose', p: bakeTorso()(3.72) }
     controller.send(JSON.stringify(pkg))

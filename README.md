@@ -1,10 +1,10 @@
-# Lin Studio · LinF V12
+# Lin Studio · LinF V13
 
 本地运行的单角色 2.5D 半身模型。支持九点头部绑定、WebGL 2 实时渲染、摄像头面部及单手追踪、OBS 透明和绿幕输出。
 
-[工作室](http://127.0.0.1:4126/)　[正抬头对照](http://127.0.0.1:4126/lift.html)　[五官光影对照](http://127.0.0.1:4126/review.html#looks)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
+[工作室](http://127.0.0.1:4126/)　[发束与光影](http://127.0.0.1:4126/hair.html)　[逐项分解](http://127.0.0.1:4126/review.html#locks)　[正抬头对照](http://127.0.0.1:4126/lift.html)　[五官光影对照](http://127.0.0.1:4126/review.html#looks)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
 
-![同一正抬头姿势，从左到右为 V11 原版、B 默认、B 单独关闭脸部阴影](docs/linf-v12.png)
+![左右转头，上排 V12，下排 V13。观察额角和中央月牙形刘海](docs/linf-v13.png)
 
 ## 启动
 
@@ -19,6 +19,13 @@ npm start
 ```
 
 ## 体验这一版
+
+- [固定光源，转动头部](http://127.0.0.1:4126/hair.html)。左图 V12，右图 V13。默认暂停在 1.25 秒。看中央月牙束如何滑过下层，勾选「标出遮挡」看哪些地方发生了前后交换。
+- [固定头姿，移动光源](http://127.0.0.1:4126/hair.html#glow)。切换左右侧光和「动态发丝高光」，区分原有笔触和随光移动的亮部。[长发与衣领](http://127.0.0.1:4126/hair.html#motion)可在换向、回弹和歪头时查看发梢与领结。
+- 工作室选「参考转头 → 刘海慢转」复现第一段，在「光影 → 发束与衣领」调整发束厚度、交叠遮挡、绕领让位和动态发丝高光。设置跟随绑定保存并传给 OBS。详见 [V13 制作记录](art/V13.md)。
+- [发束分解图](docs/linf-v13-locks.png)按列展示每项变化。V13 沿用 88 个部件，新增的侧面跟随原发束修形。
+
+## 下颌和脸部光影
 
 - **B 混合**是默认下颌。左右斜仰时采用一半的 V11 修形量，正抬头保留原有下巴形状，沿颈部接缝柔化描线与肤色。右侧顶部随时可切回「A 柔和」或「V11 原版」。
 - **V11 五官光影**和**脸部阴影**各有一个开关。想保留眼睛、鼻梁和唇角的透视，又喜欢平涂效果，可只关「脸部阴影」。这两个开关都跟随绑定保存，同步给 OBS。
@@ -37,7 +44,7 @@ A 使用 V10 柔和过渡。B 先做部分 V11 下颌修形，再做颈部柔化
 
 ## 开发者和 AI 从这里开始
 
-先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- lift 1.32` 查看正仰接缝，用 `npm run inspect:pose -- profile 1.94` 查看 V11 斜仰颌线，用 `npm run inspect:pose -- side 0.89` 查看侧脸说话时五官的位移。每轮维护约定见 [AGENTS.md](AGENTS.md)。
+先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- comb 1.25` 查看五个发尖的位移，用 `npm run inspect:pose -- lift 1.32` 查看正仰接缝。每轮维护约定见 [AGENTS.md](AGENTS.md)。
 
 ## 面捕和 OBS
 
@@ -56,9 +63,10 @@ A 使用 V10 柔和过渡。B 先做部分 V11 下颌修形，再做颈部柔化
 
 | 内容 | 文件 |
 | --- | --- |
-| 24 秒，60 FPS | [单角色演示](output/LinF-v12-demo.mp4) · [V11 / V12 同轨对比](output/LinF-v12-dual.mp4) |
-| 88 层静态素材 | [PSD](output/LinF-v12.psd) · [分层 PNG 与坐标](output/LinF-v12-layers.zip) |
-| 姿态和表情 | [九宫格](output/LinF-v12-nine-poses.png) · [口型](output/LinF-v12-mouth.png) · [同姿态对照](output/LinF-v12-comparison.png) · [八种表情](output/LinF-v12-expressions.png) |
-| 光影 | [四种设置对照](output/LinF-v12-looks.png) · [白模](output/LinF-v12-clay.png) · [光向](output/LinF-v12-light.png) · [深度和法线](output/LinF-v12-maps.png) |
+| 24 秒，60 FPS | [单角色演示](output/LinF-v13-demo.mp4) · [V12 / V13 同轨对比](output/LinF-v13-dual.mp4) |
+| 发束特写 | [慢转循环预览](output/LinF-v13-turn.webp) · [逐项分解](output/LinF-v13-locks.png) |
+| 88 层静态素材 | [PSD](output/LinF-v13.psd) · [分层 PNG 与坐标](output/LinF-v13-layers.zip) |
+| 姿态和表情 | [九宫格](output/LinF-v13-nine-poses.png) · [口型](output/LinF-v13-mouth.png) · [同姿态对照](output/LinF-v13-comparison.png) · [八种表情](output/LinF-v13-expressions.png) |
+| 光影 | [四种设置对照](output/LinF-v13-looks.png) · [白模](output/LinF-v13-clay.png) · [光向](output/LinF-v13-light.png) · [深度和法线](output/LinF-v13-maps.png) |
 
 绑定 JSON 只保存相对修正值，依赖当前图集和渲染器。PSD 为静态分层文件。此项目未提供 Cubism 格式导出。

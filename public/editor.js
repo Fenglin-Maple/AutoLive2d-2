@@ -1,3 +1,4 @@
+import { combPose } from './hair-study.js'
 import { bakeLift } from './lift.js'
 import { bakeDialogue, bakeProfile } from './dialogue.js'
 import { bakeSideSpeech } from './studio-light.js'
@@ -138,6 +139,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  comb: { label: '刘海', ticks: ['转向左侧', '过正中', '右侧俯仰'], bake: () => combPose },
   sideSpeech: {
     label: '侧脸',
     ticks: ['左转开口', '换向', '右上笑眼'],
@@ -346,6 +348,9 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('hairControls', 'lockVolume', '发束厚度', 0, 100, '%', 'rig')
+slider('hairControls', 'lockOverlap', '交叠遮挡', 0, 100, '%', 'rig')
+slider('hairControls', 'pinContact', '绕领让位', 0, 100, '%', 'rig')
 slider('lightPower', 'faceLight', '面部受光', 0, 125, '%', 'rig')
 slider('amplitude', 'jawCurve', '仰头颌线', 0, 125, '%', 'rig')
 slider('amplitude', 'rearVolume', '耳后弧度', 0, 125, '%', 'rig')
@@ -485,12 +490,12 @@ function changeLook(changes) {
 on('[data-jaw]', (el) => {
   if (el.dataset.jaw !== rig.jawMode) changeLook({ jawMode: el.dataset.jaw })
 })
-for (const key of ['v11Features', 'faceShadows']) {
+for (const key of ['v11Features', 'faceShadows', 'hairGlints']) {
   by(key).onchange = () => changeLook({ [key]: by(key).checked })
 }
 function refreshLook() {
   mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
-  for (const key of ['v11Features', 'faceShadows']) by(key).checked = rig[key]
+  for (const key of ['v11Features', 'faceShadows', 'hairGlints']) by(key).checked = rig[key]
   const disabled = {
     chinReturn: rig.jawMode === 'A',
     neckSoftness: rig.jawMode === 'V11',
@@ -546,6 +551,9 @@ function refresh() {
     'longSwing',
     'shoulder',
     'shadeLocks',
+    'lockVolume',
+    'lockOverlap',
+    'pinContact',
     'jawDrive',
     'lipDepth',
     'depthCue',

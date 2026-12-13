@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V13 · 发束与光影</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <link rel="stylesheet" href="/hair-study.css" />
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img alt="" src="/icon.svg" />
+        <h1>发束与光影</h1>
+        <nav aria-label="对照条件">
+          <button id="turn" aria-pressed="true">固定光源</button><button id="glow">固定头姿</button
+          ><button id="motion">长发与衣领</button>
+        </nav>
+        <a href="/">返回工作室</a>
+      </header>
+      <section aria-label="V12 与 V13 同步对照" id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="V12"></canvas>
+            <figcaption><b>V12</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="V13"></canvas>
+            <figcaption><b>V13</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.25 / 8.00 s</output
+            ><input
+              type="range"
+              id="time"
+              min="0"
+              max="799"
+              value="125"
+              step="1"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" />局部特写</label>
+            <label><input type="checkbox" id="mask" />标出遮挡</label>
+          </div>
+          <div class="options" id="adjust">
+            <label id="field" for="gain">发束厚度</label
+            ><input type="range" id="gain" min="0" max="100" step="1" value="100" /><output
+              id="value"
+              for="gain"
+              >100%</output
+            >
+            <label><input type="checkbox" id="weave" checked />交叠遮挡</label>
+            <label><input type="checkbox" id="glints" checked />动态发丝高光</label>
+            <button id="reset">恢复默认</button>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载两个版本的模型…</div>
+    </main>
+    <script type="module" src="./hair-view.js"></script>
+  </body>
+</html>

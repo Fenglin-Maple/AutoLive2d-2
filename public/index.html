@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Lin Studio · LinF V12</title>
+    <title>Lin Studio · LinF V13</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/ui.css" />
     <script src="/icons.js" defer></script>
@@ -14,8 +14,8 @@
       <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
       ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
       <div class="grow"></div>
-      <a href="/lift.html" class="fitLink" target="_blank" title="正抬头与下颌对照"
-        ><i data-lucide="columns-2"></i><span>V12 对照</span></a
+      <a href="/hair.html" class="fitLink" target="_blank" title="发束厚度与高光对照"
+        ><i data-lucide="columns-2"></i><span>V13 对照</span></a
       >
       <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
         ><i data-lucide="layers-3"></i><span>前发对照</span></a
@@ -95,6 +95,7 @@
                 <h2>
                   回放片段<select id="beat" aria-label="回放片段">
                     <option value="turn">参考转头</option>
+                    <option value="comb">刘海慢转</option>
                     <option value="lift">正抬头与转向</option>
                     <option value="profile">侧转与仰头</option>
                     <option value="sideSpeech">侧脸说话</option>
@@ -236,7 +237,7 @@
               </p>
             </section>
             <section>
-              <h2>绑定文件 <span class="count">V12</span></h2>
+              <h2>绑定文件 <span class="count">V13</span></h2>
               <div class="line">
                 <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
                 ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>
@@ -268,6 +269,16 @@
                 <button data-lamp="-0.8,0.55">左上光</button><button data-lamp="0,0.95">顶光</button
                 ><button data-lamp="0.8,0.55">右上光</button>
               </div>
+            </section>
+            <section>
+              <h2>发束与衣领<a class="link" href="/hair.html" target="_blank">V13 对照</a></h2>
+              <div id="hairControls"></div>
+              <h2>
+                <label class="toggle" title="沿每束刘海的弧面与发丝方向移动"
+                  ><input type="checkbox" checked id="hairGlints" />动态发丝高光</label
+                >
+              </h2>
+              <p>调整主光或转头可看高光移动。关闭后保留原画的亮色笔触和 V12 基础受光。</p>
             </section>
             <section>
               <h2>

@@ -1,3 +1,4 @@
+import { combPose } from '../public/hair-study.js'
 import { bakeLift } from '../public/lift.js'
 import { studioContact } from '../public/neck-band.js'
 import { bottomAt, guideError } from '../public/jaw-guide.js'
@@ -14,6 +15,7 @@ import { parts, frame, newRig } from '../public/rig.js'
 
 const [track = 'hair', time = '1.99'] = process.argv.slice(2)
 const sources = {
+  comb: () => combPose,
   lift: bakeLift,
   side: bakeSideSpeech,
   light: () => lightPose,
@@ -29,7 +31,7 @@ const sources = {
 const t = Number(time)
 if (!Object.hasOwn(sources, track) || !Number.isFinite(t) || t < 0 || t >= 8)
   throw Error(
-    'Usage: npm run inspect:pose -- lift|side|light|profile|dialogue|corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>',
+    'Usage: npm run inspect:pose -- comb|lift|side|light|profile|dialogue|corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>',
   )
 const pose = sources[track]()(t)
 const rig = track === 'light' ? { ...newRig(), ...lampAt(t) } : newRig()
@@ -42,17 +44,19 @@ const zone =
     : null
 const shirt = track === 'torso'
 const compare =
-  track === 'side'
-    ? { faceDepth: 0 }
-    : track === 'light'
-      ? { faceLight: 0 }
-      : track === 'profile' || track === 'lift'
-        ? { chinReturn: 0 }
-        : track === 'dialogue'
-          ? { smileFollow: 0, talkFollow: 0 }
-          : shirt
-            ? { fabric: 0 }
-            : { longSwing: 0 }
+  track === 'comb'
+    ? { lockVolume: 0 }
+    : track === 'side'
+      ? { faceDepth: 0 }
+      : track === 'light'
+        ? { faceLight: 0 }
+        : track === 'profile' || track === 'lift'
+          ? { chinReturn: 0 }
+          : track === 'dialogue'
+            ? { smileFollow: 0, talkFollow: 0 }
+            : shirt
+              ? { fabric: 0 }
+              : { longSwing: 0 }
 const still = frame(pose, { ...rig, ...compare })
 const digits = (n, d = 2) => Number(n.toFixed(d))
 function sample(id, u, v) {
@@ -131,40 +135,48 @@ console.log(
       units: 'model pixels, dx/dy = current minus ' + Object.keys(compare).join('=0, ') + '=0 at this pose',
       expression: track === 'dialogue' ? scene.expression : undefined,
       points:
-        track === 'side'
+        track === 'comb'
           ? [
-              sample('eyeL', 0.94, 0.5),
-              sample('eyeR', 0.06, 0.5),
-              sample('lip', 0, 0.5),
-              sample('lip', 1, 0.5),
-              sample('flushL', 0.5, 0.5),
-              sample('flushR', 0.5, 0.5),
+              landmark('center', 680, 951),
+              landmark('curl', 692, 774),
+              landmark('reverse', 615, 947),
+              landmark('wingL', 375, 1155),
+              landmark('wingR', 887, 1156),
             ]
-          : track === 'light'
-            ? []
-            : track === 'profile' || track === 'lift'
-              ? [sample('face', 0, 0.875), sample('face', 1, 0.875), sample('face', 0.5, 1)]
-              : track === 'dialogue'
-                ? ['browL', 'browR', 'lowerL', 'lowerR', 'flushL', 'flushR', 'lip'].map((id) =>
-                    sample(id, id === 'lip' ? 1 : 0.5, 0.5),
-                  )
-                : shirt
-                  ? [
-                      landmark('body', 376, 232),
-                      landmark('body', 1072, 232),
-                      landmark('jewel', 724, 424),
-                      landmark('tieL', 659, 764),
-                      landmark('tieR', 789, 764),
-                      landmark('tieRed', 891, 706),
-                    ]
-                  : [
-                      sample('left', 0.5, 0.89),
-                      sample('trailingL', 0.34, 0.85),
-                      sample('backL', 0.47, 0.747),
-                      sample('right', 0.5, 0.89),
-                      sample('trailingR', 0.66, 0.85),
-                      sample('backR', 0.53, 0.747),
-                    ],
+          : track === 'side'
+            ? [
+                sample('eyeL', 0.94, 0.5),
+                sample('eyeR', 0.06, 0.5),
+                sample('lip', 0, 0.5),
+                sample('lip', 1, 0.5),
+                sample('flushL', 0.5, 0.5),
+                sample('flushR', 0.5, 0.5),
+              ]
+            : track === 'light'
+              ? []
+              : track === 'profile' || track === 'lift'
+                ? [sample('face', 0, 0.875), sample('face', 1, 0.875), sample('face', 0.5, 1)]
+                : track === 'dialogue'
+                  ? ['browL', 'browR', 'lowerL', 'lowerR', 'flushL', 'flushR', 'lip'].map((id) =>
+                      sample(id, id === 'lip' ? 1 : 0.5, 0.5),
+                    )
+                  : shirt
+                    ? [
+                        landmark('body', 376, 232),
+                        landmark('body', 1072, 232),
+                        landmark('jewel', 724, 424),
+                        landmark('tieL', 659, 764),
+                        landmark('tieR', 789, 764),
+                        landmark('tieRed', 891, 706),
+                      ]
+                    : [
+                        sample('left', 0.5, 0.89),
+                        sample('trailingL', 0.34, 0.85),
+                        sample('backL', 0.47, 0.747),
+                        sample('right', 0.5, 0.89),
+                        sample('trailingR', 0.66, 0.85),
+                        sample('backR', 0.53, 0.747),
+                      ],
       wireBytes: Buffer.byteLength(JSON.stringify({ kind: 'pose', p: pose })),
     },
     null,

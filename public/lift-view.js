@@ -1,8 +1,8 @@
 import { newRig as previousRig } from './v11/rig.js'
 import { createRenderer as previousRenderer } from './v11/renderer.js'
-import { newRig } from './rig.js'
-import { createRenderer } from './renderer.js'
-import { bakeLift, liftStops } from './lift.js'
+import { newRig } from './v12/rig.js'
+import { createRenderer } from './v12/renderer.js'
+import { bakeLift, liftStops } from './v12/lift.js'
 
 const $ = (id) => document.getElementById(id)
 async function start() {
