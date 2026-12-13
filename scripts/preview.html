@@ -31,6 +31,7 @@
   <button id="dual">同轨对比 MP4</button
   ><button id="proof">拟合报告 PNG</button
   ><button id="comparison">版本对比 PNG</button
+  ><button id="looks">五官光影 PNG</button
   ><button id="clay">白模参考图</button
   ><button id="light">光向对照</button
   ><button id="mouth">口型检查</button
@@ -41,8 +42,8 @@
   <script type="module">
     import { createRenderer } from './renderer.js'
     import { halfShot } from './torso.js'
-    import { bakeProfile } from './dialogue.js'
-    import { bakeSideSpeech, lampAt, lightPose } from './studio-light.js'
+    import { bakeLift } from './lift.js'
+    import { bakeSideSpeech } from './studio-light.js'
     import { newRig, rest } from './rig.js'
     import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
@@ -118,10 +119,10 @@
       view.width = w
       view.height = h
       let pair
-      const current = bakeProfile(),
+      const current = bakeLift(),
         dialogue = bakeSideSpeech()
       if (dual) {
-        const { createRenderer } = await import('./v10/renderer.js')
+        const { createRenderer } = await import('./v11/renderer.js')
 
         const second = document.createElement('canvas')
         second.width = second.height = 1080
@@ -130,8 +131,9 @@
           const lighting = t >= 16,
             speaking = t >= 8 && !lighting,
             clock = t % 8
-          const scenePose = lighting ? lightPose(clock) : speaking ? dialogue(clock) : current(clock)
-          const settings = lighting ? { ...rig, ...lampAt(clock) } : rig
+          const scenePose = lighting ? current(1.32) : speaking ? dialogue(clock) : current(clock)
+          const flat = lighting && t >= 20
+          const settings = lighting ? { ...rig, v11Features: flat, faceShadows: !flat } : rig
           for (let k = 0; k < 2; k++) {
             const tx = k * 960
             const col = c.createRadialGradient(tx + 480, 390, 20, tx + 480, 490, 670)
@@ -140,7 +142,7 @@
             c.fillStyle = col
             c.fillRect(tx, 0, 960, 1080)
             const renderer = k ? r : old
-            renderer.paint(scenePose, settings, {
+            renderer.paint(scenePose, k ? settings : rig, {
               zoom: lighting ? 1.76 : speaking ? 1.64 : 1.66,
               panX: -scenePose.x * 45,
               panY: 80 - scenePose.y * 59,
@@ -157,7 +159,7 @@
             c.fill()
             c.font = '600 26px Segoe UI'
             c.fillStyle = 'white'
-            c.fillText(k ? 'V11' : 'V10', tx + 52, 62)
+            c.fillText(k ? 'V12' : 'V11', tx + 52, 62)
             c.fillStyle = '#1b2f52'
             c.fillRect(tx, 1010, 960, 70)
             c.fillStyle = '#d3e4ff'
@@ -165,7 +167,15 @@
             c.fillText(
               (k ? '当前版本' : '上一版') +
                 '　/　' +
-                (lighting ? '侧脸换光' : speaking ? '侧脸说话' : '侧转与仰头'),
+                (lighting
+                  ? k
+                    ? flat
+                      ? 'V11 透视 · 关脸部阴影'
+                      : '关闭 V11 五官光影'
+                    : '正抬头'
+                  : speaking
+                    ? '侧脸说话'
+                    : '正抬头与转向'),
               tx + 32,
               1054,
             )
@@ -285,14 +295,17 @@
       }
       await save('expressions', await new Promise((resolve) => out.toBlob(resolve)))
     }
-    async function comparison() {
+    async function comparison(kind) {
       const { review } = await import('./review.js')
-      const { createRenderer: previous } = await import('./v10/renderer.js')
+      const { createRenderer: previous } = await import('./v11/renderer.js')
       const old = document.createElement('canvas')
       old.width = old.height = 1080
       const output = document.createElement('canvas')
-      review(output, [old, canvas], [await previous(old), r], 'compare', rig)
-      await save('comparison', await new Promise((resolve) => output.toBlob(resolve)))
+      review(output, [old, canvas], [await previous(old), r], kind, rig)
+      await save(
+        kind === 'looks' ? 'looks' : 'comparison',
+        await new Promise((resolve) => output.toBlob(resolve)),
+      )
     }
     async function clay() {
       const out = document.createElement('canvas')
@@ -328,7 +341,8 @@
         await save('proof', await new Promise((res) => out.toBlob(res)))
       },
       expressions: expressionSheet,
-      comparison,
+      comparison: () => comparison('compare'),
+      looks: () => comparison('looks'),
       layers,
       clay,
       light,

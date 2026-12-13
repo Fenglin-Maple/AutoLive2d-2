@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Lin Studio · LinF V11</title>
+    <title>Lin Studio · LinF V12</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/ui.css" />
     <script src="/icons.js" defer></script>
@@ -14,8 +14,8 @@
       <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
       ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
       <div class="grow"></div>
-      <a href="/portrait.html" class="fitLink" target="_blank" title="下颌、透视与光影对照"
-        ><i data-lucide="columns-2"></i><span>V11 对照</span></a
+      <a href="/lift.html" class="fitLink" target="_blank" title="正抬头与下颌对照"
+        ><i data-lucide="columns-2"></i><span>V12 对照</span></a
       >
       <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
         ><i data-lucide="layers-3"></i><span>前发对照</span></a
@@ -68,6 +68,21 @@
           ><button data-tab="light"><i data-lucide="sun-medium"></i>光影</button>
           <button data-tab="track"><i data-lucide="scan-face"></i>追踪</button>
         </nav>
+        <div class="appearance" role="group" aria-label="角色外观">
+          <div class="jawOptions" role="group" aria-label="下颌方案">
+            <button data-jaw="B" title="50% 轮廓修形与颈部柔化">B 混合</button>
+            <button data-jaw="A" title="V10 原轮廓与柔和过渡">A 柔和</button>
+            <button data-jaw="V11" title="完整 V11 轮廓，保留交界描线">V11 原版</button>
+          </div>
+          <div class="lookOptions">
+            <label class="toggle" title="开启 V11 眼鼻与嘴部透视和动态受光，关闭后使用旧版表现"
+              ><input type="checkbox" id="v11Features" checked />V11 五官光影</label
+            >
+            <label class="toggle" title="关闭可保留五官透视，并去掉脸部的明暗和投影"
+              ><input type="checkbox" id="faceShadows" checked />脸部阴影</label
+            >
+          </div>
+        </div>
         <div class="scroll">
           <div id="pose">
             <section>
@@ -80,6 +95,7 @@
                 <h2>
                   回放片段<select id="beat" aria-label="回放片段">
                     <option value="turn">参考转头</option>
+                    <option value="lift">正抬头与转向</option>
                     <option value="profile">侧转与仰头</option>
                     <option value="sideSpeech">侧脸说话</option>
                     <option value="dialogue">说话与微笑</option>
@@ -205,6 +221,14 @@
               </div>
             </section>
             <section>
+              <h2>下颌与颈部<a class="link" target="_blank" href="/lift.html">抬头对照</a></h2>
+              <div id="neckControls"></div>
+              <p id="jawHint"></p>
+              <p>
+                关闭「脸部阴影」可保留五官形变与眼睛高光。关闭「V11 五官光影」可回到原有的五官透视与受光。
+              </p>
+            </section>
+            <section>
               <h2>转动与轮廓</h2>
               <div id="amplitude"></div>
               <p>
@@ -212,7 +236,7 @@
               </p>
             </section>
             <section>
-              <h2>绑定文件 <span class="count">V11</span></h2>
+              <h2>绑定文件 <span class="count">V12</span></h2>
               <div class="line">
                 <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
                 ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>

@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V12 · 抬头对照</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <style>
+      header a {
+        color: var(--blue);
+        margin-left: auto;
+        text-decoration: none;
+      }
+      header a:hover {
+        text-decoration: underline;
+      }
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      #keys {
+        gap: 6px;
+      }
+      #adjust output {
+        min-width: 3em;
+      }
+      #adjust label:first-of-type {
+        margin-left: 0;
+      }
+      #gain {
+        min-width: 90px;
+        max-width: 320px;
+        flex: 1;
+      }
+      #reset {
+        margin-left: auto;
+      }
+      #notes {
+        line-height: 1.5;
+      }
+      @media (min-width: 930px) {
+        figure canvas {
+          height: clamp(240px, calc(100dvh - 326px), 520px);
+        }
+      }
+      @media (max-width: 600px) {
+        .stage {
+          display: flex;
+          flex-wrap: wrap;
+        }
+        figure {
+          flex: 1 0 100%;
+        }
+        figure canvas {
+          height: clamp(172px, 31dvh, 330px);
+        }
+        main #keys button {
+          padding: 5px 7px;
+        }
+        #adjust label {
+          margin-left: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img alt="" src="/icon.svg" />
+        <h1>下颌与颈部 · 抬头对照</h1>
+        <a href="/">返回工作室</a>
+      </header>
+      <section aria-label="V11 与 V12 同步对照">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="V11 原版"></canvas>
+            <figcaption><b>V11 原版</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="V12 B 混合"></canvas>
+            <figcaption><b>V12 · B 混合</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.32 / 8.00 s</output
+            ><input
+              type="range"
+              id="time"
+              min="0"
+              max="799"
+              value="132"
+              step="1"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" />颈部特写</label>
+            <label><input type="checkbox" id="mask" />显示柔化区域</label>
+          </div>
+          <div class="options" id="adjust">
+            <label for="gain">正仰柔化</label
+            ><input type="range" id="gain" min="0" max="100" step="1" value="100" /><output
+              id="value"
+              for="gain"
+              >100%</output
+            >
+            <label><input type="checkbox" id="v11Features" checked />V11 五官光影</label>
+            <label><input type="checkbox" id="faceShadows" checked />脸部阴影</label>
+            <button id="reset">恢复默认</button>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载两个版本的模型…</div>
+    </main>
+    <script type="module" src="./lift-view.js"></script>
+  </body>
+</html>

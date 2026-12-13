@@ -31,7 +31,9 @@ npm start
 | `npm run fit` | 从整人白模重建中立头部、标注数据和 OBJ |
 | `npm run validate:head` | 重新计算头部验证结果 |
 | `npm run fit:eyes` | 从眼部标注重建 orbitfit.js |
-| `npm run inspect:pose -- profile 1.94` | 在同一组 X 上比较颏底高度和手绘线误差。右上角用 4.22 |
+| `npm run inspect:pose -- lift 1.32` | 查看 B 的正仰接缝中心、权重与有效参数。左上、右上用 2.62、5.06 |
+| `npm run check:lift` | 读取已导出的五官光影图，在同姿势上检查五处接缝和带外像素 |
+| `npm run inspect:pose -- profile 1.94` | 固定 V11 原版的完整回收，在同一组 X 上比较颏底高度和手绘线误差。右上角用 4.22 |
 | `npm run inspect:pose -- side 0.89` | 同帧开关侧脸透视，查看眼角、腮红与嘴角位置 |
 | `npm run inspect:pose -- light 3` | 查看主光和第 56 行的脸缘斜率。与 1 秒时的光向比较 |
 | `npm run inspect:pose -- dialogue 3.53` | 比较同帧开关两项联动时的眉眼、脸颊和嘴角，换用 5.98 观察收笑 |
@@ -43,10 +45,18 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
-## 复核下颌主线候选
+## 复核 V12
+
+- `node --test test/lift.test.mjs test/server.test.mjs` 覆盖旧绑定迁移、两种开关的四种组合、A/B/V11、8 秒抬头回放和输出重连。运行源码测试无需导出物。
+- 在[正抬头对照](http://127.0.0.1:4126/lift.html)点「颈部特写」，将正仰柔化从 0 调到 100%。观察 1.32 秒正仰、3.84 秒经过中央和 6.48 秒张口，再比较两侧极限。粉色应只覆盖脸与脖子相接的皮肤。保留 V11 五官光影，单独切脸部阴影，再反过来做一次。工作室切换后刷新检查保存，也要在输出页看开关是否同步。
+- 在导出页生成「五官光影 PNG」，定名后运行 `npm run check:lift`，也可以用 `npm run check:lift -- output/文件名.png` 直接检查带时间戳的图。使用导出器的原尺寸图，勿用视频截图。比较第一排相同头姿下的亮度极差。第 1、2 列在颈部范围外应一致。测量窗口与局限见 [V12 记录](../art/V12.md)。
+- 同轨视频前 8 秒看正仰与左右转向，8–16 秒看侧脸说话。后 8 秒固定正仰，右图先关 V11 五官光影，再恢复它并单独关脸部阴影。单人视频最后 8 秒展示手势和移动光源。
+- 保留 `public/v11` 中与 `v0.11.0` 同源的模块。历史实验页 `neck.html`、`jaw.html` 和 `portrait.html` 使用固定版本。新接缝合成与旧实验共用带状几何和着色器，改动时需同时复核。对照页不连接控制 WebSocket。
+
+## 复核历史下颌候选
 
 - 运行 `node --test test/jaw-choice.test.mjs`。检查 V10 的原轮廓、三种混合量、两段 60 Hz 轨迹和五官锚点。浏览器内打开 [jaw.html](http://127.0.0.1:4126/jaw.html) 验证模块映射及 WebGL 显示。Node 直接测试 V11 投影，未执行浏览器的模块映射。
-- [jaw.html](../public/jaw.html) 的导入映射只对 `/v10/rig.js` 解析 `/v10/volume.js` 时生效，指向本轮的 V11 曲面模块。必须通过本地服务加载。A 传入零修形，B 传入所选比例。若浏览器未启用映射，初始化检查会显示提示。进入后续版本时，应在替换当前模块前固定本页用到的 V11 曲面和受光代码，并复核右图与参考截图。
+- [jaw.html](../public/jaw.html) 的导入映射只对 `/v10/rig.js` 解析 `/v10/volume.js` 时生效，指向固定快照 `/v11/volume.js`。必须通过本地服务加载。A 传入零修形，B 传入所选比例。若浏览器未启用映射，初始化检查会显示提示。改动后复核右图与参考截图。
 - 桌面端可用「相同柔化」配合 B 修形量为零复核两侧重合。复查本轮左图时，使用 868 像素的正方形画布及相同的 `framing`，比较上轮中间图和本轮左图。避开分隔线、标题与背景边缘，容许 8 位通道舍入差异。
 - 本轮录制片段依次为侧转与仰头 8 秒、说话与歪头 8 秒、V11 五官光影半速复看 8 秒。最后两段半速素材分别来自侧转 1.20–3.20 秒及说话 4.98–6.98 秒。视频与原尺寸输出保存在本机 `output/LinF-jaw-choice/`。源码仅附静帧预览。
 
@@ -54,7 +64,7 @@ npm start
 
 运行 `node --test test/neck.test.mjs`，再启动本地服务，打开[实验页](http://127.0.0.1:4126/neck.html)。在「侧转与仰头」的 1.94 和 4.22 秒切换三种预设，在「说话与歪头」的 5.22 秒检查张嘴。勾选「显示作用区」，观察粉色区域有没有越过颈部边界。用「保存对照图」留存当前检查帧。
 
-- [contact.js](../public/neck/contact.js) 计算交线和取样带，[soften.js](../public/neck/soften.js) 在专属 V10 画布上完成局部调色。[study.js](../public/neck/study.js) 把原始帧及处理后的画面分别保存到两个展示画布。右图调用当前版本渲染器，标签由绑定版本生成。本轮为 V11。[静态截图](linf-neck-lab.png)保留本轮的三版对照。
+- [contact.js](../public/neck/contact.js) 计算交线和取样带，[soften.js](../public/neck/soften.js) 在专属 V10 画布上完成局部调色。[study.js](../public/neck/study.js) 把原始帧及处理后的画面分别保存到两个展示画布。右图固定调用 V11 渲染器。[静态截图](linf-neck-lab.png)保留本轮的三版对照。
 - 复核像素可在调用 `createStudy(868)` 后以 `draw(pose, standard, 'neck')` 渲染，比较 `images[0]` 和 `images[1]` 的 RGBA。交线的模型坐标通过 `framing` 换算为画布坐标。在关掉两项处理、正抬头及低头时，前两张应一致。实验沿用 88 个部件，不引入新绑定或 PSD 版本。
 - V10 为独立的历史快照。若以后改变其渲染顺序、模板位或 WebGL 资源分配，需重新核对模板位 4、纹理单元 7、预乘颜色和绘制状态恢复。
 
@@ -81,7 +91,7 @@ npm start
 ## 导出与离线包
 
 1. 运行 `npm run export`，打开 [导出页](http://127.0.0.1:4127/)，选择检查图、视频与分层包。浏览器使用 WebGL 2 和 WebCodecs H.264。使用内置绑定，导出结果带时间戳，保存在 `output`。
-2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v11-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
+2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v12-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
 3. `npm run psd` 从标准命名的分层 ZIP 生成 PSD，目标已存在时不会覆盖。试验时可用 `npm run psd -- output/选定图层.zip output/新文件.psd`。用 `npm run check:stack` 回读标准命名的两份文件，核对逐层像素和整体合成误差。
 4. 更新文档和测试，运行 `npm test` 与 `git diff --check`，提交准备发布的源文件。运行 `npm run pack:offline` 校验模型与静态图层，将已跟踪文件、当前版本的导出物、两个追踪模型与锁文件对应的已安装依赖装入离线 ZIP。脚本检查已跟踪文件的改动，包内 `release.json` 记录提交和文件哈希。离线包无需 Git 环境即可运行，重新打包需要 Git 工作目录。已有同名 ZIP 时可以传入 `npm run pack:offline -- Lin-Studio-local.zip`。
 5. 复核视频、发布包和 `git status`，用带注释的 Git 标签标记验证过的提交。本地标签不自动上传。
@@ -94,6 +104,10 @@ npm start
 | [art/prompts.md](../art/prompts.md) | 最初的分层参考关系及提示词 |
 | [public/assets](../public/assets) | 部件、原画、整人白模、深度、法线与口型图集 |
 | [art/antigravity.md](../art/antigravity.md) | Antigravity CLI 的四组提示词及图像使用记录 |
+| [public/look.js](../public/look.js) | 下颌形态、接缝强度与两个独立的光影选项 |
+| [public/neck-band.js](../public/neck-band.js) 与 [neck-pass.js](../public/neck-pass.js) | 当前轮廓求交、接缝区域采样和局部着色 |
+| [public/lift.js](../public/lift.js) 与 [lift-view.js](../public/lift-view.js) | 正抬头、侧转、开口与 V11 同轨对照 |
+| [scripts/check-lift.mjs](../scripts/check-lift.mjs) | 同姿势下的接缝亮度与带外差异检查 |
 | [public/jaw-guide.js](../public/jaw-guide.js) | 用户手绘线的数值参考和固定 X 的底缘误差 |
 | [public/portrait.js](../public/portrait.js) 与 [radiance.js](../public/radiance.js) | 五官局部曲面、脸缘导数和面部光影 |
 | [public/studio-light.js](../public/studio-light.js) 与 [portrait-view.js](../public/portrait-view.js) | 大角度说话、移动光源与版本对照 |

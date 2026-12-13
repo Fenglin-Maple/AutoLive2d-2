@@ -1,3 +1,5 @@
+import { bakeLift } from '../public/lift.js'
+import { studioContact } from '../public/neck-band.js'
 import { bottomAt, guideError } from '../public/jaw-guide.js'
 // Read-only frame probe for maintainers. Uses the same baked inputs as
 // the comparison pages and deliberately does not open the editor socket.
@@ -12,6 +14,7 @@ import { parts, frame, newRig } from '../public/rig.js'
 
 const [track = 'hair', time = '1.99'] = process.argv.slice(2)
 const sources = {
+  lift: bakeLift,
   side: bakeSideSpeech,
   light: () => lightPose,
   profile: bakeProfile,
@@ -26,18 +29,24 @@ const sources = {
 const t = Number(time)
 if (!Object.hasOwn(sources, track) || !Number.isFinite(t) || t < 0 || t >= 8)
   throw Error(
-    'Usage: npm run inspect:pose -- side|light|profile|dialogue|corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>',
+    'Usage: npm run inspect:pose -- lift|side|light|profile|dialogue|corners|torso|hair|turn|acting|speech <seconds, 0 <= t < 8>',
   )
 const pose = sources[track]()(t)
 const rig = track === 'light' ? { ...newRig(), ...lampAt(t) } : newRig()
+// The original profile study measures the full V11 guide correction.
+if (track === 'profile') rig.jawMode = 'V11'
 const scene = frame(pose, rig)
+const zone =
+  track === 'lift'
+    ? studioContact(scene, Object.fromEntries(parts.map((p) => [p.id, p])), scene.look.weight)
+    : null
 const shirt = track === 'torso'
 const compare =
   track === 'side'
     ? { faceDepth: 0 }
     : track === 'light'
       ? { faceLight: 0 }
-      : track === 'profile'
+      : track === 'profile' || track === 'lift'
         ? { chinReturn: 0 }
         : track === 'dialogue'
           ? { smileFollow: 0, talkFollow: 0 }
@@ -64,6 +73,8 @@ console.log(
       version: rig.version,
       track,
       seconds: t,
+      jawMode: rig.jawMode,
+      join: zone ? { ...scene.look, x: digits(zone.middle), y: digits(zone.edge(zone.middle)) } : undefined,
       pose: Object.fromEntries(
         [
           'x',
@@ -100,7 +111,7 @@ console.log(
             ? guideError(head, pose.x)
             : undefined,
         acrossNeck:
-          track === 'profile'
+          track === 'profile' || track === 'lift'
             ? [-48, -24, 0, 24, 48].map((x) => ({
                 x,
                 y: bottomAt(head, x),
@@ -131,7 +142,7 @@ console.log(
             ]
           : track === 'light'
             ? []
-            : track === 'profile'
+            : track === 'profile' || track === 'lift'
               ? [sample('face', 0, 0.875), sample('face', 1, 0.875), sample('face', 0.5, 1)]
               : track === 'dialogue'
                 ? ['browL', 'browR', 'lowerL', 'lowerR', 'flushL', 'flushR', 'lip'].map((id) =>

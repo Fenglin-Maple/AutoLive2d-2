@@ -1,6 +1,6 @@
 import { frame, parts, newRig, rest } from '../v10/rig.js'
-import { createRenderer as createStudio } from '../renderer.js'
-import { newRig as studioRig } from '../rig.js'
+import { createRenderer as createStudio } from '../v11/renderer.js'
+import { newRig as studioRig } from '../v11/rig.js'
 import { createRenderer } from '../v10/renderer.js'
 import { createSoftPass } from './soften.js'
 import { standard, exposure } from './contact.js'

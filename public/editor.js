@@ -1,3 +1,4 @@
+import { bakeLift } from './lift.js'
 import { bakeDialogue, bakeProfile } from './dialogue.js'
 import { bakeSideSpeech } from './studio-light.js'
 import { halfShot } from './torso.js'
@@ -142,6 +143,11 @@ const beats = {
     ticks: ['左转开口', '换向', '右上笑眼'],
     bake: () => bakeSideSpeech($('#breath').checked),
   },
+  lift: {
+    label: '抬头',
+    ticks: ['正抬头', '左右斜仰', '张口回正'],
+    bake: () => bakeLift($('#breath').checked),
+  },
   profile: { label: '侧转', ticks: ['左转抬头', '右转抬头', '斜低头'], bake: bakeProfile },
   dialogue: {
     label: '说笑',
@@ -272,6 +278,7 @@ function slider(parent, id, name, min, max, unit = '%', type = 'pose', factor = 
     output.value = n + unit
   }
   sliders[id] = update
+  sliders[id].input = input
   let modifying = false
   input.oninput = () => {
     const value = Number(input.value) / factor
@@ -335,7 +342,9 @@ slider('physics', 'smileFollow', '笑肌联动', 0, 125, '%', 'rig')
 slider('physics', 'talkFollow', '说话神态', 0, 125, '%', 'rig')
 slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
 slider('amplitude', 'contour', '脸型修正', 0, 125, '%', 'rig')
-slider('amplitude', 'chinReturn', '颏底回收', 0, 125, '%', 'rig')
+slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
+slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
+slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
 slider('lightPower', 'faceLight', '面部受光', 0, 125, '%', 'rig')
 slider('amplitude', 'jawCurve', '仰头颌线', 0, 125, '%', 'rig')
@@ -466,7 +475,38 @@ function faceUI(p) {
 function flagShapes() {
   all('.poses button').forEach((el, i) => el.classList.toggle('adjusted', !!rig.groups[part.id]?.shapes[i]))
 }
+function changeLook(changes) {
+  snapshot()
+  Object.assign(rig, changes)
+  diagnostic(0)
+  save()
+  refresh()
+}
+on('[data-jaw]', (el) => {
+  if (el.dataset.jaw !== rig.jawMode) changeLook({ jawMode: el.dataset.jaw })
+})
+for (const key of ['v11Features', 'faceShadows']) {
+  by(key).onchange = () => changeLook({ [key]: by(key).checked })
+}
+function refreshLook() {
+  mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
+  for (const key of ['v11Features', 'faceShadows']) by(key).checked = rig[key]
+  const disabled = {
+    chinReturn: rig.jawMode === 'A',
+    neckSoftness: rig.jawMode === 'V11',
+    frontSoftness: rig.jawMode === 'V11',
+    faceDepth: !rig.v11Features,
+    faceLight: !rig.v11Features || !rig.faceShadows,
+  }
+  for (const [k, v] of Object.entries(disabled)) sliders[k].input.disabled = v
+  $('#jawHint').textContent = {
+    A: 'A 使用 V10 的下颌轮廓。交界柔化控制整体过渡，正仰柔化只调节正抬头附近的强度。',
+    B: 'B 默认使用一半的 V11 斜仰修形。回收倍率 100% 对应 50% 修形。正仰柔化不改变下巴位置。',
+    V11: 'V11 使用原版下颌轮廓，不做脸颈融合。回收倍率 100% 对应完整修形。',
+  }[rig.jawMode]
+}
 function refresh() {
+  refreshLook()
   flagShapes()
   const tip = part.source
     ? '此投影跟随源部件移动。单独修形会在跟随结果上叠加偏移。'
@@ -492,6 +532,8 @@ function refresh() {
     'tilt',
     'trim',
     'chinReturn',
+    'neckSoftness',
+    'frontSoftness',
     'faceDepth',
     'faceLight',
     'jawCurve',

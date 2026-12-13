@@ -1,10 +1,10 @@
 import { jawGuide } from './jaw-guide.js'
 import * as previous from './v10/rig.js'
-import * as current from './rig.js'
+import * as current from './v11/rig.js'
 import { createRenderer as older } from './v10/renderer.js'
-import { createRenderer } from './renderer.js'
-import { bakeProfile } from './dialogue.js'
-import { bakeSideSpeech, lightPose, lampAt, portraitStops as checks } from './studio-light.js'
+import { createRenderer } from './v11/renderer.js'
+import { bakeProfile } from './v11/dialogue.js'
+import { bakeSideSpeech, lightPose, lampAt, portraitStops as checks } from './v11/studio-light.js'
 
 const $ = (id) => document.getElementById(id)
 const pressed = (element, on) => element.setAttribute('aria-pressed', String(on))

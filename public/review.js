@@ -1,12 +1,55 @@
 import { vowels } from './motion.js'
 import { parts, rest, newRig } from './rig.js'
+export const lookSheet = { cell: 720, bar: 66, span: 545, centerY: 560 }
+export function lookOrigin(size, x) {
+  const scale = size / lookSheet.span
+  return { scale, x: size * 0.5 - scale * 43 * x, y: size * 0.5 - scale * lookSheet.centerY }
+}
+// A fixed look sheet. Neither the editor's live binding nor previous
+// captures influence the reference settings.
+export function looks(canvas, buffers, painters) {
+  const styles = [
+    ['V11 原版', {}],
+    ['B · 默认', {}],
+    ['B · 关脸部阴影', { faceShadows: false }],
+    ['B · 关 V11 五官光影', { v11Features: false }],
+  ]
+  const { cell, bar } = lookSheet
+  canvas.width = cell * styles.length
+  canvas.height = 2 * cell
+  const ctx = canvas.getContext('2d')
+  for (const [i, [title, options]] of styles.entries()) {
+    const index = i === 0 ? 0 : 1
+    const size = buffers[index].width
+    const rig = { ...newRig(), ...options }
+    for (const [j, x] of [0, -1].entries()) {
+      const pose = { ...rest(), x, y: -1, smile: 0.24 }
+      const origin = lookOrigin(size, x)
+      painters[index].paint(pose, rig, { origin })
+      const X = i * cell,
+        Y = j * cell
+      ctx.fillStyle = '#edf4ff'
+      ctx.fillRect(X, Y, cell, cell)
+      ctx.drawImage(buffers[index], X, Y, cell, cell)
+      ctx.fillStyle = i === 0 ? '#485d81' : i === 1 ? '#345dda' : '#253a64'
+      ctx.fillRect(X, Y, cell, bar)
+      ctx.fillStyle = 'white'
+      ctx.font = '600 28px "Microsoft YaHei",sans-serif'
+      ctx.fillText(title, X + 24, Y + 44)
+      ctx.fillStyle = '#e0edff'
+      ctx.font = '24px "Microsoft YaHei",sans-serif'
+      ctx.fillText(j ? '左上' : '正抬头', X + cell - 106, Y + 43)
+    }
+  }
+}
 export function review(canvas, buffers, painters, kind, rig) {
+  if (kind === 'looks') return looks(canvas, buffers, painters)
   const sets = {
     compare: [
       [-1, -1],
+      [0, -1],
       [1, -1],
-      [-1, 0],
-      [1, 0],
+      [0, -1, 0.06, 0.81, 1, 1, 0.72],
     ],
     light: [
       [-0.94, -0.46],
@@ -61,9 +104,9 @@ export function review(canvas, buffers, painters, kind, rig) {
       kind === 'compare'
         ? {
             origin: {
-              x: buffers[prev].width / 2 - x * (y < 0 ? 40 : 0),
-              y: buffers[prev].height / 2 - (y < 0 ? 513 * 1.8 : 442 * 1.18),
-              scale: y < 0 ? 1.8 : 1.18,
+              x: buffers[prev].width * (0.5 - (x * 40) / 1080),
+              y: buffers[prev].height * (0.5 - 513 / 600),
+              scale: buffers[prev].width / 600,
             },
           }
         : { zoom, panY: kind === 'blink' ? 98 : 156 },
@@ -80,7 +123,7 @@ export function review(canvas, buffers, painters, kind, rig) {
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V11' : 'V10', X + 40, Y + 52)
+      ctx.fillText(prev ? 'V12' : 'V11', X + 40, Y + 52)
     }
   }
 }

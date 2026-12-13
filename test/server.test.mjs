@@ -31,6 +31,8 @@ test(
     for (const path of [
       '/',
       '/output?bg=green',
+      '/lift.html',
+      '/v11/renderer.js',
       '/assets/face.png',
       '/vision/wasm/vision_wasm_internal.wasm',
       '/icons.js',
@@ -48,7 +50,10 @@ test(
     const controller = connect('/control')
     const message = async (ws) => JSON.parse((await once(ws, 'message'))[0].toString())
     assert.equal((await message(controller)).viewers, 1)
-    const pkg = { kind: 'config', rig: newRig() }
+    const pkg = {
+      kind: 'config',
+      rig: { ...newRig(), v11Features: false, faceShadows: false, frontSoftness: 0.65 },
+    }
     const pose = { kind: 'pose', p: bakeTorso()(3.72) }
     controller.send(JSON.stringify(pkg))
     assert.deepEqual(await message(first), pkg)

@@ -1,3 +1,5 @@
+import { createNeckPass } from './neck-pass.js'
+import { studioContact } from './neck-band.js'
 import { rimSlopes } from './portrait.js'
 import { costumeTexture } from './wardrobe.js'
 import { lockTable } from './fringe.js'
@@ -62,6 +64,7 @@ function shaders(gl) {
       'faceMouth',
       'rootPoint',
       'portrait',
+      'skinShadows',
       'gaze',
     ].map((name) => [name, gl.getUniformLocation(p, name)]),
   )
@@ -183,6 +186,10 @@ export async function createRenderer(canvas) {
     return { ...p, buf, count: indices.length, data }
   })
   const occluders = meshes.filter((m) => m.role === 'bang' || m.role === 'cheekLock')
+  const neckLayers = Object.fromEntries(
+    ['face', 'body', 'neck'].map((id) => [id, meshes.find((m) => m.id === id)]),
+  )
+  let applyNeck
   let inkKey = ''
   function paint(
     pose,
@@ -196,6 +203,7 @@ export async function createRenderer(canvas) {
       ignoreClips = false,
       origin = null,
       debugPass = 0,
+      showNeckMask = false,
     } = {},
   ) {
     const width = canvas.width,
@@ -229,6 +237,8 @@ export async function createRenderer(canvas) {
       put(tile)
     }
     const get = frame(pose, rig)
+    const { look } = get
+    gl.uniform1i(u.skinShadows, look.shadows ? 1 : 0)
     const mouth = get.lips
     gl.uniform4f(u.articulation, mouth.open, mouth.pout, mouth.pressure, rig.lipDepth ?? 1)
     const eyes = get.orbits
@@ -243,7 +253,7 @@ export async function createRenderer(canvas) {
     )
     gl.uniform2f(u.faceMouth, ...get(meshes.find((p) => p.id === 'lip'))(0.5, 0.5))
     gl.uniform2f(u.rootPoint, ...get.head.world(...get.portrait.nasalRoot))
-    gl.uniform2f(u.portrait, get.portrait.strength, rig.faceLight ?? 1)
+    gl.uniform2f(u.portrait, get.portrait.strength, look.faceLight)
     gl.uniform2f(u.gaze, eyes.gazeX, eyes.gazeY)
     gl.uniform1f(u.depthCue, eyes.depth)
     gl.uniform1f(u.rearVolume, rig.groups.crown?.hidden || rig.groups.cap?.hidden ? 0 : get.profile.body)
@@ -305,6 +315,28 @@ export async function createRenderer(canvas) {
       const part = draws[pass],
         casting = pass < occluders.length
       const { atlas, id, buf, count, n, m, data, role, side } = part
+      // Composite immediately after the skin and chin. This keeps all
+      // foreground elements (including the tracked hand) untouched.
+      if (
+        !casting &&
+        id === 'earL' &&
+        !only &&
+        !debugPass &&
+        look.weight > 0 &&
+        !rig.groups.face?.hidden &&
+        !rig.groups.neck?.hidden &&
+        !rig.groups.body?.hidden
+      ) {
+        applyNeck ??= createNeckPass(canvas)
+        applyNeck(
+          studioContact(get, neckLayers, look.weight),
+          { x: cx, y: cy, scale },
+          look.settings,
+          showNeckMask,
+        )
+      }
+      if (!look.shadows && !only && (role === 'socket' || id === 'chin' || id === 'bridge' || id === 'shelf'))
+        continue
       // Keep the normal visualization free of painted blush and the
       // separate shading passes. Eyes and hair remain for registration.
       if (

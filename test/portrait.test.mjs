@@ -7,7 +7,8 @@ import { bakeProfile } from '../public/dialogue.js'
 import { bakeSideSpeech, lightPose, lampAt } from '../public/studio-light.js'
 import { rimSlopes } from '../public/portrait.js'
 
-const defaults = newRig()
+// Preserve regression coverage for the full hand-fitted V11 arc.
+const defaults = {...newRig(),jawMode:'V11'}
 const scene = (p, overrides = {}) => frame({ ...rest(), ...p }, { ...defaults, ...overrides })
 const old = (p) => v10.frame({ ...v10.rest(), ...p }, v10.newRig())
 const part = (id) => parts.find((p) => p.id === id)

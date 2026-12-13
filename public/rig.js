@@ -1,4 +1,5 @@
 import { stillExpression, expressionState } from './expression.js'
+import { defaultLook, appearance, jawLooks } from './look.js'
 import { portraitFrame } from './portrait.js'
 import { profileState } from './profile.js'
 import { torsoFrame, stillCloth } from './torso.js'
@@ -76,6 +77,7 @@ export const rest = () => ({
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
   version: rigVersion,
+  ...defaultLook,
   chinReturn: 1,
   faceDepth: 1,
   faceLight: 1,
@@ -125,6 +127,16 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 12) {
+    if (typeof data.jawMode !== 'string' || !Object.hasOwn(jawLooks, data.jawMode))
+      throw Error('下颌方案无效')
+    out.jawMode = data.jawMode
+    for (const k of ['v11Features', 'faceShadows']) {
+      if (typeof data[k] !== 'boolean') throw Error('五官光影开关无效')
+      out[k] = data[k]
+    }
+    for (const k of ['neckSoftness', 'frontSoftness']) out[k] = num(data[k], 0, 1)
+  }
   if (data.version >= 11) {
     for (const k of ['chinReturn', 'faceDepth', 'faceLight']) out[k] = num(data[k], 0, 1.25)
   }
@@ -214,18 +226,22 @@ export function frame(pose, rig) {
     b = y * rig.tilt,
     up = Math.max(0, -b),
     down = Math.max(0, b)
+  const look = appearance(pose, rig)
   const profile = profileState(a, b, rig)
   const trim = (rig.trim ?? 0.83) * smooth(0.08, 1.04, Math.abs(a))
   const response = expressionState(pose, rig)
   const lips = mouthShape(pose, rig, response)
-  const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge, rig)
+  const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge, {
+    ...rig,
+    chinReturn: look.chinReturn,
+  })
   const drift = pose.sway * rig.physics,
     swing = (pose.swing ?? 0) * rig.physics,
     lift = (pose.lift ?? 0) * rig.physics
   const ws = weights(x, y)
   const ox = pose.torsoX ?? 0
   const sail = (pose.sail ?? 0) * rig.physics
-  const portrait = portraitFrame(h, a, b, rig)
+  const portrait = portraitFrame(h, a, b, look)
   const eyes = orbitState(h, a, b, pose, rig, response, portrait)
   const oral = oralProject(h, lips, rig, portrait)
   function strand(side, t) {
@@ -453,6 +469,7 @@ export function frame(pose, rig) {
   model.profile = profile
   model.orbits = eyes
   model.lips = lips
+  model.look = look
   model.head = h
   model.torso = torso
   return model

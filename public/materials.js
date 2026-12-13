@@ -47,6 +47,7 @@ uniform float depthCue;
 uniform vec2 contourCue;
 uniform float rearVolume;
 uniform vec2 expressionLight;
+uniform bool skinShadows;
 uniform vec2 gaze;
 out vec4 colorOut;
 uniform sampler2D art;
@@ -178,7 +179,7 @@ void main(){
    skin+=vec3(.023,.016,.004);
    float rim=1.-smoothstep(.0,.18,edge);
    float light=clamp(.12+.7*max(0.,-turn.x*x)+.23*turn.y,0.,1.);
-   skin=mix(skin,vec3(.94,.55,.51),rim*(.10+.29*light));
+   if(skinShadows)skin=mix(skin,vec3(.94,.55,.51),rim*(.10+.29*light));
    float dist=min(edge/max(.0001,fwidth(st.x)),min(y,1.-y)/max(.0001,fwidth(st.y)));
    float line=1.-smoothstep(.43,1.88,dist);
    // Soften the line where the ear meets the lifted cheek, leaving
@@ -186,7 +187,7 @@ void main(){
    float nearSide=smoothstep(.36,.94,-turn.x*x);
    float join=min(1.,contourCue.x)*nearSide*smoothstep(.21,.95,-turn.y)*(1.-smoothstep(.02,.074,abs(y-.647)));
    float cheek=min(1.,contourCue.y)*nearSide*smoothstep(.16,.96,turn.y)*exp(-pow(abs(y-.78)*16.,2.));
-   skin+=cheek*(vec3(.014,.022,.013)*(1.-smoothstep(.04,.29,abs(x+.64*turn.x)))
+   if(skinShadows)skin+=cheek*(vec3(.014,.022,.013)*(1.-smoothstep(.04,.29,abs(x+.64*turn.x)))
             -vec3(.006,.045,.029)*rim);
    col=vec4(mix(skin,vec3(.52,.246,.25),line*(.86-.58*join)),1.);
  }else if(effect==2){
@@ -343,7 +344,7 @@ void main(){
    float lifted=smoothstep(cheek-3.,cheek+3.,socket.y);
    float liftMask=clamp(orbital.z*.91+.30*abs(turn.y)+.32*farTurn,.0,1.);
    col*=1.-clamp(max(cut,lifted*liftMask)*depthCue,0.,1.);
-   col.rgb*=1.-vec3(.025,.106,.087)*penumbra*depthCue;
+   if(skinShadows)col.rgb*=1.-vec3(.025,.106,.087)*penumbra*depthCue;
  }
  if(col.a<.018)discard;
  if(surface==6){
@@ -363,7 +364,7 @@ void main(){
     colorOut=vec4(col.rgb*vec3(.59,.70,.84),col.a)*alpha*smoothstep(.0,.35,length(turn))*smoothstep(.0,1.0,shell);
     return;
  }
- if(surface!=0&&(lighting.z>0.||debugPass>0)){
+ if(surface!=0&&(surface!=4||skinShadows||debugPass==3)&&(lighting.z>0.||debugPass>0)){
    col.rgb=relight(col.rgb/col.a)*col.a;
  }
  if(surface==4 && debugPass==3){colorOut=col;return;}
@@ -407,8 +408,8 @@ void main(){
      float core=textureLod(castMap,screen,2.55).a;
      col*=1.-clamp(occlusion*(.19+.46*core+.32*max(.0,side))*depthCue,0.,1.);
    }
-   float contact=receive*(.082*nearShadow+.151*farShadow);
-   if(eyePass==1)contact+=depthCue*(.12+.09*max(0.,side))*nearShadow;
+   float contact=skinShadows?receive*(.082*nearShadow+.151*farShadow):0.;
+   if(eyePass==1&&skinShadows)contact+=depthCue*(.12+.09*max(0.,side))*nearShadow;
    col.rgb*=mix(vec3(1.),vec3(.75,.36,.43),contact);
  }
  colorOut=col*alpha*smoothstep(.012,.060,col.a);

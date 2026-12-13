@@ -440,6 +440,63 @@ aside {
   bottom: -1px;
   width: 64%;
 }
+.appearance {
+  flex-shrink: 0;
+  padding: 12px 20px;
+  border-bottom: 1px solid var(--line);
+  background: #fbfcff;
+}
+.jawOptions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  background: #eaf0f9;
+  border-radius: 11px;
+  padding: 4px;
+}
+.jawOptions button {
+  height: 29px;
+  padding: 0 4px;
+  border-radius: 8px;
+  font-size: 13px;
+  white-space: nowrap;
+  color: #586f95;
+}
+.jawOptions button.on {
+  background: #fff;
+  color: var(--blue);
+  box-shadow: 0 1px 4px #233b7421;
+  font-weight: 650;
+}
+.lookOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}
+.lookOptions .toggle {
+  color: #3a5073;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.range:has(input:disabled) {
+  opacity: 0.46;
+}
+.range input:disabled {
+  cursor: default;
+}
+@media (max-height: 770px), (max-width: 940px) {
+  .appearance {
+    padding: 8px 16px;
+  }
+  .lookOptions {
+    margin-top: 8px;
+  }
+  .jawOptions button {
+    height: 26px;
+  }
+}
 .scroll {
   overflow: auto;
   scrollbar-width: thin;

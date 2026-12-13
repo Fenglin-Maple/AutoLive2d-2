@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import * as v10 from '../public/v10/rig.js'
-import { newRig, frame, rest, parts } from '../public/rig.js'
+import { newRig, frame, rest, parts } from '../public/v11/rig.js'
 import { baseline, defaults, matched, presets } from '../public/neck/choice.js'
 import { tracks } from '../public/neck/study.js'
 import { bottomAt } from '../public/jaw-guide.js'
@@ -16,7 +16,7 @@ const head = (pose, style) => frame(pose, { ...newRig(), chinReturn: style.chinR
 test('the comparison replaces just the volume solver of the historical rig in this page', async () => {
   const html = await readFile(new URL('../public/jaw.html', import.meta.url), 'utf8')
   const map = JSON.parse(html.match(/<script type="importmap">([\s\S]*?)<\/script>/)[1])
-  assert.deepEqual(map, { scopes: { '/v10/rig.js': { '/v10/volume.js': '/volume.js' } } })
+  assert.deepEqual(map, { scopes: { '/v10/rig.js': { '/v10/volume.js': '/v11/volume.js' } } })
   assert.deepEqual(baseline, { ...standard, chinReturn: 0 })
   assert.deepEqual(standard, { line: 1, color: 1, span: 0.96, shade: 0.49 })
   assert.deepEqual(defaults, { chinReturn: 0.5, line: 1, color: 0.88, span: 0.92, shade: 0.59 })

@@ -19,6 +19,7 @@ const media = [
   'demo.mp4',
   'dual.mp4',
   'comparison.png',
+  'looks.png',
   'expressions.png',
   'nine-poses.png',
   'layers.zip',
