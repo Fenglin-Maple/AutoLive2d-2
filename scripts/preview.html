@@ -40,10 +40,10 @@
   <canvas width="1080" height="1080"></canvas>
   <script type="module">
     import { createRenderer } from './renderer.js'
-    import { bakeHair } from './sway.js'
-    import { bakeSpeech } from './speech.js'
+    import { halfShot } from './torso.js'
+    import { bakeCorners, bakeTorso } from './turns.js'
     import { newRig, rest } from './rig.js'
-    import { demo, Motion, bakeSweep } from './motion.js'
+    import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
     const view = document.querySelector('canvas'),
       c = view.getContext('2d'),
@@ -85,7 +85,10 @@
         c.quadraticCurveTo(x - 3, y - 3, x, y - s)
         c.fill()
       }
-      r.paint(pose, sceneRig, { zoom, panY: Math.max(0, zoom - 1) * 501 })
+      r.paint(pose, sceneRig, {
+        zoom,
+        panY: (zoom - 1) * (zoom < 1 ? halfShot.panY / (halfShot.zoom - 1) : 401),
+      })
       c.drawImage(canvas, 0, 0)
     }
     paint(rest())
@@ -114,19 +117,18 @@
       view.width = w
       view.height = h
       let pair
-      const current = bakeSweep(),
-        speaker = bakeSpeech(),
-        hair = bakeHair()
+      const current = bakeCorners(),
+        clothes = bakeTorso()
       if (dual) {
-        const { createRenderer } = await import('./v7/renderer.js')
+        const { createRenderer } = await import('./v8/renderer.js')
 
         const second = document.createElement('canvas')
         second.width = second.height = 1080
         const old = await createRenderer(second)
         pair = (t) => {
           const slow = t >= 16,
-            longHair = t >= 8,
-            clock = slow ? (t < 20 ? 1.12 : 4.94) + (t % 4) * 0.5 : t % 8
+            wide = t >= 8,
+            clock = slow ? 2.78 + (t - 16) * 0.5 : t % 8
           for (let k = 0; k < 2; k++) {
             const tx = k * 960
             const col = c.createRadialGradient(tx + 480, 390, 20, tx + 480, 490, 670)
@@ -135,8 +137,12 @@
             c.fillStyle = col
             c.fillRect(tx, 0, 960, 1080)
             const renderer = k ? r : old,
-              frame = longHair ? hair(clock) : current(clock)
-            renderer.paint(frame, rig, slow ? { zoom: 1.35, panY: -278 } : { zoom: 0.99, panY: -58 })
+              frame = wide ? clothes(clock) : current(clock)
+            renderer.paint(
+              frame,
+              rig,
+              slow ? { zoom: 1.45, panY: -451 } : wide ? halfShot : { zoom: 1.63, panY: 86 },
+            )
             c.save()
             c.beginPath()
             c.rect(tx, 0, 960, 1010)
@@ -149,15 +155,15 @@
             c.fill()
             c.font = '600 26px Segoe UI'
             c.fillStyle = 'white'
-            c.fillText(k ? 'V8' : 'V7', tx + 56, 62)
+            c.fillText(k ? 'V9' : 'V8', tx + 56, 62)
             c.fillStyle = '#1b2f52'
             c.fillRect(tx, 1010, 960, 70)
             c.fillStyle = '#d3e4ff'
             c.font = '500 23px "Microsoft YaHei",sans-serif'
             c.fillText(
-              (k ? '侧发、后发与肩颈' : '上一版') +
+              (k ? '脸型与衣服' : '上一版') +
                 '　/　' +
-                (slow ? '肩部特写' : longHair ? '换向与急停' : '参考转头'),
+                (slow ? '衣领与飘带特写' : wide ? '呼吸与肩颈' : '四角与正低头'),
               tx + 32,
               1054,
             )
@@ -217,9 +223,13 @@
         if (dual) pair(t)
         else
           paint(
-            t < 8 ? hair(t) : t < 16 ? speaker(t - 8) : next,
+            t < 8 ? current(t) : t < 16 ? clothes(t - 8) : next,
             lamps,
-            1 + 0.22 * Math.max(0, Math.min(1, t - 8, 15.96 - t)),
+            t < 8
+              ? 1 + 0.34 * Math.min(1, t * 2, (8 - t) * 2)
+              : t < 16
+                ? 1 - (1 - halfShot.zoom) * Math.min(1, (t - 8) * 2, (16 - t) * 2)
+                : 1,
           )
         const frame = new VideoFrame(view, {
           timestamp: Math.round(t * 1e6),
@@ -275,7 +285,7 @@
     }
     async function comparison() {
       const { review } = await import('./review.js')
-      const { createRenderer: previous } = await import('./v7/renderer.js')
+      const { createRenderer: previous } = await import('./v8/renderer.js')
       const old = document.createElement('canvas')
       old.width = old.height = 1080
       const output = document.createElement('canvas')

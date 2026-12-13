@@ -63,7 +63,13 @@ test('both cheeks recede, and the diagonal chin rounds without losing the upward
         prev = prior(side, 1, 0, 0, open)
       assert.ok(width(h, 12) > width(prev, 12) + 19)
       assert.ok(h.maxY > h.anchor('lip')[1] + 47)
-      assert.ok(Math.abs(width(h, 78) - width(prev, 78)) < 14)
+      // Retain the previous width requirement when rounding is disabled.
+      const baseline = makeHead(side, 1, 0, 0, open, true, 1, null, { cheekVolume: 0 })
+      assert.ok(Math.abs(width(baseline, 78) - width(prev, 78)) < 14)
+      // Only the visible bank gains volume.
+      const extra = width(h, 78) - width(baseline, 78)
+      assert.ok(extra > 20 && extra < 32)
+      assert.equal(h.rim(side, h.maxY - 78), baseline.rim(side, baseline.maxY - 78))
       assert.ok(h.maxY < prev.maxY)
       const up = makeHead(side, -1, 0, 0, open)
       assert.ok(up.maxY - up.chin[1] > 48)

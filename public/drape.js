@@ -34,7 +34,7 @@ export function shoulderContact(lateral, y, z, outer) {
   const adjusted = z + (outer ? -push : push)
   return { push, adjusted, target }
 }
-export function drapeFrame(h, pose, rig, a, b, trim) {
+export function drapeFrame(h, pose, rig, a, b, trim, torso) {
   const shoulder = rig.shoulder ?? 1,
     amount = (rig.longSwing ?? 1) * rig.physics
   const roll = pose.z * 0.385,
@@ -81,6 +81,7 @@ export function drapeFrame(h, pose, rig, a, b, trim) {
     // A low shoulder pushes a lock out, while a high attachment changes
     // how much length hangs below the collar. The torso itself follows
     // head rotation more slowly.
+    const [shoulderX, shoulderY] = torso.shoulderAt(side)
     const pitch = b * (outer ? -24 : 22)
     const hang = side * rollTravel * roll + pitch
     const pull = side * (chestRadius - atPin - chestRadius * drapeFit.tightening * nod) * 0.8
@@ -99,13 +100,15 @@ export function drapeFrame(h, pose, rig, a, b, trim) {
       const follow = 1 - smooth(401, 1100, Y)
       const headX = px + (X - lateral) * width - (Y - 404) * h.s * 0.82
       const headY = py + (Y - 404) * h.c + (X - lateral) * h.s * 0.78
-      const waistX = X + sway * 0.74 + shift + lean * (Y - 945) * 0.044
-      const waistY = Y + pose.bob + hang + bodyY * 0.71 + X * lean * 0.037
+      const movedX = shoulderX * (outer ? 0.23 : 0.56) * shoulder
+      const movedY = shoulderY * (outer ? 0.29 : 0.61) * shoulder
+      const waistX = X + movedX + sway * 0.74 + shift + lean * (Y - 945) * 0.044
+      const waistY = Y + movedY + pose.bob + hang + bodyY * 0.71 + X * lean * 0.037
       // With the head turned, depth motion contributes to apparent side
       // motion as well as to length and to the separation shadow.
       const restZ = outer ? -39 : 87
-      const lateralDistance = side * (mix(waistX, headX, follow) - sway)
-      const chestY = mix(waistY, headY, follow) - bodyY - (X - sway) * lean * 0.055
+      const lateralDistance = side * (mix(waistX, headX, follow) - sway - shoulderX)
+      const chestY = mix(waistY, headY, follow) - bodyY - shoulderY - (X - sway) * lean * 0.055
       const rawZ = restZ + z * 0.76 + 15 * (near - far) + 14 * nod
       const hit = shoulderContact(lateralDistance, chestY, rawZ, outer)
       const displacement = (hit.adjusted - rawZ) * shoulder
@@ -127,12 +130,13 @@ export function drapeFrame(h, pose, rig, a, b, trim) {
   }
   function shadow(source, side) {
     const dynamic = curve(side, 'main')
+    const [shoulderX, shoulderY] = torso.shoulderAt(side)
     return (X, Y, u, v) => {
       const [x, y] = source(u, v)
       const [, z] = dynamic(sat((Y - 410) / 931))
       const hit = shoulderContact(
-        side * (x - sway),
-        y - bodyY - (x - sway) * lean * 0.055,
+        side * (x - sway - shoulderX),
+        y - bodyY - shoulderY - (x - sway) * lean * 0.055,
         87 + 0.76 * limit(z, 91) - 15 * side * a + 14 * nod,
         false,
       )

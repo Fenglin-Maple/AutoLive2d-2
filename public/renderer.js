@@ -1,3 +1,4 @@
+import { costumeTexture } from './wardrobe.js'
 import { lockTable } from './fringe.js'
 import { lipUV } from './mouth.js'
 import { rest, newRig } from './rig.js'
@@ -52,6 +53,7 @@ function shaders(gl) {
       'pinSlide',
       'articulation',
       'depthCue',
+      'contourCue',
       'gaze',
     ].map((name) => [name, gl.getUniformLocation(p, name)]),
   )
@@ -100,6 +102,7 @@ export async function createRenderer(canvas) {
           img = new Image()
           img.src = '/assets/' + name + '.png'
           await img.decode()
+          if (name === 'body') img = costumeTexture(img)
         }
         const tex = gl.createTexture()
         gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -224,6 +227,11 @@ export async function createRenderer(canvas) {
     gl.uniform3f(u.bridge, ...ridge, rig.groups.bridge?.hidden ? 0 : 1)
     gl.uniform2f(u.gaze, eyes.gazeX, eyes.gazeY)
     gl.uniform1f(u.depthCue, eyes.depth)
+    gl.uniform2f(
+      u.contourCue,
+      (rig.contour ?? 1) * (rig.earTrim ?? 1),
+      (rig.contour ?? 1) * (rig.cheekVolume ?? 1),
+    )
 
     const a = pose.x * rig.turn,
       b = pose.y * rig.tilt
@@ -282,7 +290,8 @@ export async function createRenderer(canvas) {
       if (rig.groups[id]?.hidden || (part.source && rig.groups[part.source]?.hidden)) continue
       const open = side < 0 ? pose.l : pose.r
       let opacity = part.alpha ?? 1
-      if (part.source) opacity = rig.shadeLocks ?? 0.84
+      if (role === 'clothShadow') opacity = 0.88
+      else if (part.source) opacity = rig.shadeLocks ?? 0.84
       else if (id === 'shadow') opacity = 1 - 0.85 * smooth(0.1, 0.85, b)
       else if (id === 'hand') opacity = smooth(0.03, 0.25, pose.raise)
       else if (id === 'chin') opacity = 0.59 * smooth(-0.04, 0.86, -b)
@@ -397,7 +406,7 @@ export async function createRenderer(canvas) {
         gl.disable(gl.STENCIL_TEST)
       }
       if (id === 'hand' && pose.hand === 2) draw([576, 0, 1119, 1390], opacity)
-      else draw(part.uv || [0, 0, w, h], opacity)
+      else draw(part.patch || part.uv || [0, 0, w, h], opacity)
     }
     gl.stencilMask(255)
     gl.colorMask(true, true, true, true)

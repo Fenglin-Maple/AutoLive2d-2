@@ -502,11 +502,20 @@ export function projectHair(h, a, b, rig, pose, strand) {
       dy = weight * bound(amount, 48)
       dx = weight * side * bound(Math.max(0, 31 - side * (tx - ex)), 21)
     }
+    // The lifted cheek carries the visible ends of both overlapping
+    // layers. Use atlas coordinates so their painted overlap stays closed.
+    const clear =
+      wing || cheek
+        ? ease(0.24, 0.99, near) *
+          ease(0.05, 1, b) *
+          Math.min(1.25, (rig.contour ?? 1) * (rig.cheekVolume ?? 1))
+        : 0
     return (X, Y, u, v) => {
       const [x, y] = sample(X, Y, u, v)
       const weight =
         wing || cheek ? ease(wing ? 464 : 497, wing ? 610 : 650, Y) * (1 - ease(179, 309, Math.abs(X))) : 0
-      return h.world(x + dx * weight, y + dy * weight)
+      const slide = clear * ease(523, 656, Y) * (1 - ease(210, 293, Math.abs(X)))
+      return h.world(x + dx * weight + side * 13 * slide, y + dy * weight - 15 * slide)
     }
   }
 }

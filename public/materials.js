@@ -1,3 +1,4 @@
+import { atlasHeight } from './wardrobe.js'
 export const vertex = `#version 300 es
 in vec4 pos;
 in vec2 coord;
@@ -39,6 +40,7 @@ uniform int eyePass;
 uniform float pinSlide;
 uniform vec4 articulation;
 uniform float depthCue;
+uniform vec2 contourCue;
 uniform vec2 gaze;
 out vec4 colorOut;
 uniform sampler2D art;
@@ -165,7 +167,14 @@ void main(){
    skin=mix(skin,vec3(.94,.55,.51),rim*(.10+.29*light));
    float dist=min(edge/max(.0001,fwidth(st.x)),min(y,1.-y)/max(.0001,fwidth(st.y)));
    float line=1.-smoothstep(.43,1.88,dist);
-   col=vec4(mix(skin,vec3(.52,.246,.25),line*.86),1.);
+   // Soften the line where the ear meets the lifted cheek, leaving
+   // the external silhouette and the lower jaw ink intact.
+   float nearSide=smoothstep(.36,.94,-turn.x*x);
+   float join=min(1.,contourCue.x)*nearSide*smoothstep(.21,.95,-turn.y)*(1.-smoothstep(.02,.074,abs(y-.647)));
+   float cheek=min(1.,contourCue.y)*nearSide*smoothstep(.16,.96,turn.y)*exp(-pow(abs(y-.78)*16.,2.));
+   skin+=cheek*(vec3(.014,.022,.013)*(1.-smoothstep(.04,.29,abs(x+.64*turn.x)))
+            -vec3(.006,.045,.029)*rim);
+   col=vec4(mix(skin,vec3(.52,.246,.25),line*(.86-.58*join)),1.);
  }else if(effect==2){
    // Submental plane: a soft contact terminator with a cooler reflected rim.
    float a=smoothstep(0.,.15,y)*smoothstep(0.,.42,edge);
@@ -217,8 +226,12 @@ void main(){
  }else if(effect==6){
    // Remove the painted-in jaw shadow from the old torso. Its replacement is a
    // projected layer clipped to the moving neck.
-   float neck=(1.-smoothstep(.071,.102,uv.y))*(1.-smoothstep(.033,.046,abs(uv.x-.5)));
+   float neck=(1.-smoothstep(.071,.102,uv.y*${atlasHeight}.0/1086.0))*(1.-smoothstep(.033,.046,abs(uv.x-.5)));
    col.rgb=mix(col.rgb,vec3(.998,.889,.864)*col.a,neck);
+ }else if(effect==82){
+   float soft=textureLod(art,uv,3.0).a;
+   float hard=textureLod(art,uv,1.1).a;
+   col=solid(vec3(.19,.16,.38),.27*mix(soft,hard,.26));
  }else if(effect==80 || effect==81){
    // Project the source alpha, not the RGB outline, onto stencil receivers.
    float soft=textureLod(art,uv,3.85).a;

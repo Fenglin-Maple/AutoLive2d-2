@@ -1,3 +1,5 @@
+import { ornaments } from './wardrobe.js'
+import { uniformBox, uniformUV } from './torso.js'
 import { locks } from './fringe.js'
 import { maps } from './relief.js'
 // Each entry owns its source window and its own nine poses and 5×5 correction cage.
@@ -42,24 +44,31 @@ both('后发', 'trailing', '肩后长发 · 外束', 'longpair', [-339, 241, 107
   write: 32,
 })
 parts.at(-1).uv = maps.long[1].uv
-cut(
-  '身体',
-  'mantleShadow',
-  '肩后 · 发上投影',
-  'body',
-  [0, 0, 1448, 1086],
-  [-661, 648, 1322, 1068],
-  [0, 108, 1448, 1086],
-  20,
-  24,
-  { source: 'body', effect: 80, clip: 32 },
-)
+cut('身体', 'mantleShadow', '肩后 · 发上投影', 'body', uniformUV, uniformBox, [0, 108, 1448, 1086], 48, 48, {
+  source: 'body',
+  effect: 80,
+  clip: 32,
+})
 function uniform(id, label, uv) {
-  cut('身体', id, label, 'body', [0, 0, 1448, 1086], [-661, 648, 1322, 1068], uv, 20, 24, { role: 'body' })
+  cut('身体', id, label, 'body', uniformUV, uniformBox, uv, id === 'neck' ? 12 : 48, id === 'neck' ? 8 : 48, {
+    role: 'body',
+  })
 }
 uniform('body', '水手服与肩部', [0, 108, 1448, 1086])
 uniform('neck', '颈部', [620, 0, 828, 111])
 add('身体', 'shadow', '下巴投影', 'ink', [-215, 650, 430, 178], [0, 0, 4, 4], 48, 10, { effect: 3, clip: 4 })
+for (const { id, name, kind, side, uv, patch } of ornaments) {
+  const rows = kind === 'tail' ? 19 : 9
+  const common = { patch, kind, side }
+  cut('身体', id + 'Shadow', name + ' · 衣上投影', 'body', uniformUV, uniformBox, uv, 8, rows, {
+    ...common,
+    role: 'clothShadow',
+    source: id,
+    effect: 82,
+    clip: 4,
+  })
+  cut('身体', id, name, 'body', uniformUV, uniformBox, uv, 8, rows, { ...common, role: 'ornament' })
+}
 const frontBox = [-386, 185, 237, 1156]
 const frontUV = (side) => (side < 0 ? [351, 0, 665, 1402] : [793, 0, 1107, 1402])
 for (const [side, key, cn] of sides) {

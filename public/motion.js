@@ -1,3 +1,4 @@
+import { GarmentMotion } from './torso.js'
 import { createStrands } from './locks-motion.js'
 import { samples } from './sweep.js'
 import { rest, clamp, mix, smooth, Spring } from './rig.js'
@@ -162,6 +163,7 @@ export class HairChain {
 }
 
 export class Motion {
+  clothes = new GarmentMotion()
   longHair = createStrands()
   braids = [new HairChain(-1), new HairChain(1)]
   pose = rest()
@@ -265,7 +267,7 @@ export class Motion {
     p.torsoY = 8 * this.nod + Math.abs(this.torso) * 3
     p.torsoRoll = this.roll * 0.86 + this.torso * 0.31
     p.sail = this.torsoSpring.advance(this.torso * 47 + this.roll * 41, dt * 1.1)
-    p.bob = idle ? Math.sin(now * 0.0021) * 4.3 : 0
+    this.clothes.advance(p, this.torso, this.nod, dt, now * 0.001, idle)
     p.sway = this.spring.advance(p.x * 48 + p.z * 58, dt) + (idle ? Math.sin(now * 0.0019) * 4.5 : 0)
     const move = p.x * 38 + p.z * 54
     p.tip = this.ends.advance(move, dt * 0.72) + (idle ? Math.sin(now * 0.00163) * 5 : 0)

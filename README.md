@@ -1,10 +1,10 @@
-# Lin Studio · LinF V8
+# Lin Studio · LinF V9
 
 本地运行的单角色 2.5D 半身模型。支持九点头部绑定、WebGL 2 实时渲染、摄像头面部及单手追踪、OBS 透明和绿幕输出。
 
-[工作室](http://127.0.0.1:4126/)　[长发与肩颈对照](http://127.0.0.1:4126/drape.html)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
+[工作室](http://127.0.0.1:4126/)　[四角脸型](http://127.0.0.1:4126/torso.html)　[肩颈与衣服](http://127.0.0.1:4126/torso.html#torso)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
 
-![左为 V7，右为 V8。换向时肩前主束和肩后外束的遮挡变化](docs/linf-v8.png)
+![上排 V8，下排 V9。左上、右上、左下、右下的耳前和腮线变化](docs/linf-v9.png)
 
 ## 启动
 
@@ -20,13 +20,14 @@ npm start
 
 ## 体验这一版
 
-- 在工作室点「参考转头」，在「回放片段」选「长发与肩颈」。在「动作 → 动态效果」调节长发摆幅和绕肩幅度，在「光影」调节长发投影。
-- 打开[长发对照](http://127.0.0.1:4126/drape.html)，勾选「肩部特写」「发梢轨迹」。1.99 秒处看换向，2.35 秒处看回弹，6.19 秒处看歪头急停。对照页不接管 OBS。
-- [白模测量](http://127.0.0.1:4126/drape.html#study) 展示六组半身白模，见 [V8 制作记录](art/V8.md)。旧版研究页仍提供[口型与下颌](http://127.0.0.1:4126/speech.html)、[眼神与遮挡](http://127.0.0.1:4126/gaze.html)、[前发分层](http://127.0.0.1:4126/fringe.html)和[头部拟合](http://127.0.0.1:4126/fit.html)。
+- [四角脸型对照](http://127.0.0.1:4126/torso.html)可以定格左右斜仰、斜低头和正低头。勾选「脸缘对照线」看右侧画面，橙色虚线是 V8，蓝色实线是 V9。斜低头只补靠近镜头的腮部。朝左下看时补画面右腮，朝右下看时补画面左腮。
+- [肩颈与衣服](http://127.0.0.1:4126/torso.html#torso)可看呼吸、急转与侧倾。点「换向」和「回弹」检查水手领、胸针和三条飘带。对照页不驱动 OBS。
+- 工作室点「参考转头」后选「四角与正低头」或「肩颈与衣服」。脸型参数在「绑定」，衣服参数在「动作 → 动态效果」。详见 [V9 制作记录](art/V9.md)。
+- 历史研究页保留[长发与肩颈](http://127.0.0.1:4126/drape.html)、[口型与下颌](http://127.0.0.1:4126/speech.html)、[眼神与遮挡](http://127.0.0.1:4126/gaze.html)、[前发分层](http://127.0.0.1:4126/fringe.html)和[头部拟合](http://127.0.0.1:4126/fit.html)。
 
 ## 开发者和 AI 从这里开始
 
-先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- hair 1.99` 复现上图附近的发束偏移。每轮维护约定见 [AGENTS.md](AGENTS.md)。
+先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- corners 6.04` 查看左下脸缘，用 `npm run inspect:pose -- torso 3.72` 查看胸针与飘带的位置。每轮维护约定见 [AGENTS.md](AGENTS.md)。
 
 ## 面捕和 OBS
 
@@ -37,7 +38,7 @@ npm start
 | 透明 | `http://127.0.0.1:4126/output` |
 | 纯绿，配合色度键 | `http://127.0.0.1:4126/output?bg=green` |
 
-建议 1920 × 1080。最后打开的编辑器接管实时驱动。对照页不会接管 OBS。
+选「OBS 输出 → 半身构图」可保留飘带末端。对应[半身透明](http://127.0.0.1:4126/output?shot=torso)和[半身绿幕](http://127.0.0.1:4126/output?bg=green&shot=torso)两种地址。建议 1920 × 1080。最后打开的编辑器接管实时驱动。对照页不会接管 OBS。
 
 ## 导出文件
 
@@ -45,9 +46,9 @@ npm start
 
 | 内容 | 文件 |
 | --- | --- |
-| 24 秒，60 FPS | [单角色演示](output/LinF-v8-demo.mp4) · [V7 / V8 同轨对比](output/LinF-v8-dual.mp4) |
-| 76 层静态素材 | [PSD](output/LinF-v8.psd) · [分层 PNG 与坐标](output/LinF-v8-layers.zip) |
-| 姿态和表情 | [九宫格](output/LinF-v8-nine-poses.png) · [口型](output/LinF-v8-mouth.png) · [同姿态对照](output/LinF-v8-comparison.png) · [八种表情](output/LinF-v8-expressions.png) |
-| 光影 | [白模](output/LinF-v8-clay.png) · [光向](output/LinF-v8-light.png) · [深度和法线](output/LinF-v8-maps.png) |
+| 24 秒，60 FPS | [单角色演示](output/LinF-v9-demo.mp4) · [V8 / V9 同轨对比](output/LinF-v9-dual.mp4) |
+| 88 层静态素材 | [PSD](output/LinF-v9.psd) · [分层 PNG 与坐标](output/LinF-v9-layers.zip) |
+| 姿态和表情 | [九宫格](output/LinF-v9-nine-poses.png) · [口型](output/LinF-v9-mouth.png) · [同姿态对照](output/LinF-v9-comparison.png) · [八种表情](output/LinF-v9-expressions.png) |
+| 光影 | [白模](output/LinF-v9-clay.png) · [光向](output/LinF-v9-light.png) · [深度和法线](output/LinF-v9-maps.png) |
 
 绑定 JSON 只保存相对修正值，依赖当前图集和渲染器。PSD 为静态分层文件。此项目未提供 Cubism 格式导出。

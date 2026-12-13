@@ -1,3 +1,4 @@
+import { torsoFrame, stillCloth } from './torso.js'
 import { drapeFrame } from './drape.js'
 import { stillHair } from './locks-motion.js'
 import { castJawShadow } from './jaw.js'
@@ -24,6 +25,7 @@ export const rest = () => ({
   r: 1,
   mouth: 0,
   ...stillHair,
+  ...stillCloth,
   jawLag: 0,
   spread: 0,
   press: 0,
@@ -70,6 +72,11 @@ export const rest = () => ({
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
   version: rigVersion,
+  earTrim: 1,
+  cheekVolume: 1,
+  bodyTurn: 1,
+  breathe: 1,
+  fabric: 1,
   longSwing: 1,
   shoulder: 1,
   shadeLocks: 0.84,
@@ -107,6 +114,10 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 9) {
+    for (const key of ['earTrim', 'cheekVolume', 'bodyTurn', 'breathe', 'fabric'])
+      out[key] = num(data[key], 0, 1.25)
+  }
   if (data.version >= 8) {
     out.longSwing = num(data.longSwing, 0, 1.5)
     out.shoulder = num(data.shoulder, 0, 1.25)
@@ -188,14 +199,12 @@ export function frame(pose, rig) {
     down = Math.max(0, b)
   const trim = (rig.trim ?? 0.83) * smooth(0.08, 1.04, Math.abs(a))
   const lips = mouthShape(pose, rig)
-  const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge)
+  const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge, rig)
   const drift = pose.sway * rig.physics,
     swing = (pose.swing ?? 0) * rig.physics,
     lift = (pose.lift ?? 0) * rig.physics
   const ws = weights(x, y)
-  const ox = pose.torsoX ?? 0,
-    oy = pose.torsoY ?? 0,
-    lean = pose.torsoRoll ?? 0
+  const ox = pose.torsoX ?? 0
   const sail = (pose.sail ?? 0) * rig.physics
   const eyes = orbitState(h, a, b, pose, rig)
   const oral = oralProject(h, lips, rig)
@@ -208,7 +217,8 @@ export function frame(pose, rig) {
     return rig.physics * (3 * t * s * s * p1 + 3 * t * t * s * p2 + t * t * t * p3)
   }
 
-  const drape = drapeFrame(h, pose, rig, a, b, trim)
+  const torso = torsoFrame(pose, rig, h, a, b)
+  const drape = drapeFrame(h, pose, rig, a, b, trim, torso)
   const hair = projectHair(h, a, b, rig, pose, strand)
   function build(part) {
     const { id, role, side, flex } = part
@@ -233,27 +243,17 @@ export function frame(pose, rig) {
     if (id === 'shadow') {
       return castJawShadow(model(parts.find((p) => p.id === 'face')), h.tx + 23 * a + 6 * z, part.n)
     }
-    if (role === 'body')
-      return (X, Y) => {
-        const neck = 1 - smooth(670, 875, Y),
-          upper = 1 - smooth(850, 1620, Y)
-        return [
-          X +
-            h.tx * upper -
-            9 * z * upper +
-            neck * (27 * a + 17 * z) +
-            upper * (1 - neck) * ox +
-            upper * (smooth(750, 1400, Y) - 0.55) * lean * 60 -
-            (X * 0.026 * ox * ox) / 729,
-
-          Y +
-            17 * upper +
-            bob * upper +
-            neck * (-83 + 41 * b) +
-            X * h.s * 0.085 * upper +
-            (oy + X * lean * 0.055) * upper * (1 - neck),
-        ]
+    if (role === 'body') return torso.body
+    if (role === 'ornament') return torso.ornament(part)
+    if (role === 'clothShadow') {
+      const source = model(parts.find((p) => p.id === part.source))
+      const depth = part.kind === 'tail' ? 11 : part.kind === 'loop' ? 7 : 5
+      return (X, Y, u, v) => {
+        const [x, y] = source(u, v)
+        const gap = depth * (0.32 + 0.68 * v)
+        return [x - rig.lightX * gap * rig.relight, y + gap * (0.67 + 0.35 * rig.lightY * rig.relight)]
       }
+    }
     if (role === 'tail') return drape.back
     if (role === 'lock' || role === 'trailing') return drape.lock(side, role === 'trailing')
     if (role === 'lockShadow') return drape.shadow(model(parts.find((p) => p.id === part.source)), side)
@@ -285,11 +285,13 @@ export function frame(pose, rig) {
       // Lower helix follows the jaw inward instead of sticking out like
       // a second cheek. Keep the earlobe attached in both pitch directions.
       const bend = strength * (0.44 + exposed * 0.56)
-      const centerY = cy - bend * (5 + 9 * up - 3 * down)
-      const sx = 0.78 + 0.33 * visible - 0.23 * bend
-      const height = 133 - 15 * bend
+      const raised = exposed * Math.min(1.25, strength * (rig.earTrim ?? 1)) * smooth(0, 1, up)
+      const centerY = cy - bend * (5 + 9 * up - 3 * down) - 5 * raised
+      const sx = 0.78 + 0.33 * visible - 0.23 * bend - 0.1 * raised
+      const height = 133 - 15 * bend - 16 * raised
       const rim = h.rim(side, centerY)
-      const attach = mix(cx, rim + side * (4 - 8 * bend), 0.93 * exposed) - side * 6 * bend * (1 - exposed)
+      const attach =
+        mix(cx, rim + side * (4 - 8 * bend - 5 * raised), 0.93 * exposed) - side * 6 * bend * (1 - exposed)
       return (X, Y, u, v) => {
         const y = centerY + (v - 0.5) * height
         const follow = clamp(h.rim(side, y) - rim, -36, 36)
@@ -384,6 +386,10 @@ export function frame(pose, rig) {
       }
     throw Error('Unknown layer ' + id)
   }
+  // Apply the existing shirt cage in atlas space before independent corrections.
+  // A shadow already receives the corrected source, so it never inherits twice.
+  const shirt = parts.find((p) => p.id === 'body')
+  const parent = blendKeys(rig.groups.body, ws)
   const model = (part) => {
     const {
       box: [x, y, w, h],
@@ -392,7 +398,17 @@ export function frame(pose, rig) {
     const k = blendKeys(rig.groups[id], ws)
     const project = build(part)
     return (u, v) => {
-      let [px, py] = project(x + w * u, y + h * v, u, v)
+      const X = x + w * u,
+        Y = y + h * v
+      let [px, py] = project(X, Y, u, v)
+      if (parent && part.role === 'ornament') {
+        const [left, top, width, height] = shirt.box
+        const s = (X - left) / width,
+          t = (Y - top) / height
+        const [dx, dy] = lattice(parent.offset, s, t)
+        px += parent.dx + dx + (s - 0.5) * width * (parent.w - 1)
+        py += parent.dy + dy + (t - 0.5) * height * (parent.h - 1)
+      }
       if (k) {
         const [i, j] = lattice(k.offset, u, v)
         px += k.dx + i + (u - 0.5) * w * (k.w - 1)
@@ -404,6 +420,7 @@ export function frame(pose, rig) {
   model.orbits = eyes
   model.lips = lips
   model.head = h
+  model.torso = torso
   return model
 }
 export class Spring {

@@ -7,7 +7,7 @@ function ease(t) {
 
 // Art corrections in the unrolled camera plane. Leave the shared seven-view
 // solve and its validation set untouched. The local y function stays monotone.
-export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge = null) {
+export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge = null, rig = {}) {
   const skull = fittedHead(a, b, z, bob, jawOpen, hair, hinge)
   const { minY, maxY, world } = skull
   const side = ease((Math.abs(a) - 0.12) / 0.88)
@@ -16,6 +16,13 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
   const near = a < 0 ? 1 : -1
   const earY = skull.anchor('ear', near)[1]
   const back = side * softness
+  // Only the corners of the pose grid need this pass. Work in the unrolled
+  // plane so rolling the head carries the silhouette and helix together.
+  const liftTurn = Math.min(1.25, back * (rig.earTrim ?? 1)) * ease(-b)
+  const dipTurn = Math.min(1.25, back * (rig.cheekVolume ?? 1)) * ease(b)
+  const lip = skull.anchor('lip')[0]
+  const pole = (skull.rim(-1, maxY) + skull.rim(1, maxY)) / 2 + 6.5 * a * nod
+  const recenter = Math.min(19, Math.max(-19, (lip - pole) * 0.51))
   function height(y) {
     return y - rise * ease(1 - (maxY - y) / 89)
   }
@@ -27,7 +34,25 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
     const hinge = (y - earY - 19) / 109
     const tuck =
       sign === near ? back * (19 + 4 * Math.max(0, b)) * Math.exp(-hinge * hinge) * ease(d / 80) : 0
-    return sign * (pad - tuck) + 6.5 * a * nod * ease(1 - d / 90)
+    // The projected skull includes the back of the jaw. In a raised
+    // three-quarter view it should disappear under the temple hair.
+    const nearBank = sign === near
+    const returnPlane = nearBank
+      ? 37 * liftTurn * Math.exp(-(((y - earY + 29) / 125) ** 2)) * ease(d / 148)
+      : 0
+    // The visible (near) cheek carries the fullness. On the receding
+    // side only the very end of the chin follows the lip center. Fade
+    // its offset and slope to zero before reaching the cheek.
+    let lower = recenter * Math.max(0, 1 - d / 46) ** 3
+    if (nearBank) {
+      const cushion =
+        24 * (1 - Math.max(0, 1 - d / 107) ** 2) * ease((242 - d) / 131) +
+        13.5 * ease(d / 44) * ease((103 - d) / 55) -
+        3 * ease(d / 9) * ease((30 - d) / 21)
+      const round = 2.8 * ease(d / 12) * ease((52 - d) / 35)
+      lower = recenter * ease(1 - d / 112) + sign * (cushion - round)
+    }
+    return sign * (pad - tuck - returnPlane) + 6.5 * a * nod * ease(1 - d / 90) + dipTurn * lower
   }
   const rows = Array.from({ length: 81 }, (_, i) => {
     const y = minY + (maxY - minY) * (0.5 - 0.5 * Math.cos((i * Math.PI) / 80))

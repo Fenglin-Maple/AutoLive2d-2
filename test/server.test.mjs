@@ -4,7 +4,8 @@ import { spawn } from 'node:child_process'
 import { createServer } from 'node:net'
 import { once } from 'node:events'
 import { WebSocket } from 'ws'
-import { newRig, rest } from '../public/rig.js'
+import { newRig } from '../public/rig.js'
+import { bakeTorso } from '../public/turns.js'
 
 test(
   'output can connect before a controller, reconnect, and go idle on disconnect',
@@ -48,7 +49,7 @@ test(
     const message = async (ws) => JSON.parse((await once(ws, 'message'))[0].toString())
     assert.equal((await message(controller)).viewers, 1)
     const pkg = { kind: 'config', rig: newRig() }
-    const pose = { kind: 'pose', p: { ...rest(), x: -0.7 } }
+    const pose = { kind: 'pose', p: bakeTorso()(3.72) }
     controller.send(JSON.stringify(pkg))
     assert.deepEqual(await message(first), pkg)
     controller.send(JSON.stringify(pose))

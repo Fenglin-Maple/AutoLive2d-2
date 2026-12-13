@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V9 · 脸型与衣服对照</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <style>
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      .line#keys {
+        gap: 6px;
+      }
+      #notes {
+        line-height: 1.6;
+      }
+      #player canvas {
+        height: clamp(222px, calc(100dvh - 270px), 552px);
+      }
+      @media (max-width: 710px) {
+        #player canvas {
+          height: auto;
+          aspect-ratio: 1000/934;
+        }
+        header {
+          height: auto;
+          flex-wrap: wrap;
+          padding: 14px 0;
+          gap: 10px;
+        }
+        header nav {
+          margin-left: 0;
+        }
+        figure figcaption {
+          top: 6px;
+          left: 6px;
+        }
+        figure figcaption b {
+          font-size: 11px;
+          padding: 2px 6px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>脸型与衣服对照</h1>
+        <nav aria-label="对照内容">
+          <button id="corners" aria-pressed="true">四角与下巴</button> <button id="torso">肩颈与衣服</button
+          ><button id="sweep">参考转头</button>
+        </nav>
+      </header>
+      <section id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="V8 旧版"></canvas>
+            <figcaption><b>V8</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="V9 新版"></canvas>
+            <figcaption><b>V9</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.12 / 8.00 s</output
+            ><input type="range" id="time" min="0" max="799" step="1" aria-label="播放进度" /><button
+              id="speed"
+              aria-label="速度"
+            >
+              0.5×
+            </button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" checked />局部特写</label>
+            <label><input type="checkbox" id="trace" /><span id="hint">对照线</span></label>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载两个版本的模型…</div>
+    </main>
+    <script type="module" src="./torso-view.js"></script>
+  </body>
+</html>

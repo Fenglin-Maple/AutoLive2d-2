@@ -1,3 +1,5 @@
+import { halfShot } from './torso.js'
+import { bakeTorso, bakeCorners } from './turns.js'
 import { bakeHair } from './sway.js'
 import { bakeSpeech } from './speech.js'
 import { fileStem, storedRig, storageKey } from './version.js'
@@ -133,17 +135,21 @@ function scrub(time) {
   $('#seek').value = Math.round(playTime * 100)
   $('#seek').style.setProperty('--at', (playTime / 8) * 100 + '%')
   $('#clockRead').textContent =
-    $('#beat').value === 'hair'
-      ? '长发 · ' + time.toFixed(2) + ' s'
-      : $('#beat').value === 'talk'
-        ? '口型 · ' + time.toFixed(2) + ' s'
-        : $('#beat').value === 'act'
-          ? '表情 · ' + time.toFixed(2) + ' s'
-          : time < 1
-            ? '转入 · ' + time.toFixed(2) + ' s'
-            : time >= 7
-              ? '回正 · ' + time.toFixed(2) + ' s'
-              : '参考 ' + (time + 15).toFixed(2) + ' s'
+    $('#beat').value === 'torso'
+      ? '衣服 · ' + time.toFixed(2) + ' s'
+      : $('#beat').value === 'corners'
+        ? '四角 · ' + time.toFixed(2) + ' s'
+        : $('#beat').value === 'hair'
+          ? '长发 · ' + time.toFixed(2) + ' s'
+          : $('#beat').value === 'talk'
+            ? '口型 · ' + time.toFixed(2) + ' s'
+            : $('#beat').value === 'act'
+              ? '表情 · ' + time.toFixed(2) + ' s'
+              : time < 1
+                ? '转入 · ' + time.toFixed(2) + ' s'
+                : time >= 7
+                  ? '回正 · ' + time.toFixed(2) + ' s'
+                  : '参考 ' + (time + 15).toFixed(2) + ' s'
 }
 $('#seek').oninput = (e) => {
   playing = false
@@ -208,17 +214,22 @@ on('[data-tab]', (el) => show(el.dataset.tab))
 on('[data-mode]', (el) => chooseMode(el.dataset.mode))
 $('#beat').onchange = () => {
   const choice = $('#beat').value
-  closeView = choice !== 'hair'
-  $('#tight').title = choice === 'hair' ? '切换肩部特写' : '切换头部特写'
+  const wide = ['hair', 'torso'].includes(choice)
+  closeView = !wide
+  $('#tight').title = wide ? '切换肩部特写' : '切换头部特写'
   clockUI()
   $('.ticks').innerHTML =
-    choice === 'hair'
-      ? '<span>转头换向</span><span>俯身</span><span>歪头急停</span>'
-      : choice === 'talk'
-        ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
-        : choice === 'act'
-          ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
-          : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
+    choice === 'torso'
+      ? '<span>呼吸</span><span>转肩</span><span>侧倾急停</span>'
+      : choice === 'corners'
+        ? '<span>左右抬头</span><span>正低头</span><span>左下回正</span>'
+        : choice === 'hair'
+          ? '<span>转头换向</span><span>俯身</span><span>歪头急停</span>'
+          : choice === 'talk'
+            ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
+            : choice === 'act'
+              ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
+              : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
   scrub(0)
 }
 on('.cam', () => {
@@ -321,8 +332,13 @@ slider('amplitude', 'depthCue', '眼鼻层次', 0, 125, '%', 'rig')
 slider('physics', 'emote', '表情联动', 0, 125, '%', 'rig')
 slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
 slider('amplitude', 'contour', '脸型修正', 0, 125, '%', 'rig')
+slider('amplitude', 'earTrim', '耳前收束', 0, 125, '%', 'rig')
+slider('amplitude', 'cheekVolume', '近侧腮线', 0, 125, '%', 'rig')
 slider('amplitude', 'trim', '后脑收束', 0, 100, '%', 'rig')
 slider('lightPower', 'relight', '光照强度', 0, 100, '%', 'rig')
+slider('physics', 'bodyTurn', '肩颈扭转', 0, 125, '%', 'rig')
+slider('physics', 'breathe', '胸廓起伏', 0, 125, '%', 'rig')
+slider('physics', 'fabric', '衣饰惯性', 0, 125, '%', 'rig')
 slider('physics', 'longSwing', '长发摆幅', 0, 150, '%', 'rig')
 slider('physics', 'shoulder', '绕肩幅度', 0, 125, '%', 'rig')
 slider('lightPower', 'shadeLocks', '长发投影', 0, 100, '%', 'rig')
@@ -445,17 +461,19 @@ function refresh() {
   flagShapes()
   const tip = part.source
     ? '此投影跟随源部件移动。单独修形会在跟随结果上叠加偏移。'
-    : part.id === 'chin'
-      ? '下颌底面随抬头显露。选上排方向检查。'
-      : part.role === 'mouth'
-        ? part.id === 'seal'
-          ? '闭口状态下调整唇线。'
-          : '绑定时自动张嘴，显示牙齿和舌面。'
-        : part.lock
-          ? '可用「仅看本层」检查发束。选择左右低头，调整层距可观察前后遮挡。'
-          : part.ocular
-            ? '单层查看会显示未裁切的眼部素材。'
-            : ''
+    : part.role === 'ornament'
+      ? '跟随水手服的手调形状。胸针固定在领口，拖动单层会额外偏移。'
+      : part.id === 'chin'
+        ? '下颌底面随抬头显露。选上排方向检查。'
+        : part.role === 'mouth'
+          ? part.id === 'seal'
+            ? '闭口状态下调整唇线。'
+            : '绑定时自动张嘴，显示牙齿和舌面。'
+          : part.lock
+            ? '可用「仅看本层」检查发束。选择左右低头，调整层距可观察前后遮挡。'
+            : part.ocular
+              ? '单层查看会显示未裁切的眼部素材。'
+              : ''
   $('#layerNote').textContent = tip
   $('#layerNote').hidden = !tip
   lightUI()
@@ -464,6 +482,11 @@ function refresh() {
     'turn',
     'tilt',
     'trim',
+    'earTrim',
+    'cheekVolume',
+    'bodyTurn',
+    'breathe',
+    'fabric',
     'longSwing',
     'shoulder',
     'shadeLocks',
@@ -753,10 +776,13 @@ function drawGrid() {
   }
 }
 function address(b) {
-  $('#url').value = $('#open').href = location.origin + '/output' + b.dataset.out
+  const url = new URL('/output' + b.dataset.out, location.origin)
+  if ($('#showTails').checked) url.searchParams.set('shot', 'torso')
+  $('#url').value = $('#open').href = url.href
   mark('[data-out]', (el) => el === b)
 }
 on('[data-out]', address)
+$('#showTails').onchange = () => address($('[data-out].on'))
 address($('[data-out]'))
 on('#obs', () => $('#output').showModal())
 on('#copy', async (b) => {
@@ -808,13 +834,17 @@ function update(now) {
     const flags = $('#beat').value + ':' + +$('#blink').checked + ':' + +$('#breath').checked
     if (flags !== previousFlags) {
       playback =
-        $('#beat').value === 'hair'
-          ? bakeHair()
-          : $('#beat').value === 'talk'
-            ? bakeSpeech()
-            : $('#beat').value === 'act'
-              ? bakeActing()
-              : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
+        $('#beat').value === 'torso'
+          ? bakeTorso($('#breath').checked)
+          : $('#beat').value === 'corners'
+            ? bakeCorners()
+            : $('#beat').value === 'hair'
+              ? bakeHair()
+              : $('#beat').value === 'talk'
+                ? bakeSpeech()
+                : $('#beat').value === 'act'
+                  ? bakeActing()
+                  : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
       previousFlags = flags
     }
     if (playing) scrub((playTime + (Math.max(0, now - lastTick) * playSpeed) / 1000) % 8)
@@ -842,7 +872,17 @@ function update(now) {
   }
 }
 function framing() {
+  // Keep the bottom row of the ribbon cage above the floating toolbar.
+  // A local framing change preserves the user's camera for every other part.
+  if (tab === 'rig' && ['ornament', 'clothShadow'].includes(part.role)) {
+    const solo = $('#solo').checked
+    return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
+  }
   if (mode !== 'sweep') return view
+  if ($('#beat').value === 'torso')
+    return closeView
+      ? { ...view, zoom: view.zoom * 1.42, panY: view.panY - 427 }
+      : { ...view, zoom: view.zoom * halfShot.zoom, panY: view.panY + halfShot.panY }
   if ($('#beat').value === 'hair')
     return closeView
       ? { ...view, zoom: view.zoom * 1.34, panY: view.panY - 270 }
@@ -860,7 +900,7 @@ function tick(now) {
     pose,
     rig,
     layer
-      ? { ...view, only: part.id, ignoreClips: part.ocular || part.role === 'mouth' }
+      ? { ...inspection, only: part.id, ignoreClips: part.ocular || part.role === 'mouth' }
       : debugPass
         ? { ...inspection, debugPass }
         : inspection,

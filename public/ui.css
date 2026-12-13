@@ -753,6 +753,12 @@ dialog {
   color: inherit;
   width: min(420px, 94vw);
 }
+#wideShot {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 14px 0 2px;
+}
 dialog::backdrop {
   background: #1d315046;
   backdrop-filter: blur(5px);

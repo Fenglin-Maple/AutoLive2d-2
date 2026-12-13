@@ -1,10 +1,10 @@
 import * as v7 from './v7/rig.js'
-import * as v8 from './rig.js'
+import * as v8 from './v8/rig.js'
 import { createRenderer as previous } from './v7/renderer.js'
-import { createRenderer } from './renderer.js'
-import { bakeHair, stops } from './sway.js'
-import { bakeSweep } from './motion.js'
-import { drapeStudies } from './drapefit.js'
+import { createRenderer } from './v8/renderer.js'
+import { bakeHair, stops } from './v8/sway.js'
+import { bakeSweep } from './v8/motion.js'
+import { drapeStudies } from './v8/drapefit.js'
 const $ = (id) => document.getElementById(id)
 const select = (el, value) => el.setAttribute('aria-pressed', String(value))
 const note = (text) => ($('notes').textContent = text)

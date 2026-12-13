@@ -20,9 +20,12 @@
     <canvas></canvas>
     <script type="module">
       import { createRenderer, sizeCanvas } from './renderer.js'
+      import { breathe, halfShot } from './torso.js'
       import { newRig, rest, parseRig, mix } from './rig.js'
       const canvas = document.querySelector('canvas')
-      const green = new URLSearchParams(location.search).get('bg') === 'green'
+      const args = new URLSearchParams(location.search)
+      const shot = args.get('shot') === 'torso' ? halfShot : {}
+      const green = args.get('bg') === 'green'
       const r = await createRenderer(canvas)
       let pose = rest(),
         target = rest(),
@@ -52,7 +55,7 @@
         last = now
         if (!connected || now - stamp > 1800) {
           target = rest()
-          target.bob = Math.sin(now * 0.00195) * 4
+          breathe(target, now * 0.001)
           const blink = Math.max(0, 1 - Math.abs((now % 4410) - 4190) / 97)
           target.l = target.r = 1 - blink
         }
@@ -60,7 +63,7 @@
           pose[k] =
             k === 'hand' || k === 'side' ? target[k] : mix(pose[k], target[k] ?? 0, 1 - Math.exp(-dt / 12))
         sizeCanvas(canvas)
-        r.paint(pose, rig, { green })
+        r.paint(pose, rig, { green, ...shot })
         requestAnimationFrame(paint)
       }
       connect()

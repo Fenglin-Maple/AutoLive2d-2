@@ -1,13 +1,12 @@
-import { bakeHair } from './sway.js'
 import { vowels } from './motion.js'
 import { parts, rest, newRig } from './rig.js'
 export function review(canvas, buffers, painters, kind, rig) {
   const sets = {
     compare: [
-      [-1, 0],
-      [1, -0.88, 0, 0.24, 1, 1, 0.23],
-      [-1, 0.91, 0, 0.15, 0.82, 0.8, 0.61],
-      [0.44, 0.02, -0.18, 0.84, 0, 0, 1],
+      [-1, -1],
+      [1, -1],
+      [-1, 1],
+      [1, 1],
     ],
     light: [
       [-0.65, -0.16],
@@ -43,10 +42,9 @@ export function review(canvas, buffers, painters, kind, rig) {
   canvas.width = cell * 4
   canvas.height = layers ? cell * 2 : Math.ceil(set.length / 4) * cell
   const ctx = canvas.getContext('2d')
-  const hair = kind === 'compare' ? bakeHair() : null
   for (let i = 0; i < (layers ? 8 : set.length); i++) {
     const [x, y, z = 0, mouth = 0, l = 1, r = 1, smile = 0.24] = set[i % set.length]
-    const pose = hair ? hair([1.15, 1.99, 3.85, 6.19][i % 4]) : { ...rest(), x, y, z, mouth, l, r, smile }
+    const pose = { ...rest(), x, y, z, mouth, l, r, smile }
     const prev = kind === 'compare' && i < 4 ? 0 : 1
     let params = prev ? rig : newRig()
     if (kind === 'volume' && i < 4) {
@@ -60,7 +58,15 @@ export function review(canvas, buffers, painters, kind, rig) {
     painters[prev].paint(
       pose,
       params,
-      hair ? { zoom: 0.98, panY: -68 } : { zoom, panY: kind === 'blink' ? 98 : 156 },
+      kind === 'compare'
+        ? {
+            origin: {
+              x: buffers[prev].width / 2 - x * 50,
+              y: buffers[prev].height / 2 - (y < 0 ? 513 : 660) * 1.8,
+              scale: 1.8,
+            },
+          }
+        : { zoom, panY: kind === 'blink' ? 98 : 156 },
     )
     const X = (i % 4) * cell,
       Y = Math.floor(i / 4) * cell
@@ -74,7 +80,7 @@ export function review(canvas, buffers, painters, kind, rig) {
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V8' : 'V7', X + 43, Y + 52)
+      ctx.fillText(prev ? 'V9' : 'V8', X + 43, Y + 52)
     }
   }
 }

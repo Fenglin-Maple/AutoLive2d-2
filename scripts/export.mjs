@@ -33,7 +33,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET') {
       const file =
         paths[path] ||
-        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v[1234567]\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|orbit|orbitfit|sweep|proof)\.js)$/.test(
+        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v[12345678]\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|orbit|orbitfit|sweep|torso|wardrobe|turns|proof)\.js)$/.test(
           path,
         )
           ? 'public' + path
