@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
-    "test": "node --test",
+    "test": "node scripts/test.mjs",
     "models": "node scripts/models.mjs",
     "export": "node scripts/export.mjs",
+    "pack:offline": "node scripts/models.mjs && node scripts/check-stack.mjs && node scripts/pack.mjs",
     "psd": "node scripts/psd.mjs",
     "calibrate": "node scripts/calibrate.mjs",
     "check:stack": "node scripts/check-stack.mjs",
