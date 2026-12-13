@@ -1,3 +1,4 @@
+import { bakeGravity } from './gravity-study.js'
 import { bowPose } from './bow-study.js'
 import { lockPose } from './sidelock-study.js'
 import { whorlPose, hairPreset } from './whorl-study.js'
@@ -143,6 +144,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  gravity: { label: '重力', ticks: ['斜低头', '左右急停', '回正'], bake: bakeGravity },
   bow: { label: '俯视', ticks: ['左侧低头', '正中换向', '右侧抬起'], bake: () => bowPose },
   sidelock: { label: '鬓发', ticks: ['左侧俯仰', '换向', '右侧俯仰'], bake: () => lockPose },
   whorl: { label: '发旋', ticks: ['左右平转', '低头横扫', '抬头回正'], bake: () => whorlPose },
@@ -359,6 +361,9 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('sideBend', 'templeFill', '额角底发', 0, 100, '%', 'rig')
+slider('sideBend', 'orbitSupport', '远眼透视', 0, 100, '%', 'rig')
+slider('sideBend', 'sideGravity', '鬓发重力', 0, 100, '%', 'rig')
 slider('sideBend', 'templeCurve', '主弧顺滑', 0, 100, '%', 'rig')
 slider('sideBend', 'templeFall', '发尾下垂', 0, 100, '%', 'rig')
 slider('sideBend', 'partingDepth', '发缝纵深', 0, 100, '%', 'rig')
@@ -593,6 +598,9 @@ function refresh() {
     'bowGap',
     'rootLay',
     'farEye',
+    'templeFill',
+    'orbitSupport',
+    'sideGravity',
     'lockVolume',
     'lockOverlap',
     'pinContact',
@@ -976,7 +984,7 @@ function framing() {
     return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
   }
   if (mode !== 'sweep') return view
-  if (['sidelock', 'bow'].includes($('#beat').value) && closeView)
+  if (['sidelock', 'bow', 'gravity'].includes($('#beat').value) && closeView)
     return { ...view, zoom: view.zoom * 1.53, panY: view.panY + 207 }
   if ($('#beat').value === 'whorl' && closeView)
     return { ...view, zoom: view.zoom * 1.98, panY: view.panY + 365 }

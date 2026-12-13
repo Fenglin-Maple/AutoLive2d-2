@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核重力与透视 H
+
+- 先在[静态对照](http://127.0.0.1:4126/gravity.html#rightmid)比较右斜下至右下和对侧，再看[重力轨迹](http://127.0.0.1:4126/gravity.html#motion)。前者沿用 G 的 8 秒输入，后者使用 [gravity-study.js](../public/gravity-study.js) 的两轮预演。不要用两个不同的回放时刻推断透视。
+- `node --test test/gravity.test.mjs test/performance.test.mjs test/server.test.mjs` 覆盖角度扫描、长度约束、阻尼收敛、急停、帧率、绑定迁移和输出端重连。完整检查运行 `npm test`。改动运动量后检查每个姿势包仍小于 4096 字节。
+- `npm run export` 选择「重力对照 PNG」「太阳穴连续检查 PNG」「重力同轨 MP4」。输出整理到 `output/LinF-gravity/`，分别命名为 `gravity.png`、`templeScan.png` 和 `gravityMotion.mp4`。视频前两段为头部和远眼，最后 8 秒为重力轨迹。
+- 用 `node scripts/check-gravity.mjs output/LinF-gravity/gravity.png output/LinF-gravity/templeScan.png` 检查几何、回放与像素。省略图片参数可单独做几何和运动检查。额头色差检查只适合当前原画及固定相机。更换图集或裁剪后需要重设区域和阈值。[本轮测量](../art/V13-gravity.md)
+
 ## 复核低头与远眼 G
 
 - [对照页](http://127.0.0.1:4126/bow.html)与工作室共用 [bow-study.js](../public/bow-study.js) 的 8 秒输入。检查 1.65、5.31 秒的左右低头，2.51、4.45 秒的中间角度，以及 3.48 秒的正中低头。逐项归零测试。隐藏前发后保持原始头骨和眼锚，逐个切换眼睑。

@@ -50,7 +50,7 @@ export function orbitState(h, a, b, pose, rig, response, portrait) {
   }
   const left = eye(-1),
     right = eye(1)
-  return {
+  const state = {
     a,
     b,
     depth,
@@ -66,6 +66,57 @@ export function orbitState(h, a, b, pose, rig, response, portrait) {
     portrait,
     rim: h.rim,
     world: h.world,
+  }
+  const gain = rig.orbitSupport ?? 0
+  if (gain && Math.abs(a) > 0.21) {
+    const orbit = a > 0 ? right : left
+    orbit.reach = fitTemple(state, orbit, pose, rig, gain)
+  }
+  // Keep the socket shader and soft shadow on the fitted surface. The
+  // original anatomy anchors remain available to the fitting diagnostics.
+  for (const e of [left, right]) {
+    e.center = e.reach ? h.world(...e.reach(e.x, e.y)) : h.world(e.x, e.y)
+  }
+  return state
+}
+
+// Probe the neutral opening BEFORE the extra fit. Use the eyelid's own
+// projection and the skull at that height; a blink or gaze must not
+// resize the iris. Units are model coordinates before head roll.
+function fitTemple(state, e, pose, rig, gain) {
+  const { side, far } = e
+  const { down, up, b } = state
+  const reference = {
+    ...e,
+    action: { ...e.action, pad: 0 },
+    cheek: 0,
+    wink: 0,
+    open: 1 - 0.14 * down * down - 0.035 * far * down - 0.073 * far * up,
+  }
+  const neutral = {
+    ...state,
+    [side < 0 ? 'left' : 'right']: reference,
+    gazeY: 0,
+    joy: 0,
+    world: (x, y) => [x, y],
+  }
+  const sample = eyeMesh(neutral, { role: 'eye', side }, pose, rig)
+  // Sample 3.4% from the outer edge and 47% down the 155 × 107
+  // sclera patch. Anchor the expansion near the nasal corner.
+  const yRef = 479 + 0.47 * 107
+  const [outer, level] = sample(side * (205 - 0.034 * 155), yRef)
+  const [inner] = sample(side * 54, yRef)
+  const gap = side * (state.rim(side, level) - outer)
+  const aim = mix(5.3 + 8 * (1 - far) + up * (4 + 8 * (1 - far)), 1.5 + 4.35 * (1 - far), ease(b / 0.93))
+  const active = gain * ease((far - 0.21) / 0.24) * ease((far - 0.12) / (0.34 + 0.32 * up))
+  const move = active * clamp(gap - aim, -2, 18)
+  const height = 1 + 0.053 * active * ease((far - 0.45) / 0.68)
+  const span = Math.max(49, side * (outer - inner))
+  return (px, py) => {
+    let t = (side * (px - inner)) / span
+    if (t > 1) t = 1 + 0.12 * Math.tanh((t - 1) / 0.12)
+    if (t < 0) t = 0.12 * Math.tanh(t / 0.12)
+    return [px + side * move * t, level + (py - level) * height]
   }
 }
 
@@ -86,6 +137,7 @@ export function eyeMesh(state, part, pose, rig) {
   const arch = orbitFit.lidArch * 161
   const asym = emote * side * (pose.arch || 0)
   const half = 1 - open
+  const reach = role === 'brow' ? null : side < 0 ? state.left.reach : state.right.reach
   const limit = role === 'brow' ? 0 : eyeTurn(side, a, b, rig)
 
   return (X, Y, u, v) => {
@@ -162,7 +214,9 @@ export function eyeMesh(state, part, pose, rig) {
       (ball ? 0.00053 : 0.00079) * b * dx * dx +
       0.00032 * side * a * dx * dx
     const [rx, ry] = state.portrait.socket(side, dx, dy, ball)
-    if (!limit) return world(Xp + rx, Yp + ry)
+    if (!limit) {
+      return reach ? world(...reach(Xp + rx, Yp + ry)) : world(Xp + rx, Yp + ry)
+    }
     const outside = side * dx
     const outer = ease((outside - 12) / 86)
     const tip = role === 'lash' ? Math.max(0, outside - 90) : 0
@@ -178,6 +232,7 @@ export function eyeMesh(state, part, pose, rig) {
     const over = side * (px - state.rim(side, py)) + margin
     const tuck = 0.445 * (over + Math.hypot(over, 11))
     const clear = ease((far - 0.27) / 0.37) * (rig.farEye ?? 0)
-    return world(px - side * clear * tuck, py)
+    const resolved = px - side * clear * tuck
+    return reach ? world(...reach(resolved, py)) : world(resolved, py)
   }
 }

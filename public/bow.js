@@ -50,6 +50,11 @@ export function projectBow(h, a, b, rig, hair) {
       } else if (base) {
         dx -= open * 4 * step(371, 849, row)
         dy -= open * 9 * step(500, 905, row)
+        // Re-use the buried paint. Carry its outer boundary under the
+        // raised wing without shifting the inner edge beside the lashes.
+        const fill = (rig.templeFill ?? 0) * open * step(484, 939, row) * step(150, 247, x)
+        dx += fill * 45
+        dy += fill * 19
       }
       dx *= side
       return [pos[0] + h.c * dx - h.s * dy, pos[1] + h.s * dx + h.c * dy]

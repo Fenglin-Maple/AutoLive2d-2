@@ -40,7 +40,11 @@ export function projectSidelocks(h, a, b, rig, pose, project) {
     const lag = pose[side < 0 ? 'lagL2' : 'lagR2'] ?? 0
     // The lag is already integrated by Motion. Even at zero yaw the
     // suspended tips can still travel past the forehead strand.
-    const trail = depth * (6 + 3 * near) * Math.tanh(((lag - 0.42 * (pose.swing ?? 0)) * rig.physics) / 23)
+    const trail =
+      (1 - (rig.sideGravity ?? 0)) *
+      depth *
+      (6 + 3 * near) *
+      Math.tanh(((lag - 0.42 * (pose.swing ?? 0)) * rig.physics) / 23)
     const recede = side * near * lift * 1.8 * (1 - step(0.1, 0.92, b))
     return { expand, near, trail, recede, inner: banks[i][0], outer: banks[i][1] }
   })

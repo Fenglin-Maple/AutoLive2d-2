@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## H · 鬓发重力与远眼透视
+
+[右下对照](http://127.0.0.1:4126/gravity.html#rightdown)　[从较小角度右转](http://127.0.0.1:4126/gravity.html#rightmid)　[左下](http://127.0.0.1:4126/gravity.html#leftdown)　[重力回放](http://127.0.0.1:4126/gravity.html#motion)　[24 秒视频](output/LinF-gravity/gravityMotion.mp4)
+
+![左栏 G，右栏 H。向右低头时，额角下层头发延伸到鬓发下面，远眼外侧靠近脸缘](docs/linf-gravity.png)
+
+H 复用额角底束遮住长条露肤。远眼随转向逐步收窄，眼角到脸缘的距离也随之减小。每侧鬓发使用两节带阻尼的摆，歪头时会朝下垂，急停后有短暂回摆。工作室「光影 → 发束与衣领」选择「H 重力与透视」，三个新增参数可分别调节。旧绑定保持原样。[操作手册](docs/USAGE.md)　[制作与验证](art/V13-gravity.md)
+
 ## 俯视 G · 低头时的鬓发与远眼
 
 [左下对照](http://127.0.0.1:4126/bow.html#leftdown)　[右下对照](http://127.0.0.1:4126/bow.html#rightdown)　[正中低头](http://127.0.0.1:4126/bow.html#down)　[24 秒视频](output/LinF-bow/bowMotion.mp4)　[远眼分层检查](output/LinF-bow/eyeStudy.png)

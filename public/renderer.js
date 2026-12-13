@@ -56,6 +56,7 @@ function shaders(gl) {
       'whorlGain',
       'sideRelief',
       'bowTurn',
+      'templeFill',
       'lockDepth',
       'receive',
       'pixel',
@@ -280,11 +281,7 @@ export async function createRenderer(canvas) {
     gl.uniform3f(u.bridge, ...ridge, rig.groups.bridge?.hidden ? 0 : 1)
     const skin = get(meshes.find((p) => p.id === 'face'))
     gl.uniform2fv(u.rimSlope, rimSlopes(skin, get.head, slopes))
-    gl.uniform4f(
-      u.faceEyes,
-      ...get.head.world(eyes.left.x, eyes.left.y),
-      ...get.head.world(eyes.right.x, eyes.right.y),
-    )
+    gl.uniform4f(u.faceEyes, ...eyes.left.center, ...eyes.right.center)
     gl.uniform2f(u.faceMouth, ...get(meshes.find((p) => p.id === 'lip'))(0.5, 0.5))
     gl.uniform2f(u.rootPoint, ...get.head.world(...get.portrait.nasalRoot))
     gl.uniform2f(u.portrait, get.portrait.strength, look.faceLight)
@@ -312,6 +309,7 @@ export async function createRenderer(canvas) {
     gl.uniform1f(u.whorlGain, rig.partingLight !== false && (a || b) ? (rig.partingDepth ?? 0) : 0)
     const sideRelief = (rig.templeDepth ?? 0) * smooth(0.01, 1, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
     gl.uniform1f(u.sideRelief, sideRelief)
+    gl.uniform1f(u.templeFill, rig.templeFill ?? 0)
     gl.uniform2f(u.bowTurn, opening(-1, a, b, rig), opening(1, a, b, rig))
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
@@ -445,7 +443,7 @@ export async function createRenderer(canvas) {
       // union for skin and eye shadows, so overlaps don't double darken.
       const { lock } = part
       const socket = side < 0 ? eyes.left : eyes.right
-      gl.uniform4f(u.orbital, ...eyes.world(socket.x, socket.y), socket.cheek, side || 0)
+      gl.uniform4f(u.orbital, ...socket.center, socket.cheek, side || 0)
       gl.uniform1i(
         u.eyePass,
         !part.ocular || ignoreClips ? 0 : role === 'brow' ? 3 : role === 'lash' || role === 'lower' ? 2 : 1,

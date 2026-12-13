@@ -29,6 +29,9 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="templeScan">太阳穴连续检查 PNG</button
+  ><button id="gravity">重力对照 PNG</button
+  ><button id="gravityMotion">重力同轨 MP4</button
   ><button id="eyeStudy">远眼检查 PNG</button
   ><button id="bow">低头对照 PNG</button
   ><button id="bowMotion">低头同轨 MP4</button
@@ -70,6 +73,7 @@
     import { lockPose, lockCamera, lockBanks, drawLocks, lockSheetStops } from './sidelock-study.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest, frame } from './rig.js'
+    import { bakeGravity } from './gravity-study.js'
     import { bowPose, bowCamera, bowSheetStops } from './bow-study.js'
     import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
@@ -211,6 +215,40 @@
       }
       await save('curve', await new Promise((r) => out.toBlob(r)))
     }
+    async function templeScan() {
+      const out = document.createElement('canvas')
+      const s = 396
+      out.width = s * 7
+      out.height = s * 6
+      const c = out.getContext('2d')
+      c.fillStyle = '#e1eaf9'
+      c.fillRect(0, 0, out.width, out.height)
+      for (const [i, turn] of [0.4, 0.52, 0.62, 0.72, 0.82, 0.92, 1].entries()) {
+        for (const [j, mode] of ['right', 'bare', 'left'].entries()) {
+          const p = {
+            ...rest(),
+            x: mode === 'left' ? -turn : turn,
+            y: 0.91 + (0.09 * Math.max(0, turn - 0.62)) / 0.38,
+          }
+          const f = frame(p, whorlRig('G'))
+          const eye = p.x > 0 ? f.orbits.right : f.orbits.left
+          const [x, y] = f.head.world(eye.x, eye.y)
+          for (const [k, style] of ['G', 'H'].entries()) {
+            const rig = whorlRig(style)
+            const scale = mode === 'bare' ? 3.8 : 2.55
+            const origin = { x: 540 - scale * x, y: (mode === 'bare' ? 557 : 755) - scale * y, scale }
+            r.paint(p, rig, { origin, hideFront: mode === 'bare' })
+            const X = i * s,
+              Y = (j * 2 + k) * s
+            c.drawImage(canvas, 2, 2, 1076, 1076, X, Y, s - 2, s - 2)
+            c.fillStyle = '#244675'
+            c.font = 'bold 16px Microsoft YaHei'
+            c.fillText(style + '   ' + p.x.toFixed(2), X + 10, Y + 25)
+          }
+        }
+      }
+      await save('templeScan', await new Promise((resolve) => out.toBlob(resolve)))
+    }
     async function eyeStudy() {
       const out = document.createElement('canvas')
       out.width = 2280
@@ -242,12 +280,20 @@
       await save('eyeStudy', await new Promise((ok) => out.toBlob(ok)))
     }
     function hairPair(ctx, p, shot, w, h, study, trace = false, label = '') {
-      const bow = study === 'bow',
+      const gravity = study === 'gravity',
+        bow = gravity || study === 'bow',
         side = study === 'sidelock'
       const size = canvas.width,
         origin = (bow ? bowCamera : side ? lockCamera : whorlCamera)(p, shot, size, size)
       const ratio = w / h
-      for (const [i, style] of (bow ? ['F', 'G'] : side ? ['E', 'F'] : ['D', 'E']).entries()) {
+      for (const [i, style] of (gravity
+        ? ['G', 'H']
+        : bow
+          ? ['F', 'G']
+          : side
+            ? ['E', 'F']
+            : ['D', 'E']
+      ).entries()) {
         const x = w * i,
           settings = whorlRig(style)
         // The opposite temple can be outside the close-up. Do not let
@@ -276,22 +322,26 @@
           )
         ctx.fillStyle = i ? '#325fe8' : '#56708e'
         ctx.beginPath()
-        ctx.roundRect(x + 20, 17, i || side || bow ? 191 : 147, 47, 11)
+        ctx.roundRect(x + 20, 17, gravity ? 221 : i || side || bow ? 191 : 147, 47, 11)
         ctx.fill()
         ctx.fillStyle = '#fff'
         ctx.font = '600 25px "Microsoft YaHei",sans-serif'
         ctx.fillText(
-          bow
+          gravity
             ? i
-              ? 'G   俯视修形'
-              : 'F   立体鬓发'
-            : side
+              ? 'H   重力与透视'
+              : 'G   俯视修形'
+            : bow
               ? i
-                ? 'F   立体鬓发'
-                : 'E   发旋纵深'
-              : i
-                ? 'E   发旋纵深'
-                : 'D   原版',
+                ? 'G   俯视修形'
+                : 'F   立体鬓发'
+              : side
+                ? i
+                  ? 'F   立体鬓发'
+                  : 'E   发旋纵深'
+                : i
+                  ? 'E   发旋纵深'
+                  : 'D   原版',
           x + 40,
           50,
         )
@@ -303,7 +353,8 @@
       }
     }
     async function hairSheet(study) {
-      const bow = study === 'bow',
+      const gravity = study === 'gravity',
+        bow = gravity || study === 'bow',
         side = study === 'sidelock',
         stops = bow ? bowSheetStops : side ? lockSheetStops : sheetStops
       const out = document.createElement('canvas')
@@ -334,12 +385,28 @@
       const tracks = hairTracks()
       if (study) {
         const side = study === 'sidelock',
-          bow = study === 'bow'
+          gravity = study === 'gravity',
+          bow = gravity || study === 'bow'
+        const fall = gravity ? bakeGravity() : null
         pair = (t) =>
           hairPair(
             c,
-            bow || t < 16 ? (bow ? bowPose : side ? lockPose : whorlPose)(t) : tracks.motion(t - 16),
-            bow ? (t < 8 ? 'head' : t < 16 ? 'eye' : 'root') : t < 16 && (!side || t >= 8) ? 'close' : 'head',
+            gravity && t >= 16
+              ? fall(t - 16)
+              : bow || t < 16
+                ? (bow ? bowPose : side ? lockPose : whorlPose)(t)
+                : tracks.motion(t - 16),
+            bow
+              ? t < 8
+                ? 'head'
+                : t < 16
+                  ? 'eye'
+                  : gravity
+                    ? 'head'
+                    : 'root'
+              : t < 16 && (!side || t >= 8)
+                ? 'close'
+                : 'head',
             960,
             1080,
             study,
@@ -585,6 +652,9 @@
       dual: () => clip(true),
       whorl: () => hairSheet('whorl'),
       whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      templeScan,
+      gravity: () => hairSheet('gravity'),
+      gravityMotion: () => clip(true, false, false, false, 'gravity'),
       eyeStudy,
       bow: () => hairSheet('bow'),
       bowMotion: () => clip(true, false, false, false, 'bow'),

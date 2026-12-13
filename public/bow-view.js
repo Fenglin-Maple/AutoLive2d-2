@@ -1,9 +1,12 @@
 import { createRenderer } from './renderer.js'
 import { whorlRig } from './whorl-study.js'
 import { bowPose, bowStops, bowCamera } from './bow-study.js'
+import { bakeGravity, templeReading, markTemple } from './gravity-study.js'
 
 const el = (id) => document.getElementById(id)
-const controls = ['bowGap', 'rootLay', 'farEye']
+const gravity = document.body.dataset.pair === 'gravity'
+const controls = gravity ? ['templeFill', 'orbitSupport', 'sideGravity'] : ['bowGap', 'rootLay', 'farEye']
+const defaultStop = gravity ? bowStops[6] : bowStops[2]
 const shots = ['root', 'head', 'eye']
 const press = (node, on) => node.setAttribute('aria-pressed', String(on))
 async function start() {
@@ -11,8 +14,9 @@ async function start() {
   const source = document.createElement('canvas')
   source.width = source.height = 1080
   const renderer = await createRenderer(source)
-  const rigs = [whorlRig('F'), whorlRig('G')]
-  let time = 1.65,
+  const rigs = (gravity ? ['G', 'H'] : ['F', 'G']).map(whorlRig)
+  let motion
+  let time = defaultStop[1],
     shot = 'head',
     speed = 0.5,
     id = null,
@@ -20,23 +24,48 @@ async function start() {
   const buttons = bowStops.map(([name, t]) => {
     const b = document.createElement('button')
     b.textContent = name
-    b.onclick = () => seek(t)
+    b.onclick = () => {
+      if (gravity) el('motion').checked = false
+      pause()
+      time = t
+      update()
+    }
     el('keys').append(b)
     return b
   })
   function draw() {
-    const pose = bowPose(time)
+    const dynamic = gravity && el('motion').checked
+    const measured = gravity && el('measure').checked
+    const pose = dynamic ? (motion ??= bakeGravity())(time) : bowPose(time)
     pose.l = pose.r = Number(el('lid').value)
     const origin = bowCamera(pose, shot, source.width, source.height)
+    if (gravity && shot === 'root') {
+      origin.x = source.width / 2 - origin.scale * 191 * pose.x
+      origin.y = source.height / 2 - origin.scale * (317 + 105 * pose.y)
+    }
+    const gaps = []
     for (const [index, canvas] of outputs.entries()) {
       renderer.paint(pose, rigs[index], { origin, hideFront: el('bare').checked })
       const ctx = canvas.getContext('2d')
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       ctx.drawImage(source, 0, 0)
+      if (measured && Math.abs(pose.x) > 0.12) {
+        const reading = templeReading(pose, rigs[index])
+        gaps.push(reading.gap.toFixed(2))
+        markTemple(ctx, reading, origin, !index)
+      }
     }
+    if (measured)
+      el('notes').textContent = gaps.length
+        ? '远眼外缘到脸缘（模型单位）　G ' +
+          gaps[0] +
+          '　→　H ' +
+          gaps[1] +
+          '　按眼白网格固定点测量，标记会透过头发。'
+        : '正中姿势不区分远近眼。选择左下或右下查看测量线。'
     el('clock').value = time.toFixed(2) + ' / 8.00 s'
     el('time').value = Math.min(799, Math.round(time * 100))
-    buttons.forEach((b, i) => press(b, Math.abs(bowStops[i][1] - time) < 0.006))
+    buttons.forEach((b, i) => press(b, !dynamic && Math.abs(bowStops[i][1] - time) < 0.006))
   }
   function update() {
     for (const key of controls) {
@@ -44,11 +73,15 @@ async function start() {
       el(key + 'Value').value = el(key).value + '%'
     }
     shots.forEach((key) => press(el(key), key === shot))
-    el('notes').textContent = el('bare').checked
-      ? '只隐藏前发和发饰，保持脸缘位置。切换眼睑，观察远眼轮廓和睫毛收笔。'
-      : shot === 'root'
-        ? '观察靠近镜头一侧的发根与后发上缘。发根后贴只在斜低头时生效。'
-        : '左栏固定 F，右栏调节 G。三个滑杆归零可还原 F。此页不写入工作室绑定。'
+    el('notes').textContent = gravity
+      ? el('motion').checked
+        ? '重力回放 · 各栏共用同一段低头、转向和急停。点姿势按钮回到定格对照。'
+        : '从右斜下播放到右下，观察太阳穴。勾选「重力回放」观看急停与回摆。三项归零还原 G。'
+      : el('bare').checked
+        ? '只隐藏前发和发饰，保持脸缘位置。切换眼睑，观察远眼轮廓和睫毛收笔。'
+        : shot === 'root'
+          ? '观察靠近镜头一侧的发根与后发上缘。发根后贴只在斜低头时生效。'
+          : '左栏固定 F，右栏调节 G。三个滑杆归零可还原 F。此页不写入工作室绑定。'
     draw()
   }
   function pause() {
@@ -68,8 +101,13 @@ async function start() {
     draw()
   }
   function select() {
-    const stop = bowStops.find(([, , key]) => key === location.hash.slice(1)) ?? bowStops[2]
-    seek(stop[1])
+    const key = location.hash.slice(1)
+    const stop = bowStops.find(([, , name]) => name === key) ?? defaultStop
+    if (gravity) el('motion').checked = key === 'motion'
+    pause()
+    time = gravity && key === 'motion' ? 0 : stop[1]
+    update()
+    if (gravity && key === 'motion') el('play').click()
   }
   el('play').onclick = () => {
     if (id !== null) return pause()
@@ -90,7 +128,17 @@ async function start() {
       }),
   )
   for (const k of [...controls, 'lid', 'bare']) el(k).oninput = update
+  if (gravity) {
+    el('motion').onchange = () => {
+      pause()
+      time = el('motion').checked ? 0 : defaultStop[1]
+      update()
+      if (el('motion').checked) el('play').click()
+    }
+    el('measure').onchange = update
+  }
   el('reset').onclick = () => {
+    if (gravity) el('measure').checked = false
     for (const k of controls) el(k).value = 100
     el('bare').checked = false
     el('lid').value = '1'
@@ -113,15 +161,25 @@ async function start() {
       c.fillStyle = '#fff'
       c.font = '600 23px Microsoft YaHei, sans-serif'
       c.fillText(
-        i
-          ? 'G    间隙 ' +
+        gravity
+          ? i
+            ? 'H    底发 ' +
+              el('templeFill').value +
+              '%    透视 ' +
+              el('orbitSupport').value +
+              '%    重力 ' +
+              el('sideGravity').value +
+              '%'
+            : 'G  俯视修形'
+          : i
+            ? 'G    间隙 ' +
               el('bowGap').value +
               '%    后贴 ' +
               el('rootLay').value +
               '%    远眼 ' +
               el('farEye').value +
               '%'
-          : 'F   立体鬓发',
+            : 'F   立体鬓发',
         i * w + 20,
         39,
       )
@@ -131,7 +189,7 @@ async function start() {
       if (!blob) return
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
-      a.download = 'LinF-bow-' + time.toFixed(2) + 's.png'
+      a.download = (gravity ? 'LinF-gravity-' : 'LinF-bow-') + time.toFixed(2) + 's.png'
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 3000)
     })
@@ -146,6 +204,5 @@ async function start() {
   }).observe(outputs[0])
   window.onhashchange = select
   select()
-  update()
 }
 start().catch((e) => (el('notes').textContent = e.message))

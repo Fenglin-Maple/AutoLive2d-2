@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 鬓发重力与远眼</title>
+    <link rel="stylesheet" href="/comparison.css" />
+    <link rel="stylesheet" href="/hair-study.css" />
+    <link rel="icon" href="/icon.svg" />
+    <style>
+      #player canvas {
+        height: clamp(265px, min(46vw, 100dvh - 328px), 569px);
+        object-position: bottom;
+      }
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      #adjust input[type='range'] {
+        min-width: 112px;
+        max-width: 206px;
+        flex: 1;
+      }
+      #adjust output {
+        min-width: 34px;
+      }
+      .options {
+        padding-top: 10px;
+        margin-top: 9px;
+      }
+      #lid {
+        border: 1px solid var(--edge);
+        padding: 6px;
+        background: white;
+        color: inherit;
+        border-radius: 8px;
+        font: inherit;
+      }
+      #keys {
+        gap: 4px;
+      }
+      #player #keys button {
+        padding: 6px 8px;
+      }
+      #keys button {
+        padding: 7px 10px;
+      }
+      @media (max-width: 600px) {
+        #player .stage canvas {
+          height: clamp(226px, 72vw, 375px);
+        }
+      }
+    </style>
+  </head>
+  <body data-pair="gravity">
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>鬓发重力与远眼</h1>
+        <nav aria-label="构图">
+          <button id="root">额角特写</button><button id="head" aria-pressed="true">完整头部</button
+          ><button id="eye">远眼特写</button>
+        </nav>
+        <a href="/">返回工作室</a>
+      </header>
+      <section id="player" aria-label="G 与 H 同姿势对照">
+        <div class="stage">
+          <figure>
+            <canvas id="old" aria-label="G 俯视修形" width="1080" height="1080"></canvas>
+            <figcaption><b>G · 俯视修形</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" aria-label="H 重力与透视" width="1080" height="1080"></canvas>
+            <figcaption><b>H · 重力与透视</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">5.31 / 8.00 s</output>
+            <input
+              id="time"
+              type="range"
+              min="0"
+              max="799"
+              step="1"
+              value="531"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input id="motion" type="checkbox" />重力回放</label>
+            <label><input id="measure" type="checkbox" />标出眼角</label>
+            <label><input id="bare" type="checkbox" />隐藏前发</label>
+            <label for="lid">眼睑</label
+            ><select aria-label="眼睑" id="lid">
+              <option value="1">睁眼</option>
+              <option value=".51">半眨眼</option>
+              <option value="0">闭眼</option>
+            </select>
+          </div>
+          <div id="adjust" class="options">
+            <label for="templeFill">额角底发</label
+            ><input id="templeFill" type="range" min="0" max="100" step="1" value="100" /><output
+              id="templeFillValue"
+              >100%</output
+            >
+            <label for="orbitSupport">远眼透视</label
+            ><input id="orbitSupport" type="range" min="0" max="100" step="1" value="100" /><output
+              id="orbitSupportValue"
+              >100%</output
+            >
+            <label for="sideGravity">鬓发重力</label
+            ><input id="sideGravity" type="range" min="0" max="100" step="1" value="100" /><output
+              id="sideGravityValue"
+              >100%</output
+            >
+            <button id="reset">恢复默认</button><button id="save">保存对照图</button>
+          </div>
+        </aside>
+      </section>
+      <div id="notes" role="status">正在加载同姿势对照…</div>
+    </main>
+    <script type="module" src="./bow-view.js"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { stillTemple, projectGravity } from './gravity.js'
 import { projectBow } from './bow.js'
 import { projectSidelocks } from './sidelock.js'
 import { supportWhorl } from './whorl.js'
@@ -34,6 +35,7 @@ export const rest = () => ({
   r: 1,
   mouth: 0,
   ...stillHair,
+  ...stillTemple,
   ...stillCloth,
   ...stillExpression,
   jawLag: 0,
@@ -94,6 +96,9 @@ export const newRig = () => ({
   bowGap: 0,
   rootLay: 0,
   farEye: 0,
+  templeFill: 0,
+  orbitSupport: 0,
+  sideGravity: 0,
   partingLight: true,
   lockVolume: 1,
   lockOverlap: 1,
@@ -168,6 +173,9 @@ export function parseRig(data) {
       'bowGap',
       'rootLay',
       'farEye',
+      'templeFill',
+      'orbitSupport',
+      'sideGravity',
     ])
       if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
@@ -304,13 +312,18 @@ export function frame(pose, rig) {
   const drape = drapeFrame(h, pose, rig, a, b, trim, torso)
   const followTemple = templeFollow(h, a, rig.templeWrap)
   const combed = curveHair(h, a, b, rig, projectHair(h, a, b, rig, pose, strand), parts)
-  const hair = projectBow(h, a, b, rig, projectSidelocks(h, a, b, rig, pose, combed))
+  const bowed = projectBow(h, a, b, rig, projectSidelocks(h, a, b, rig, pose, combed))
+  const hair = projectGravity(a, b, rig, pose, bowed)
   function build(part) {
     const { id, role, side, flex } = part
     if (part.ocular) return eyeMesh(eyes, part, pose, rig)
     if (role === 'socket') {
       const e = side < 0 ? eyes.left : eyes.right
-      return (X, Y, u, v) => h.world(e.x + (u - 0.5) * 220 * e.sx, e.y - 17 + (v - 0.5) * 174 * e.sy)
+      return (X, Y, u, v) => {
+        const x = e.x + (u - 0.5) * 220 * e.sx,
+          y = e.y - 17 + (v - 0.5) * 174 * e.sy
+        return e.reach ? h.world(...e.reach(x, y)) : h.world(x, y)
+      }
     }
     if (id === 'bridge' || id === 'nose') {
       const [nx, ny] = eyes.tip

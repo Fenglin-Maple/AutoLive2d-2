@@ -75,6 +75,7 @@ uniform float rootArc;
 uniform float whorlGain;
 uniform float sideRelief;
 uniform vec2 bowTurn;
+uniform float templeFill;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
@@ -241,6 +242,9 @@ void main(){
       vec2 band=mix(texelFetch(bands,ivec2(int(row),id),0).xy,
                     texelFetch(bands,ivec2(int(row)+1,id),0).xy,fract(row));
       float reach=smoothstep(.01,.57,air)*smoothstep(258.,537.,point.y);
+      // Keep the base under the moving wing down to the brow.
+      // Taper back to the original separation over the last lash.
+      reach*=1.-templeFill*(1.-smoothstep(855.,961.,point.y));
       if(orbital.w<0.)sides.x=mix(sides.x,band.y-11.,reach);
       else sides.y=mix(sides.y,band.x+11.,reach);
    }

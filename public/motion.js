@@ -1,3 +1,4 @@
+import { TempleGravity, templeBasis } from './gravity.js'
 import { ExpressionMotion } from './expression.js'
 import { GarmentMotion } from './torso.js'
 import { createStrands } from './locks-motion.js'
@@ -167,6 +168,7 @@ export class Motion {
   expression = new ExpressionMotion()
   clothes = new GarmentMotion()
   longHair = createStrands()
+  temples = [new TempleGravity(-1), new TempleGravity(1)]
   braids = [new HairChain(-1), new HairChain(1)]
   pose = rest()
   spring = new Spring()
@@ -283,6 +285,8 @@ export class Motion {
     p.lift = this.bounce.advance(p.y * 25, dt * 0.93)
     for (const chain of this.braids) chain.advance(p, dt, idle)
     for (const chain of this.longHair) chain.advance(p, dt)
+    const basis = templeBasis(p.x, p.y, p.z)
+    for (const chain of this.temples) chain.advance(p, dt, basis)
     if (target.hand) {
       p.hand = target.hand
       if (p.side !== target.side || p.raise < 0.02) {
