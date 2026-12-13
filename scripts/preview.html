@@ -29,6 +29,8 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="curve">顺弧对照 PNG</button
+  ><button id="curveMotion">顺弧同轨 MP4</button
   ><button id="temples">鬓发三版 PNG</button
   ><button id="templeMotion">鬓发同轨 MP4</button
   ><button id="frontLayers">正面前发 ZIP</button
@@ -134,18 +136,26 @@
         ctx.fillRect(x, 0, w, h)
         r.paint(
           pose,
-          { ...rig, rootArc: variant ? 1 : 0, templeWrap: variant > 1 ? 1 : 0 },
+          {
+            ...rig,
+            rootArc: variant ? 1 : 0,
+            templeWrap: variant > 1 ? 1 : 0,
+            templeCurve: variant === 5 ? 1 : 0,
+            templeFall: variant === 5 ? 1 : 0,
+          },
           { origin, arcMark: variant === 3, arcOnly: variant === 4 },
         )
         ctx.drawImage(canvas, size * (1 - aspect) * 0.5, 0, size * aspect, size, x, 0, w, h)
-        ctx.fillStyle = ['#607799', '#4866ae', '#3159e5', '#a54a77', '#296b7d'][variant]
+        ctx.fillStyle = ['#607799', '#4866ae', '#3159e5', '#a54a77', '#296b7d', '#237e79'][variant]
         ctx.beginPath()
         ctx.roundRect(x + 22, 22, 195, 49, 13)
         ctx.fill()
         ctx.font = '600 25px "Microsoft YaHei",sans-serif'
         ctx.fillStyle = 'white'
         ctx.fillText(
-          ['A   V13 原版', 'B   弧面发根', 'C   弧面与鬓发', '新增层遮挡', '六片底发'][variant],
+          ['A   V13 原版', 'B   弧面发根', 'C   弧面与鬓发', '新增层遮挡', '六片底发', 'D   顺弧垂落'][
+            variant
+          ],
           x + 36,
           56,
         )
@@ -173,14 +183,35 @@
       }
       await save('temples', await new Promise((r) => out.toBlob(r)))
     }
-    async function clip(dual = false, roots = false, temples = false) {
+    async function curveSheet() {
+      const out = document.createElement('canvas')
+      out.width = 2160
+      out.height = 7560
+      const ctx = out.getContext('2d')
+      for (const t of [3.28, 6.96, 1.28, 4.97, 2.38, 6.02, 0]) {
+        rootPair(ctx, rootPose(t), 'head', 1080, 1080, [2, 5])
+        ctx.translate(0, 1080)
+      }
+      await save('curve', await new Promise((r) => out.toBlob(r)))
+    }
+    async function clip(dual = false, roots = false, temples = false, curves = false) {
       const w = dual ? 1920 : 1080
       const h = 1080
       view.width = w
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (temples) {
+      if (curves) {
+        pair = (t) =>
+          rootPair(
+            c,
+            t < 8 ? rootPose(t) : t < 16 ? tracks.motion(t - 8) : rootPose(2.38 + (t - 16) * 0.61),
+            t < 8 ? 'head' : t < 16 ? 'body' : 'head',
+            960,
+            1080,
+            [2, 5],
+          )
+      } else if (temples) {
         pair = (t) => rootPair(c, rootPose(t), 'head', 960, 1080, t < 8 ? [1, 2] : t < 16 ? [0, 2] : [4, 3])
       } else if (roots) {
         pair = (t) => rootPair(c, rootPose(t), t < 8 ? 'detail' : 'head', 960, 1080)
@@ -315,7 +346,10 @@
       await encoder.flush()
       encoder.close()
       mux.finalize()
-      await save(temples ? 'templeMotion' : roots ? 'rootMotion' : dual ? 'dual' : 'demo', mux.target.buffer)
+      await save(
+        curves ? 'curveMotion' : temples ? 'templeMotion' : roots ? 'rootMotion' : dual ? 'dual' : 'demo',
+        mux.target.buffer,
+      )
       if (dual) {
         view.width = view.height = 1080
         paint(rest())
@@ -395,6 +429,8 @@
       sheet,
       demo: () => clip(false),
       dual: () => clip(true),
+      curve: curveSheet,
+      curveMotion: () => clip(true, false, false, true),
       temples: templeSheet,
       templeMotion: () => clip(true, false, true),
       frontLayers: () => layers('front'),

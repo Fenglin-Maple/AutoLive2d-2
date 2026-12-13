@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核鬓发 D
+
+- 在[对照页](http://127.0.0.1:4126/root.html#cd)查看 3.28 和 6.96 秒的两侧斜低头。打开弧线与发尾标记，切换「截图方向」「反向」「左上」「右上」，比较脸颊、眼角和鬓发末梢。旧的 A/B/C 入口仍保留。
+- 运行 `node --test test/temple-curve.test.mjs test/performance.test.mjs test/server.test.mjs`。覆盖 23 × 23 姿态、两段连续回放、C 和 D 在高增益下快速反转、单独开启顺滑时的细发网格以及输出端重连。再跑 `npm test` 复核全套。
+- `node scripts/check-temple-curve.mjs` 输出两侧主发线向内偏离的最大距离和发尾下移量。像素校验另传原尺寸图路径，如 `node scripts/check-temple-curve.mjs output/LinF-temple-curve/curve.png`。几何单位为模型单位，与视频分辨率无关。
+- 用 `npm run export` 导出「顺弧对照 PNG」「顺弧同轨 MP4」。定稿保存在 `output/LinF-temple-curve/`，文件名为 `curve.png` 和 `curveMotion.mp4`。视频依次为 8 秒近景转头、8 秒有惯性的半身换向、8 秒慢放。历史 v0.13.0 离线包保持原样。
+
 ## 复核发旋与鬓发实验
 
 - 运行 `node --test test/root-arc.test.mjs test/temple-arc.test.mjs test/performance.test.mjs test/server.test.mjs`。检查 V13 旧绑定、正面恒等、左右弧线、上层连接、快速反转的网格绕序和输出重连。

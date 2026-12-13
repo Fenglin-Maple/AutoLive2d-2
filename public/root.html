@@ -41,6 +41,24 @@
           font-size: 12px;
         }
       }
+      #player.faired .classic,
+      #player:not(.faired) .sweepField {
+        display: none;
+      }
+      #player.faired .sweepField {
+        margin-left: 4px;
+      }
+      #player.faired input.sweepField {
+        min-width: 84px;
+        max-width: 295px;
+        flex: 1;
+      }
+      #player.faired .tips {
+        margin-left: auto;
+      }
+      #player.faired .line#keys {
+        gap: 6px;
+      }
     </style>
   </head>
   <body>
@@ -85,15 +103,24 @@
           </div>
           <div class="options" id="compare">
             <select id="baseline" aria-label="左图方案">
+              <option value="C">左图 · C 弧面与鬓发</option>
               <option value="B">左图 · B 弧面发根</option>
               <option value="A">左图 · A V13 原版</option>
             </select>
-            <label for="temples">鬓发绕转</label>
-            <input type="range" id="temples" min="0" max="100" value="100" step="1" /><output id="depth"
+            <label class="sweepField" for="bend">主弧顺滑</label
+            ><input class="sweepField" type="range" id="bend" min="0" max="100" value="100" /><output
+              id="bendPct"
+              class="sweepField"
+            ></output>
+            <label class="classic" for="temples">鬓发绕转</label>
+            <input type="range" id="temples" class="classic" min="0" max="100" value="100" step="1" /><output
+              id="depth"
+              class="classic"
               >100%</output
             >
             <label><input type="checkbox" id="fine" checked />鬓发细束</label>
-            <select id="layers" aria-label="右图图层">
+            <label class="tips sweepField"><input type="checkbox" id="tips" />发尾落点</label
+            ><select class="classic" id="layers" aria-label="右图图层">
               <option value="normal">正常合成</option>
               <option value="mark">标出新增层</option>
               <option value="all">只看新增层</option>
@@ -103,9 +130,15 @@
             </select>
           </div>
           <div class="options" id="adjust">
-            <label id="field" for="gain">发根弧度</label
-            ><input type="range" id="gain" min="0" max="100" step="1" value="100" /><output
+            <label class="sweepField" for="fall">发尾下垂</label
+            ><input class="sweepField" type="range" id="fall" min="0" max="100" value="100" /><output
+              class="sweepField"
+              id="fallPct"
+            ></output
+            ><label class="classic" id="field" for="gain">发根弧度</label
+            ><input type="range" id="gain" class="classic" min="0" max="100" step="1" value="100" /><output
               id="value"
+              class="classic"
               for="gain"
               >100%</output
             >

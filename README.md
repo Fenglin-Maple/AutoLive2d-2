@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## 鬓发 D · 主弧与发尾
+
+[左下对照](http://127.0.0.1:4126/root.html#cd)　[右下对照](http://127.0.0.1:4126/root.html#rightdown)　[侧转对照](http://127.0.0.1:4126/root.html#side)　[24 秒视频](output/LinF-temple-curve/curveMotion.mp4)　[七组高清定格](output/LinF-temple-curve/curve.png)
+
+![左右为 C 与 D，上排左下，下排右下。观察耳朵上方的转折和贴近脸颊的发尾](docs/linf-temple-curve.png)
+
+沿用 C 的发根弧面和六片侧发。D 让主发束从额角顺着脸缘弯下来，侧转时再沿耳边略微下垂。刷新工作室，在「光影 → 发束与衣领」选择「D 顺弧垂落」。可以分别调节「主弧顺滑」和「发尾下垂」。对照页的「叠加弧线」和「发尾落点」可用来检查形状。[制作和验证记录](art/V13-temple-curve.md)
+
 ## 发旋与鬓发实验
 
 [原版 A 与 C](http://127.0.0.1:4126/root.html#ac)　[弧面 B 与 C](http://127.0.0.1:4126/root.html#bc)　[只看新增层](http://127.0.0.1:4126/root.html#layers)　[标出露出范围](http://127.0.0.1:4126/root.html#mask)

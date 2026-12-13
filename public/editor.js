@@ -300,7 +300,10 @@ function slider(parent, id, name, min, max, unit = '%', type = 'pose', factor = 
         modifying = true
       }
       if (type === 'shape') shape(true)[id] = value
-      else rig[id] = value
+      else {
+        rig[id] = value
+        if (type === 'rig') refreshSidePreset()
+      }
       save()
     }
     update(value)
@@ -350,6 +353,8 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('sideBend', 'templeCurve', '主弧顺滑', 0, 100, '%', 'rig')
+slider('sideBend', 'templeFall', '发尾下垂', 0, 100, '%', 'rig')
 slider('hairControls', 'templeWrap', '鬓发绕转', 0, 100, '%', 'rig')
 slider('hairControls', 'rootArc', '发根弧度', 0, 100, '%', 'rig')
 slider('hairControls', 'lockVolume', '发束厚度', 0, 100, '%', 'rig')
@@ -491,13 +496,29 @@ function changeLook(changes) {
   save()
   refresh()
 }
+on('[data-sidelock]', (el) => {
+  const active = Number(el.dataset.sidelock)
+  changeLook({ rootArc: 1, templeWrap: 1, templeDetails: true, templeCurve: active, templeFall: active })
+})
 on('[data-jaw]', (el) => {
   if (el.dataset.jaw !== rig.jawMode) changeLook({ jawMode: el.dataset.jaw })
 })
 for (const key of ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails']) {
   by(key).onchange = () => changeLook({ [key]: by(key).checked })
 }
+function refreshSidePreset() {
+  mark(
+    '[data-sidelock]',
+    (el) =>
+      rig.rootArc === 1 &&
+      rig.templeWrap === 1 &&
+      rig.templeDetails &&
+      rig.templeCurve === Number(el.dataset.sidelock) &&
+      rig.templeFall === Number(el.dataset.sidelock),
+  )
+}
 function refreshLook() {
+  refreshSidePreset()
   mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
   for (const key of ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails']) by(key).checked = rig[key]
   const disabled = {
@@ -557,6 +578,8 @@ function refresh() {
     'shadeLocks',
     'rootArc',
     'templeWrap',
+    'templeCurve',
+    'templeFall',
     'lockVolume',
     'lockOverlap',
     'pinContact',

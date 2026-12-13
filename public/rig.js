@@ -1,3 +1,4 @@
+import { curveHair, arcPanel } from './temple-curve.js'
 import { templeProjector, templeFollow } from './temple-arc.js'
 import { stillExpression, expressionState } from './expression.js'
 import { defaultLook, appearance, jawLooks } from './look.js'
@@ -82,6 +83,8 @@ export const newRig = () => ({
   rootArc: 0,
   templeWrap: 0,
   templeDetails: true,
+  templeCurve: 0,
+  templeFall: 0,
   lockVolume: 1,
   lockOverlap: 1,
   hairGlints: true,
@@ -141,7 +144,8 @@ export function parseRig(data) {
       if (typeof data.templeDetails !== 'boolean') throw Error('鬓发细束开关无效')
       out.templeDetails = data.templeDetails
     }
-    if (data.rootArc !== undefined) out.rootArc = num(data.rootArc, 0, 1)
+    for (const key of ['rootArc', 'templeCurve', 'templeFall'])
+      if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
     if (typeof data.hairGlints !== 'boolean') throw Error('发丝高光开关无效')
     out.hairGlints = data.hairGlints
@@ -275,7 +279,7 @@ export function frame(pose, rig) {
   const torso = torsoFrame(pose, rig, h, a, b)
   const drape = drapeFrame(h, pose, rig, a, b, trim, torso)
   const followTemple = templeFollow(h, a, rig.templeWrap)
-  const hair = projectHair(h, a, b, rig, pose, strand)
+  const hair = curveHair(h, a, b, rig, projectHair(h, a, b, rig, pose, strand), parts)
   function build(part) {
     const { id, role, side, flex } = part
     if (part.ocular) return eyeMesh(eyes, part, pose, rig)
@@ -359,7 +363,7 @@ export function frame(pose, rig) {
         )
       }
     }
-    if (role === 'templeArc') return templeProjector(h, part, pose, rig)
+    if (role === 'templeArc') return arcPanel(h, part, a, rig, templeProjector(h, part, pose, rig))
     if (role === 'silk') {
       // The same pair was extracted in one atlas. Pin both roots behind the
       // main hair, letting the tips separate at slightly different phases.

@@ -1,3 +1,4 @@
+import { templeLines, paintGuides } from './temple-curve-view.js'
 import { newRig } from './rig.js'
 import { createRenderer } from './renderer.js'
 import { rootPose, rootCamera, rootLandmarks, checkpoints } from './root-study.js'
@@ -33,6 +34,7 @@ async function start() {
     Object.assign(document.createElement('canvas'), { width: p.width, height: p.height }),
   )
   const painters = await Promise.all(buffers.map((c) => createRenderer(c)))
+  const fair = () => $('baseline').value === 'C'
   let t = 1.28,
     shot = 'head',
     speed = 0.5,
@@ -54,20 +56,29 @@ async function start() {
     const arc = Number($('gain').value) / 100
     const templeWrap = Number($('temples').value) / 100
     const compare = $('baseline').value === 'B'
-    const mode = $('layers').value
+    const mode = fair() ? 'normal' : $('layers').value
     const solo = mode !== 'normal' && mode !== 'mark'
-    const settings = [
-      { ...base, rootArc: compare ? arc : 0 },
-      { ...base, rootArc: arc, templeWrap, templeDetails: $('fine').checked },
-    ]
-    $('leftTitle').textContent = compare ? 'B · 弧面发根' : 'A · V13 原版'
-    $('rightTitle').textContent = solo
-      ? $('layers').selectedOptions[0].textContent
-      : templeWrap
-        ? 'C · 弧面与鬓发'
-        : arc
-          ? 'B · 弧面发根'
-          : 'A · V13 原版'
+    const currentC = { ...base, rootArc: 1, templeWrap: 1, templeDetails: $('fine').checked }
+    const gain = +$('bend').value / 100,
+      fall = +$('fall').value / 100
+    const settings = fair()
+      ? [currentC, { ...currentC, templeCurve: gain, templeFall: fall }]
+      : [
+          { ...base, rootArc: compare ? arc : 0 },
+          { ...base, rootArc: arc, templeWrap, templeDetails: $('fine').checked },
+        ]
+    $('bendPct').value = $('bend').value + '%'
+    $('fallPct').value = $('fall').value + '%'
+    $('leftTitle').textContent = fair() ? 'C · 弧面与鬓发' : compare ? 'B · 弧面发根' : 'A · V13 原版'
+    $('rightTitle').textContent = fair()
+      ? 'D · 顺弧与垂落'
+      : solo
+        ? $('layers').selectedOptions[0].textContent
+        : templeWrap
+          ? 'C · 弧面与鬓发'
+          : arc
+            ? 'B · 弧面发根'
+            : 'A · V13 原版'
     $('depth').value = $('temples').value + '%'
     for (let i = 0; i < 2; i++) {
       painters[i].paint(p, settings[i], {
@@ -78,7 +89,10 @@ async function start() {
       const c = panels[i].getContext('2d')
       c.clearRect(0, 0, c.canvas.width, c.canvas.height)
       c.drawImage(buffers[i], 0, 0)
-      if ($('focus').checked && (!i || !solo)) {
+      if (fair()) {
+        if ($('focus').checked || $('tips').checked)
+          paintGuides(c, templeLines(p, settings[i]), origin, i, $('focus').checked, $('tips').checked)
+      } else if ($('focus').checked && (!i || !solo)) {
         trace(c, rootLandmarks(p, base), origin, true)
         if (i || compare) trace(c, rootLandmarks(p, settings[i]), origin, false)
       }
@@ -117,8 +131,10 @@ async function start() {
   $('time').oninput = () => seek(+$('time').value / 100)
   function change() {
     for (const id of ['detail', 'head', 'body']) pressed($(id), id === shot)
-    $('notes').textContent =
-      $('layers').value === 'mark'
+    $('player').classList.toggle('faired', fair())
+    $('notes').textContent = fair()
+      ? '橙色与蓝色弧线沿两侧主发束取样。发尾落点标记两撮末梢，虚线标示脸颊。仅右侧使用新参数。'
+      : $('layers').value === 'mark'
         ? '粉色为新层在这一帧露出的部分。原有鬓发会同步绕头转动。'
         : $('layers').value !== 'normal'
           ? '右图只显示所选素材在头部坐标下的投影，临时解除前发遮挡与角度渐隐。'
@@ -132,7 +148,19 @@ async function start() {
       shot = id
       change()
     }
-  for (const id of ['gain', 'focus', 'mask', 'glints', 'fine', 'layers', 'baseline', 'temples'])
+  for (const id of [
+    'gain',
+    'focus',
+    'mask',
+    'glints',
+    'fine',
+    'layers',
+    'baseline',
+    'temples',
+    'bend',
+    'fall',
+    'tips',
+  ])
     $(id).oninput = change
   $('save').onclick = () => {
     pause()
@@ -148,14 +176,18 @@ async function start() {
       c.fillStyle = 'white'
       c.font = '600 27px "Microsoft YaHei",sans-serif'
       c.fillText(
-        i
-          ? $('rightTitle').textContent +
+        fair()
+          ? i
+            ? 'D   顺弧 ' + $('bend').value + '%   下垂 ' + $('fall').value + '%'
+            : 'C   弧面与鬓发'
+          : i
+            ? $('rightTitle').textContent +
               '   发根 ' +
               $('gain').value +
               '%   鬓发 ' +
               $('temples').value +
               '%'
-          : $('leftTitle').textContent,
+            : $('leftTitle').textContent,
         24 + 1000 * i,
         45,
       )
@@ -177,7 +209,9 @@ async function start() {
   $('reset').onclick = () => {
     $('temples').value = $('gain').value = 100
     $('layers').value = 'normal'
-    $('baseline').value = 'B'
+    if (!fair()) $('baseline').value = 'B'
+    $('fall').value = $('bend').value = 100
+    $('tips').checked = false
     $('fine').checked = true
     $('glints').checked = true
     $('mask').checked = $('focus').checked = false
@@ -186,12 +220,16 @@ async function start() {
   }
   function preset() {
     const key = location.hash.slice(1)
-    $('baseline').value = ['ab', 'ac'].includes(key) ? 'A' : 'B'
+    $('baseline').value = ['cd', 'down', 'rightdown', 'side'].includes(key)
+      ? 'C'
+      : ['ab', 'ac'].includes(key)
+        ? 'A'
+        : 'B'
     $('layers').value = key === 'layers' ? 'all' : key === 'mask' ? 'mark' : 'normal'
     $('temples').value = key === 'ab' ? 0 : 100
     shot = key === 'ab' ? 'detail' : 'head'
     pause()
-    t = 1.28
+    t = key === 'rightdown' ? 6.96 : fair() && key !== 'side' ? 3.28 : 1.28
     change()
   }
   window.addEventListener('hashchange', preset)
