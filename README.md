@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## I · 独立呆毛
+
+[发顶对照](http://127.0.0.1:4126/crest.html)　[动态回摆](http://127.0.0.1:4126/crest.html#motion)　[透明单层](http://127.0.0.1:4126/crest.html#solo)　[24 秒视频](output/LinF-crest/crestMotion.mp4)　[单层 PNG](output/LinF-crest/crestLayer.png)
+
+![从左到右是 H、I 与隐藏呆毛后的发顶。上排正面，下排向左低头](docs/linf-crest.png)
+
+从发旋向画面左边伸出的细发有了独立网格。发根固定，弧顶和发梢能分别弯曲并先后回落。在「光影 → 发束与衣领」选择「I 独立呆毛」，或只打开「独立呆毛」保留现有发型设置。可在「绑定 → 前发」单独修形。原有 88 个部件与 H 继续保留。[操作](docs/USAGE.md)　[制作与验证](art/V13-crest.md)
+
 ## H · 鬓发重力与远眼透视
 
 [右下对照](http://127.0.0.1:4126/gravity.html#rightdown)　[从较小角度右转](http://127.0.0.1:4126/gravity.html#rightmid)　[左下](http://127.0.0.1:4126/gravity.html#leftdown)　[重力回放](http://127.0.0.1:4126/gravity.html#motion)　[24 秒视频](output/LinF-gravity/gravityMotion.mp4)

@@ -29,6 +29,9 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="crest">呆毛对照 PNG</button
+  ><button id="crestLayer">呆毛单层 PNG</button
+  ><button id="crestMotion">呆毛同轨 MP4</button
   ><button id="templeScan">太阳穴连续检查 PNG</button
   ><button id="gravity">重力对照 PNG</button
   ><button id="gravityMotion">重力同轨 MP4</button
@@ -74,6 +77,7 @@
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest, frame } from './rig.js'
     import { bakeGravity } from './gravity-study.js'
+    import { crestCamera, crestGuide, paintCrestGuide } from './crest-study.js'
     import { bowPose, bowCamera, bowSheetStops } from './bow-study.js'
     import { demo, Motion } from './motion.js'
     import { Muxer, ArrayBufferTarget } from './muxer.js'
@@ -214,6 +218,64 @@
         ctx.translate(0, 1080)
       }
       await save('curve', await new Promise((r) => out.toBlob(r)))
+    }
+    function crestCell(ctx, p, mode, n, x, y, w, h, label, guide = false) {
+      const rig = whorlRig(n ? 'I' : 'H')
+      if (n === 2) rig.groups.crest = { hidden: true, shapes: {} }
+      const o = crestCamera(p, mode, w, h)
+      const scale = canvas.width / Math.max(w, h)
+      const origin = {
+        x: canvas.width * 0.5 + (o.x - w * 0.5) * scale,
+        y: canvas.height * 0.5 + (o.y - h * 0.5) * scale,
+        scale: o.scale * scale,
+      }
+      r.paint(p, rig, { origin, only: n === 3 ? 'crest' : null })
+      ctx.save()
+      ctx.translate(x, y)
+      ctx.beginPath()
+      ctx.rect(0, 0, w, h)
+      ctx.clip()
+      if (n !== 3) {
+        const bg = ctx.createLinearGradient(0, 0, 0, h)
+        bg.addColorStop(0, '#f6faff')
+        bg.addColorStop(1, '#dfeafb')
+        ctx.fillStyle = bg
+        ctx.fillRect(0, 0, w, h)
+      }
+      ctx.drawImage(
+        canvas,
+        (w - canvas.width / scale) * 0.5,
+        (h - canvas.height / scale) * 0.5,
+        canvas.width / scale,
+        canvas.height / scale,
+      )
+      if (n === 1 && guide) paintCrestGuide(ctx, crestGuide(p, rig), o)
+      if (n !== 3) {
+        ctx.font = '600 24px Microsoft YaHei'
+        ctx.fillStyle = ['#526887', '#375de3', '#537b83'][n]
+        ctx.beginPath()
+        ctx.roundRect(18, 16, 178, 46, 12)
+        ctx.fill()
+        ctx.fillStyle = '#fff'
+        ctx.fillText(['H   原版', 'I    独立呆毛', 'I    隐藏呆毛'][n], 36, 48)
+        if (label) {
+          ctx.fillStyle = '#324d72'
+          ctx.fillText(label, w - 92, 48)
+        }
+      }
+      ctx.restore()
+    }
+    async function crestSheet(layer) {
+      const out = document.createElement('canvas')
+      out.width = layer ? 1620 : 3240
+      out.height = layer ? 1074 : 714 * bowSheetStops.length
+      const c = out.getContext('2d')
+      if (layer) crestCell(c, rest(), 'crest', 3, 0, 0, out.width, out.height)
+      else
+        for (const [row, [label, t]] of bowSheetStops.entries())
+          for (let j = 0; j < 3; j++)
+            crestCell(c, bowPose(t), 'crest', j, j * 1080, row * 714, 1080, 714, label)
+      await save(layer ? 'crestLayer' : 'crest', await new Promise((ok) => out.toBlob(ok)))
     }
     async function templeScan() {
       const out = document.createElement('canvas')
@@ -383,7 +445,14 @@
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (study) {
+      if (study === 'crest') {
+        const track = bakeGravity()
+        pair = (t) => {
+          const p = track(t % 8)
+          for (let n = 0; n < 2; n++)
+            crestCell(c, p, t < 16 ? 'crest' : 'head', n, 960 * n, 0, 960, 1080, '', t >= 8 && t < 16)
+        }
+      } else if (study) {
         const side = study === 'sidelock',
           gravity = study === 'gravity',
           bow = gravity || study === 'bow'
@@ -652,6 +721,9 @@
       dual: () => clip(true),
       whorl: () => hairSheet('whorl'),
       whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      crest: () => crestSheet(false),
+      crestLayer: () => crestSheet(true),
+      crestMotion: () => clip(true, false, false, false, 'crest'),
       templeScan,
       gravity: () => hairSheet('gravity'),
       gravityMotion: () => clip(true, false, false, false, 'gravity'),

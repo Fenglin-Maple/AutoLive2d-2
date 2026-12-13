@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核独立呆毛 I
+
+1. [发顶对照](http://127.0.0.1:4126/crest.html)检查 H、I、隐藏和单层效果。回放时比较有无回弹。重点看发梢经过发饰和斜仰时的发根。工作室单独验证图层选择、九点修形、撤销、隐藏和重载。
+2. 运行 `node --test test/crest.test.mjs test/server.test.mjs` 复核透明区、发根、三角形绕序、运动、绑定和数据中继。用 `npm test` 跑全套。替换图集需要重标 [crest.js](../public/crest.js) 中的透明分界与横截面。
+3. 运行 `npm run export`，使用「呆毛对照 PNG」「呆毛单层 PNG」「呆毛同轨 MP4」。本地目录 `output/LinF-crest/` 对应 `crest.png`、`crestLayer.png` 和 `crestMotion.mp4`。定格为三列九排。用 `node scripts/check-crest.mjs output/LinF-crest/crestLayer.png output/LinF-crest/crest.png` 验证单层连通性和九组可见性。省略两张图时只检查几何与运动。
+4. 常规分层包仍按原有 88 个部件编排。独立层在 `editableParts` 中，工作室单层导出与专用导出页都能取到。详见[制作记录](../art/V13-crest.md)。
+
 ## 复核重力与透视 H
 
 - 先在[静态对照](http://127.0.0.1:4126/gravity.html#rightmid)比较右斜下至右下和对侧，再看[重力轨迹](http://127.0.0.1:4126/gravity.html#motion)。前者沿用 G 的 8 秒输入，后者使用 [gravity-study.js](../public/gravity-study.js) 的两轮预演。不要用两个不同的回放时刻推断透视。

@@ -1,3 +1,4 @@
+import { crest, projectCrest } from './crest.js'
 import { stillTemple, projectGravity } from './gravity.js'
 import { projectBow } from './bow.js'
 import { projectSidelocks } from './sidelock.js'
@@ -19,6 +20,9 @@ import { projectHair } from './fringe.js'
 import { parts } from './parts.js'
 import { makeHead } from './volume.js'
 export { parts }
+const cap = parts.find((p) => p.id === 'cap')
+export const editableParts = parts.slice()
+editableParts.splice(editableParts.indexOf(cap) + 1, 0, crest)
 // Units are model pixels. Positive X is screen right, positive Y is down.
 // Texture rectangles reference the unmodified source atlases, never the stage.
 export const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
@@ -36,6 +40,9 @@ export const rest = () => ({
   mouth: 0,
   ...stillHair,
   ...stillTemple,
+  crestArch: 0,
+  crestTail: 0,
+  crestSway: 0,
   ...stillCloth,
   ...stillExpression,
   jawLag: 0,
@@ -99,6 +106,10 @@ export const newRig = () => ({
   templeFill: 0,
   orbitSupport: 0,
   sideGravity: 0,
+  crestFree: false,
+  crestLift: 0.65,
+  crestCurl: 0,
+  crestSpring: 1,
   partingLight: true,
   lockVolume: 1,
   lockOverlap: 1,
@@ -154,6 +165,12 @@ export function parseRig(data) {
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
   if (data.version >= 13) {
+    if (data.crestFree !== undefined) {
+      if (typeof data.crestFree !== 'boolean') throw Error('独立呆毛开关无效')
+      out.crestFree = data.crestFree
+    }
+    for (const k of ['crestLift', 'crestSpring', 'crestCurl'])
+      if (data[k] !== undefined) out[k] = num(data[k], k === 'crestCurl' ? -1 : 0, 1)
     if (data.templeWrap !== undefined) out.templeWrap = num(data.templeWrap, 0, 1)
     if (data.templeDetails !== undefined) {
       if (typeof data.templeDetails !== 'boolean') throw Error('鬓发细束开关无效')
@@ -225,7 +242,7 @@ export function parseRig(data) {
     out.lightX = num(data.lightX, -1, 1)
     out.lightY = num(data.lightY, -1, 1)
   }
-  for (const { id } of parts) {
+  for (const { id } of editableParts) {
     const g = data.groups[id]
     if (!g) continue
     const group = (out.groups[id] = { hidden: !!g.hidden, shapes: {} })
@@ -509,7 +526,7 @@ export function frame(pose, rig) {
       id,
     } = part
     const k = blendKeys(rig.groups[id], ws)
-    const project = build(part)
+    const project = id === crest.id ? projectCrest(model.head, model(cap), rig, pose) : build(part)
     return (u, v) => {
       const X = x + w * u,
         Y = y + h * v
@@ -524,8 +541,9 @@ export function frame(pose, rig) {
       }
       if (k) {
         const [i, j] = lattice(k.offset, u, v)
-        px += k.dx + i + (u - 0.5) * w * (k.w - 1)
-        py += k.dy + j + (v - 0.5) * h * (k.h - 1)
+        const influence = id === crest.id ? smooth(0.13, 0.28, v) : 1
+        px += influence * (k.dx + i + (u - 0.5) * w * (k.w - 1))
+        py += influence * (k.dy + j + (v - 0.5) * h * (k.h - 1))
       }
       return [px, py]
     }

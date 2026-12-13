@@ -1,3 +1,4 @@
+import { crest, crestSource, crestCrop, splitCrest } from './crest.js'
 import { opening, eyeTurn } from './bow.js'
 import { templeSheets, pieceUV, templeExposure } from './temple-arc.js'
 import { buildRims, fillRims, depthAxis, overlapGroup, createOverlapPass } from './strand.js'
@@ -102,9 +103,10 @@ export async function createRenderer(canvas) {
     assets = {}
   let fringePixels
   const drawParts = parts.slice()
+  drawParts.splice(drawParts.findIndex((p) => p.id === 'cap') + 1, 0, crest)
   // Behind the face and ear, in front of the older side and rear hair.
   drawParts.splice(
-    parts.findIndex((q) => q.id === 'face'),
+    drawParts.findIndex((q) => q.id === 'face'),
     0,
     ...templeSheets,
   )
@@ -124,6 +126,18 @@ export async function createRenderer(canvas) {
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
   const put = (img) => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+  // Pre-filter the cut textures independently: a mipmap of the original
+  // still contains the detached paint, even after fragment-level masking.
+  function texture(img, mips = true) {
+    const tex = gl.createTexture()
+    gl.bindTexture(gl.TEXTURE_2D, tex)
+    for (const mode of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+      gl.texParameteri(gl.TEXTURE_2D, mode, gl.CLAMP_TO_EDGE)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mips ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR)
+    put(img)
+    if (mips) gl.generateMipmap(gl.TEXTURE_2D)
+    return { tex, w: img.width, h: img.height }
+  }
   await Promise.all(
     [...new Set([...drawParts.map((p) => p.atlas), 'normal', 'depth', 'claynormal', 'claydepth'])].map(
       async (name) => {
@@ -133,27 +147,22 @@ export async function createRenderer(canvas) {
           img.src = '/assets/' + name + '.png'
           await img.decode()
           if (name === 'body') img = costumeTexture(img)
-          if (name === 'fringe') {
+          if (name === 'fringe' || name === 'arcsides') {
             const sample = document.createElement('canvas')
             sample.width = img.width
             sample.height = img.height
             const ctx = sample.getContext('2d')
             ctx.drawImage(img, 0, 0)
-            fringePixels = ctx.getImageData(0, 0, img.width, img.height).data
+            const pixels = ctx.getImageData(0, 0, img.width, img.height).data
+            const { base, blade } = splitCrest(pixels, img.width, name === 'fringe')
+            assets[name + 'Base'] = texture(new ImageData(base, img.width, img.height))
+            if (blade) {
+              fringePixels = pixels
+              assets.crest = texture(new ImageData(blade, crestCrop[2], crestCrop[3]))
+            }
           }
         }
-        const tex = gl.createTexture()
-        gl.bindTexture(gl.TEXTURE_2D, tex)
-        for (const mode of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
-          gl.texParameteri(gl.TEXTURE_2D, mode, gl.CLAMP_TO_EDGE)
-        gl.texParameteri(
-          gl.TEXTURE_2D,
-          gl.TEXTURE_MIN_FILTER,
-          name === 'ink' ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR,
-        )
-        put(img)
-        if (name !== 'ink') gl.generateMipmap(gl.TEXTURE_2D)
-        assets[name] = { tex, w: img.width, h: img.height }
+        assets[name] = texture(img, name !== 'ink')
       },
     ),
   )
@@ -366,6 +375,8 @@ export async function createRenderer(canvas) {
         casting = pass < firstColor
       const { atlas, id, buf, count, n, m, data, role, side } = part
       const extra = role === 'templeArc'
+      if (id === crest.id && !rig.crestFree) continue
+      if (rig.crestFree && part.kind === 'ribbon' && !arcOnly) continue
       // Diagnostic pass only. Keep head fitting, eye anchors and the face
       // stencil identical even while looking through the fringe.
       if (hideFront && (extra || role === 'bang' || role === 'brooch' || role === 'cheekLock')) {
@@ -434,7 +445,13 @@ export async function createRenderer(canvas) {
       // earlier in this frame. Reuse that geometry for the colored mesh.
       const reuse = (depthOnly || !casting) && (role === 'bang' || role === 'cheekLock')
       const transform = reuse ? null : get(part)
-      const { tex, w, h } = assets[atlas]
+      const split = rig.crestFree && !arcOnly
+      const { tex, w, h } =
+        id === crest.id
+          ? assets.crest
+          : split && assets[atlas + 'Base']
+            ? assets[atlas + 'Base']
+            : assets[atlas]
       gl.bindTexture(gl.TEXTURE_2D, tex)
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf)
       const clip = ignoreClips || casting ? 0 : part.clip || 0
@@ -467,7 +484,11 @@ export async function createRenderer(canvas) {
               const [x, y] = transform(sx, sy)
               data[index++] = x
               data[index++] = y
-              if (extra) {
+              if (id === crest.id) {
+                const [tx, ty] = crestSource(sx, sy)
+                data[index++] = tx / 1254
+                data[index++] = ty / 1254
+              } else if (extra) {
                 const [tx, ty] = pieceUV(part, sx, sy)
                 data[index++] = tx / w
                 data[index++] = ty / h
@@ -579,10 +600,12 @@ export async function createRenderer(canvas) {
     }
     gl.stencilMask(255)
     gl.colorMask(true, true, true, true)
+    const cages = new Map()
     return {
       scale,
       point: (part, u, v) => {
-        const [x, y] = get(part)(u, v)
+        if (!cages.has(part)) cages.set(part, get(part))
+        const [x, y] = cages.get(part)(u, v)
         return [cx + x * scale, cy + y * scale]
       },
     }

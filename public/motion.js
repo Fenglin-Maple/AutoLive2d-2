@@ -1,3 +1,4 @@
+import { CrestMotion } from './crest.js'
 import { TempleGravity, templeBasis } from './gravity.js'
 import { ExpressionMotion } from './expression.js'
 import { GarmentMotion } from './torso.js'
@@ -165,6 +166,7 @@ export class HairChain {
 }
 
 export class Motion {
+  crest = new CrestMotion()
   expression = new ExpressionMotion()
   clothes = new GarmentMotion()
   longHair = createStrands()
@@ -285,6 +287,7 @@ export class Motion {
     p.lift = this.bounce.advance(p.y * 25, dt * 0.93)
     for (const chain of this.braids) chain.advance(p, dt, idle)
     for (const chain of this.longHair) chain.advance(p, dt)
+    this.crest.advance(p, dt)
     const basis = templeBasis(p.x, p.y, p.z)
     for (const chain of this.temples) chain.advance(p, dt, basis)
     if (target.hand) {

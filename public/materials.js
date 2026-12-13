@@ -1,3 +1,4 @@
+import {crestCrop} from './crest.js'
 import {locks} from './fringe.js'
 import { rootRow, forkRow } from './sidelock.js'
 import {radiance} from './radiance.js'
@@ -201,7 +202,8 @@ vec3 relight(vec3 paint){
 }
 vec4 solid(vec3 color,float a){return vec4(color*a,a);}
 void main(){
- vec4 col=texture(art,uv);
+ vec2 texUV=effect==89?(uv*1254.-vec2(${crestCrop[0]}.,0.))/vec2(${crestCrop[2]}.,${crestCrop[3]}.):uv;
+ vec4 col=texture(art,texUV);
  float bank=0., rolloff=0.,halfWidth=0.;
  float alongLock=clamp((uv.y*1254.-${rootRow}.)/${forkRow-rootRow}.,0.,1.);
  float archWeight=4.*alongLock*(1.-alongLock);

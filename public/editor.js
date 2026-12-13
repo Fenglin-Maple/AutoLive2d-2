@@ -14,7 +14,7 @@ import { bakeSpeech } from './speech.js'
 import { fileStem, storedRig, storageKey } from './version.js'
 import { bakeSweep, bakeActing } from './motion.js'
 import { groupNames } from './parts.js'
-import { clamp, rest, newRig, parseRig, neutralKey, parts, keys } from './rig.js'
+import { clamp, rest, newRig, parseRig, neutralKey, editableParts as parts, keys } from './rig.js'
 import { tracker } from './tracking.js'
 import { createRenderer, sizeCanvas } from './renderer.js'
 import { vowels, expressions, preset, demo, Motion } from './motion.js'
@@ -144,6 +144,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  crest: { label: '呆毛', ticks: ['侧转低头', '换向', '急停回弹'], bake: bakeGravity },
   gravity: { label: '重力', ticks: ['斜低头', '左右急停', '回正'], bake: bakeGravity },
   bow: { label: '俯视', ticks: ['左侧低头', '正中换向', '右侧抬起'], bake: () => bowPose },
   sidelock: { label: '鬓发', ticks: ['左侧俯仰', '换向', '右侧俯仰'], bake: () => lockPose },
@@ -361,6 +362,9 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('crestControls', 'crestLift', '呆毛弧高', 0, 100, '%', 'rig')
+slider('crestControls', 'crestCurl', '发梢卷曲', -100, 100, '%', 'rig')
+slider('crestControls', 'crestSpring', '呆毛回弹', 0, 100, '%', 'rig')
 slider('sideBend', 'templeFill', '额角底发', 0, 100, '%', 'rig')
 slider('sideBend', 'orbitSupport', '远眼透视', 0, 100, '%', 'rig')
 slider('sideBend', 'sideGravity', '鬓发重力', 0, 100, '%', 'rig')
@@ -519,7 +523,7 @@ on('[data-sidelock]', (el) => {
 on('[data-jaw]', (el) => {
   if (el.dataset.jaw !== rig.jawMode) changeLook({ jawMode: el.dataset.jaw })
 })
-const lookFlags = ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails', 'partingLight']
+const lookFlags = ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails', 'partingLight', 'crestFree']
 for (const key of lookFlags) {
   by(key).onchange = () => changeLook({ [key]: by(key).checked })
 }
@@ -534,6 +538,9 @@ function refreshLook() {
   mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
   for (const key of lookFlags) by(key).checked = rig[key]
   const disabled = {
+    crestLift: !rig.crestFree,
+    crestCurl: !rig.crestFree,
+    crestSpring: !rig.crestFree,
     chinReturn: rig.jawMode === 'A',
     neckSoftness: rig.jawMode === 'V11',
     frontSoftness: rig.jawMode === 'V11',
@@ -550,21 +557,29 @@ function refreshLook() {
 function refresh() {
   refreshLook()
   flagShapes()
-  const tip = part.source
-    ? '此投影跟随源部件移动。单独修形会在跟随结果上叠加偏移。'
-    : part.role === 'ornament'
-      ? '跟随水手服的手调形状。胸针固定在领口，拖动单层会额外偏移。'
-      : part.id === 'chin'
-        ? '下颌底面随抬头显露。选上排方向检查。'
-        : part.role === 'mouth'
-          ? part.id === 'seal'
-            ? '闭口状态下调整唇线。'
-            : '绑定时自动张嘴，显示牙齿和舌面。'
-          : part.lock
-            ? '可用「仅看本层」检查发束。选择左右低头，调整层距可观察前后遮挡。'
-            : part.ocular
-              ? '单层查看会显示未裁切的眼部素材。'
-              : ''
+  if (part.id === 'crest' && !rig.crestFree) {
+    part = parts.find((p) => p.id === 'cap')
+    by('layer').value = part.id
+    flagShapes()
+  }
+  const tip =
+    part.id === 'crest'
+      ? '橙色为固定发根。拖动中间的蓝点可带动整排，边上的点可微调发束宽度。'
+      : part.source
+        ? '此投影跟随源部件移动。单独修形会在跟随结果上叠加偏移。'
+        : part.role === 'ornament'
+          ? '跟随水手服的手调形状。胸针固定在领口，拖动单层会额外偏移。'
+          : part.id === 'chin'
+            ? '下颌底面随抬头显露。选上排方向检查。'
+            : part.role === 'mouth'
+              ? part.id === 'seal'
+                ? '闭口状态下调整唇线。'
+                : '绑定时自动张嘴，显示牙齿和舌面。'
+              : part.lock
+                ? '可用「仅看本层」检查发束。选择左右低头，调整层距可观察前后遮挡。'
+                : part.ocular
+                  ? '单层查看会显示未裁切的眼部素材。'
+                  : ''
   $('#layerNote').textContent = tip
   $('#layerNote').hidden = !tip
   lightUI()
@@ -601,6 +616,9 @@ function refresh() {
     'templeFill',
     'orbitSupport',
     'sideGravity',
+    'crestLift',
+    'crestCurl',
+    'crestSpring',
     'lockVolume',
     'lockOverlap',
     'pinContact',
@@ -719,6 +737,7 @@ for (const group of groupNames) {
 }
 $('#layer').onchange = (e) => {
   part = parts.find((p) => p.id === e.target.value)
+  if (part.id === 'crest' && !rig.crestFree) changeLook({ crestFree: true })
   if (part.id === 'chin' && edit > 2) edit = edit % 3
   if (part.role === 'ear' && part.side * ((edit % 3) - 1) > 0) edit = edit + 1 - (edit % 3)
   refresh()
@@ -818,9 +837,16 @@ overlay.onpointerdown = (e) => {
   if (tab === 'rig') {
     if (!$('#mesh').checked) return
     const r = overlay.getBoundingClientRect()
-    const i = loc.findIndex(
-      ([x, y]) => Math.hypot(x / dpr + r.left - e.clientX, y / dpr + r.top - e.clientY) < 12,
-    )
+    let i = -1,
+      nearest = 12
+    for (const [j, [x, y]] of loc.entries()) {
+      if (part.id === 'crest' && j < 5) continue
+      const d = Math.hypot(x / dpr + r.left - e.clientX, y / dpr + r.top - e.clientY)
+      if (d < nearest) {
+        i = j
+        nearest = d
+      }
+    }
     if (i < 0) return
     snapshot()
     drag = { ...data, type: 'point', i: i * 2, before: shape().offset.slice() }
@@ -848,8 +874,11 @@ overlay.onpointermove = (e) => {
   if (drag.type === 'point') {
     const i = drag.i,
       off = shape(true).offset
-    off[i] = clamp(drag.before[i] + dx, -150, 150)
-    off[i + 1] = clamp(drag.before[i + 1] + dy, -150, 150)
+    const radius = part.id === 'crest' && i % 10 === 4 ? 4 : 0
+    for (let j = i - radius; j <= i + radius; j += 2) {
+      off[j] = clamp(drag.before[j] + dx, -150, 150)
+      off[j + 1] = clamp(drag.before[j + 1] + dy, -150, 150)
+    }
   }
 }
 overlay.onlostpointercapture = () => {
@@ -884,9 +913,10 @@ function drawGrid() {
   ctx.fillStyle = '#356bff'
   ctx.lineWidth = 1.75 * dpr
   ctx.strokeStyle = '#fff'
-  for (const [x, y] of loc) {
+  for (const [i, [x, y]] of loc.entries()) {
+    ctx.fillStyle = part.id === 'crest' && i < 5 ? '#d67025' : '#356bff'
     ctx.beginPath()
-    ctx.arc(x, y, 4.5 * dpr, 0, 2 * Math.PI)
+    ctx.arc(x, y, (part.id === 'crest' && i >= 5 && i % 5 === 2 ? 5.6 : 4.5) * dpr, 0, 2 * Math.PI)
     ctx.fill()
     ctx.stroke()
   }
@@ -977,6 +1007,16 @@ function update(now) {
   }
 }
 function framing() {
+  if (
+    (tab === 'rig' && part.id === 'crest') ||
+    (mode === 'sweep' && by('beat').value === 'crest' && closeView)
+  )
+    return {
+      ...view,
+      zoom: view.zoom * (tab === 'rig' ? 2.17 : 1.93),
+      panX: view.panX + (tab === 'rig' ? 143 : 98),
+      panY: view.panY + 475,
+    }
   // Keep the bottom row of the ribbon cage above the floating toolbar.
   // A local framing change preserves the user's camera for every other part.
   if (tab === 'rig' && ['ornament', 'clothShadow'].includes(part.role)) {

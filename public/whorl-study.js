@@ -37,7 +37,7 @@ export function whorlPose(time) {
   return { ...rest(), x: mix(p[1], q[1], k), y: mix(p[2], q[2], k) }
 }
 export function hairPreset(id) {
-  const h = id === 'H' ? 1 : 0
+  const h = id === 'H' || id === 'I' ? 1 : 0
   const g = id === 'G' ? 1 : h
   const f = id === 'F' || g === 1
   return {
@@ -55,6 +55,7 @@ export function hairPreset(id) {
     templeFill: h,
     orbitSupport: h,
     sideGravity: h,
+    crestFree: id === 'I',
   }
 }
 export function whorlRig(id) {

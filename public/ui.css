@@ -742,6 +742,7 @@ summary {
   display: grid;
   grid-template-columns: 1fr 1fr;
 }
+.hairPresets [data-sidelock="I"] { grid-column: 1 / -1; }
 .segmented button {
   flex: 1;
   padding: 9px 0;
