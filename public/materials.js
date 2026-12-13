@@ -1,9 +1,12 @@
+import {radiance} from './radiance.js'
 import { atlasHeight } from './wardrobe.js'
 export const vertex = `#version 300 es
 in vec4 pos;
 in vec2 coord;
 in vec2 reference;
 out vec2 restMap;
+out vec2 tangents;
+uniform vec2 rimSlope[81];
 out vec2 modelPoint;
 out vec2 uv;
 out vec2 st;
@@ -27,6 +30,7 @@ void main(){
  uv=pos.zw;
  st=coord;
  restMap=reference;
+ tangents=rimSlope[int(clamp(floor(coord.y*80.+.5),0.,80.))];
 }`
 export const fragment = `#version 300 es
 precision highp float;
@@ -75,6 +79,7 @@ vec3 spin(vec3 n,float fraction){
  n.xy=rotation(-roll*.385*fraction)*n.xy;
  return normalize(n);
 }
+${radiance}
 // Keep the original cel-shading and add one bounded, direction-dependent
 // contribution. No light is allowed to paint RGB outside the original alpha.
 vec3 relight(vec3 paint){
@@ -130,7 +135,10 @@ vec3 relight(vec3 paint){
   float skin=smoothstep(.53,.69,st.y)*(1.-smoothstep(.49,.91,abs(q.x)));
   n=normalize(mix(n,spin(cn,.62),.48*skin*registered));
   float key=smoothstep(-.38,.74,dot(n,L));
-  result+=vec3(.02,.070,.075)*(key-.87);
+  vec3 legacy=vec3(.02,.070,.075)*(key-.87);
+  vec3 shading=portraitShade(L,V,spin(cn,.62),registered,legacy);
+  if(debugPass==3)return shading;
+  result+=shading;
  }else if(surface==5){
   // Moving reflection on the metal edge of the brooch.
   float stripe=st.x+st.y*.38-.72+.43*turn.x+.24*turn.y-.26*lighting.x;
@@ -214,12 +222,21 @@ void main(){
    float z=turn.x;
    float h=smoothstep(-59.,-15.,q.y)*(1.-smoothstep(.0,9.,q.y));
    float curve=z*(1.-exp(-abs(q.y)*.045))*10.;
+   vec2 actual=rotation(-roll*.385)*(modelPoint-bridge.xy);
+   vec2 guide=nasalAxis(actual,rotation(-roll*.385));
+   curve=mix(curve,-guide.x,min(1.,portrait.x)*.78);
+   vec2 lightDir=rotation(.385*roll)*lighting.xy;
    float wall=exp(-pow(abs((q.x+curve+z*6.)/(6.+.2*max(0.,-q.y))),2.))*h;
    float side=1.-smoothstep(-1.,2.,q.x*sign(z)+curve*sign(z)-2.);
    float base=length(vec2((q.x+z*6.+lighting.x*2.)/(14.+5.*yaw),(q.y-8.+up*3.)/8.));
    float nostril=exp(-pow(abs((q.y-7.+.11*q.x*z)/2.8),2.))*exp(-pow(abs((q.x+z*4.)/8.),2.));
    float tint=.135*yaw*wall*side+.147*(.37+.57*yaw+.28*up)*exp(-base*base)+.071*nostril;
-   col=solid(vec3(.86,.34,.34),depthCue*tint);
+   float plane=portrait.x*(1.-smoothstep(.22,.96,guide.y))*h;
+   float glancing=exp(-pow(abs((q.x+curve-z*1.5)/2.9),2.));
+   float split=clamp(.5+.65*z*lightDir.x*lighting.z*portrait.y,0.,1.);
+   tint+=.084*wall*plane*(.53+split);
+   vec3 ink=mix(vec3(.86,.34,.34),vec3(1.,.98,.94),glancing*plane*(1.-split)*.84);
+   col=solid(ink,depthCue*tint);
  }else if(effect==62){
    // Grazing corneal reflection. Center and cutoff respond to gaze.
    vec2 off=(st-.5)*2.;
@@ -233,7 +250,7 @@ void main(){
  }else if(effect==6){
    // Remove the painted-in jaw shadow from the old torso. Its replacement is a
    // projected layer clipped to the moving neck.
-   float neck=(1.-smoothstep(.071,.102,uv.y*${atlasHeight}.0/1086.0))*(1.-smoothstep(.033,.046,abs(uv.x-.5)));
+   float neck=(1.-smoothstep(.089,.116,uv.y*${atlasHeight}.0/1086.0))*(1.-smoothstep(.033,.046,abs(uv.x-.5)));
    col.rgb=mix(col.rgb,vec3(.998,.889,.864)*col.a,neck);
  }else if(effect==82){
    float soft=textureLod(art,uv,3.0).a;
@@ -312,6 +329,9 @@ void main(){
    float fade=smoothstep(.37,1.02,farTurn)*bridge.z;
    float crest=(6.8+2.8*max(.0,-turn.y))*exp(-pow(abs((nr.y+8.)/28.),2.));
    crest-=.22*max(0.,-nr.y-26.);
+   vec2 profileAxis=nasalAxis(nr,inverseRoll);
+   float lipOfNose=orbital.w*profileAxis.x+(9.2+1.4*max(0.,-turn.y))*(1.-.36*profileAxis.y);
+   crest=mix(crest,lipOfNose,min(1.,portrait.x)*.84);
    if(eyePass==2)crest-=3.5;
    float horizontal=orbital.w*nr.x;
    float top=(1.-smoothstep(2.,19.,nr.y))*smoothstep(-73.,-34.,nr.y);
@@ -319,6 +339,7 @@ void main(){
    float penumbra=fade*top*(1.-smoothstep(crest,crest+16.,horizontal));
    float cheek=49.-10.*orbital.z-4.*farTurn-3.*abs(turn.y)
      -.0012*socket.x*socket.x-.13*turn.x*turn.y*socket.x;
+   cheek-=portrait.x*farTurn*(3.6+4.2*max(.0,-turn.y))*exp(-pow(abs((socket.x+orbital.w*16.)/53.),2.));
    float lifted=smoothstep(cheek-3.,cheek+3.,socket.y);
    float liftMask=clamp(orbital.z*.91+.30*abs(turn.y)+.32*farTurn,.0,1.);
    col*=1.-clamp(max(cut,lifted*liftMask)*depthCue,0.,1.);
@@ -345,6 +366,7 @@ void main(){
  if(surface!=0&&(lighting.z>0.||debugPass>0)){
    col.rgb=relight(col.rgb/col.a)*col.a;
  }
+ if(surface==4 && debugPass==3){colorOut=col;return;}
  if(lockId>0 && debugPass==0){
     // Directional sheen across the bevel, independent of the painted shine.
     float edge=smoothstep(.55,1.,abs(bank));

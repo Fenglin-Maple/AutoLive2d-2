@@ -65,7 +65,7 @@
   <script type="module">
     import { storedRig } from './version.js'
     import { createRenderer } from './renderer.js'
-    import { createRenderer as prev } from './v9/renderer.js'
+    import { createRenderer as prev } from './v10/renderer.js'
     import { rest, newRig, parseRig, parts } from './rig.js'
     import { review, clayComparison, mouthStudy, mapStudy } from './review.js'
     const c = document.querySelector('canvas'),
@@ -86,7 +86,7 @@
           msg.textContent = {
             mouth: '闭口及 A、I、U、E、O 的网格实拍。',
             maps: '上排从整幅原画生成，下排从正面白模生成。亮度代表相对深度，颜色代表法线方向。',
-            compare: '上排 V9，下排 V10。前两列看斜仰时的下颌与耳廓，后两列看转头时的后脑发层。',
+            compare: '上排 V10，下排 V11。前两列看斜仰时的下颌与耳廓，后两列看转头时的后脑发层。',
             clay: '上排为生成的白模参考，下排为运行时模型。角度和镜头为近似匹配。',
             light: '上排为左侧主光，下排为右侧主光。',
             stress: '复合角度、表情与大幅歪头',

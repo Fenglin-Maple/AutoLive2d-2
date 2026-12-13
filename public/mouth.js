@@ -120,7 +120,7 @@ export function mouthShape(p, rig = {}, response = expressionState(p, rig)) {
   return { width, height, hinge, pout, pressure, broad, open, point, opacity, edges }
 }
 
-export function oralProject(h, lips, rig) {
+export function oralProject(h, lips, rig, portrait) {
   const [cx, cy] = h.anchor('lip')
   const [ox, oy] = h.at(0, 679, 0)
   // Use one local tangent for all vertices along a vertical strip. This
@@ -144,7 +144,8 @@ export function oralProject(h, lips, rig) {
         arch * (0.0014 + 0.00305 * strength) -
         lips.hinge.retreat * weight
       const [fx, fy] = h.at(x + slide * weight, 679, depth)
-      return h.world(cx + fx - ox + (y * (bx - ox)) / 50, cy + fy - oy + (y * (by - oy)) / 50)
+      const [u0, v0] = portrait.oral(fx - ox + (y * (bx - ox)) / 50, fy - oy + (y * (by - oy)) / 50)
+      return h.world(cx + u0, cy + v0)
     }
   }
 }

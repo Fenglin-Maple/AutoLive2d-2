@@ -38,7 +38,7 @@ test('straight nod, straight lift and level turns keep V8 face geometry, includi
 test('diagonal lift pulls back the exposed ear and cheek together without losing the jaw floor', () => {
   for (const x of [-1, 1])
     for (const mouth of [0, 0.5, 1]) {
-      const now = scene(x, -1, { mouth }),
+      const now = frame({ ...rest(), x, y: -1, mouth }, { ...newRig(), chinReturn: 0 }),
         old = previous(x, -1, { mouth })
       const y = now.head.anchor('ear', -x)[1]
       const reduction = (now.head.rim(-x, y) - old.head.rim(-x, y)) * x

@@ -9,10 +9,10 @@ export function review(canvas, buffers, painters, kind, rig) {
       [1, 0],
     ],
     light: [
-      [-0.65, -0.16],
+      [-0.94, -0.46],
       [0, 0.05],
-      [0.65, -0.16],
-      [0.24, -0.56],
+      [0.94, -0.46],
+      [0.68, 0.43, -0.28, 0.36, 1, 1, 0.65],
     ],
     stress: [
       [0.38, -0.27, 0.4, 0.11],
@@ -80,7 +80,7 @@ export function review(canvas, buffers, painters, kind, rig) {
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V10' : 'V9', X + (prev ? 40 : 48), Y + 52)
+      ctx.fillText(prev ? 'V11' : 'V10', X + 40, Y + 52)
     }
   }
 }

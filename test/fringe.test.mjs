@@ -71,7 +71,7 @@ test('both cheeks recede, and the diagonal chin rounds without losing the upward
       assert.ok(extra > 20 && extra < 32)
       assert.equal(h.rim(side, h.maxY - 78), baseline.rim(side, baseline.maxY - 78))
       assert.ok(h.maxY < prev.maxY)
-      const up = makeHead(side, -1, 0, 0, open)
+      const up = makeHead(side, -1, 0, 0, open, true, 1, null, { chinReturn: 0 })
       assert.ok(up.maxY - up.chin[1] > 48)
     }
   }

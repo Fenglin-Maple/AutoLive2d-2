@@ -1062,6 +1062,8 @@ dialog p:last-child {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 9px;
 }
+.study.modeStudy { grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+.study.modeStudy button { font-size:12px; white-space:nowrap; }
 .study button {
   display: flex;
   flex-direction: column;

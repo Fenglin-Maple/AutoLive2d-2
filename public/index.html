@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Lin Studio · LinF V10</title>
+    <title>Lin Studio · LinF V11</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/ui.css" />
     <script src="/icons.js" defer></script>
@@ -14,8 +14,8 @@
       <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
       ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
       <div class="grow"></div>
-      <a href="/performance.html" class="fitLink" target="_blank" title="侧脸与神态对照"
-        ><i data-lucide="columns-2"></i><span>V10 对照</span></a
+      <a href="/portrait.html" class="fitLink" target="_blank" title="下颌、透视与光影对照"
+        ><i data-lucide="columns-2"></i><span>V11 对照</span></a
       >
       <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
         ><i data-lucide="layers-3"></i><span>前发对照</span></a
@@ -81,6 +81,7 @@
                   回放片段<select id="beat" aria-label="回放片段">
                     <option value="turn">参考转头</option>
                     <option value="profile">侧转与仰头</option>
+                    <option value="sideSpeech">侧脸说话</option>
                     <option value="dialogue">说话与微笑</option>
                     <option value="corners">四角与正低头</option>
                     <option value="torso">肩颈与衣服</option>
@@ -211,7 +212,7 @@
               </p>
             </section>
             <section>
-              <h2>绑定文件 <span class="count">V10</span></h2>
+              <h2>绑定文件 <span class="count">V11</span></h2>
               <div class="line">
                 <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
                 ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>
@@ -231,6 +232,14 @@
                 <span class="axis axisL">左</span><span class="axis axisR">右</span>
               </div>
               <div id="lightPower"></div>
+              <div class="line">
+                <a href="/portrait.html#light" class="link" target="_blank"
+                  ><i data-lucide="sun"></i>面部换光对照</a
+                >
+                <a href="/portrait.html#speech" class="link" target="_blank"
+                  ><i data-lucide="scan-face"></i>侧脸透视</a
+                >
+              </div>
               <div class="segmented lamps">
                 <button data-lamp="-0.8,0.55">左上光</button><button data-lamp="0,0.95">顶光</button
                 ><button data-lamp="0.8,0.55">右上光</button>
@@ -238,17 +247,18 @@
             </section>
             <section>
               <h2>
-                刘海光照<a class="link" href="/review.html#light" target="_blank"
+                光影检查<a class="link" href="/review.html#light" target="_blank"
                   ><i data-lucide="columns-2"></i>光向对照</a
                 >
               </h2>
               <div class="study modeStudy">
                 <button data-pass="0" class="on"><img alt="" src="/assets/fringe.png" />原画</button>
                 <button data-pass="1"><img alt="" src="/assets/claydepth.png" />深度</button>
-                <button data-pass="2"><img alt="" src="/assets/claynormal.png" />法线</button>
+                <button data-pass="2"><img alt="" src="/assets/claynormal.png" />发丝法线</button>
+                <button data-pass="3"><img alt="" src="/assets/fullnormal.png" />脸部法线</button>
               </div>
               <p>
-                深度和法线来自完整白模。预览不影响 OBS 输出。<br /><a
+                发丝参考整人白模，脸部法线随当前姿态计算。检查色只在编辑器内显示。<br /><a
                   class="link"
                   href="/review.html#maps"
                   target="_blank"

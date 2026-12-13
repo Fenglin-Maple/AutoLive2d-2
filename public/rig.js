@@ -1,4 +1,5 @@
 import { stillExpression, expressionState } from './expression.js'
+import { portraitFrame } from './portrait.js'
 import { profileState } from './profile.js'
 import { torsoFrame, stillCloth } from './torso.js'
 import { drapeFrame } from './drape.js'
@@ -75,6 +76,9 @@ export const rest = () => ({
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
   version: rigVersion,
+  chinReturn: 1,
+  faceDepth: 1,
+  faceLight: 1,
   jawCurve: 1,
   rearVolume: 1,
   smileFollow: 1,
@@ -121,6 +125,9 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 11) {
+    for (const k of ['chinReturn', 'faceDepth', 'faceLight']) out[k] = num(data[k], 0, 1.25)
+  }
   if (data.version >= 10) {
     for (const k of ['jawCurve', 'rearVolume', 'smileFollow', 'talkFollow']) out[k] = num(data[k], 0, 1.25)
   }
@@ -218,8 +225,9 @@ export function frame(pose, rig) {
   const ws = weights(x, y)
   const ox = pose.torsoX ?? 0
   const sail = (pose.sail ?? 0) * rig.physics
-  const eyes = orbitState(h, a, b, pose, rig, response)
-  const oral = oralProject(h, lips, rig)
+  const portrait = portraitFrame(h, a, b, rig)
+  const eyes = orbitState(h, a, b, pose, rig, response, portrait)
+  const oral = oralProject(h, lips, rig, portrait)
   function strand(side, t) {
     const key = side < 0 ? 'lagL' : 'lagR',
       s = 1 - t
@@ -374,11 +382,16 @@ export function frame(pose, rig) {
       return (X, Y, u, v) =>
         h.world(
           cheekX +
-            (u - 0.5) * (151 + 16 * e.action.glow) * (1 - 0.34 * side * a) +
+            (u - 0.5) *
+              (151 + 16 * e.action.glow) *
+              (1 - 0.34 * side * a) *
+              (1 - portrait.strength * 0.15 * e.far) -
+            a * portrait.strength * (4 + 10 * e.far) +
             side * (5 * lips.broad - 6 * lips.pout) +
             0.18 * lips.hinge.slide,
           cheekY +
             (v - 0.5) * 123 -
+            portrait.strength * e.far * (6 + 5 * up) -
             15 * e.cheek -
             9 * e.action.pad +
             0.31 * lips.hinge.travel -
@@ -436,6 +449,7 @@ export function frame(pose, rig) {
     }
   }
   model.expression = response
+  model.portrait = portrait
   model.profile = profile
   model.orbits = eyes
   model.lips = lips

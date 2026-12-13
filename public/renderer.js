@@ -1,3 +1,4 @@
+import { rimSlopes } from './portrait.js'
 import { costumeTexture } from './wardrobe.js'
 import { lockTable } from './fringe.js'
 import { lipUV } from './mouth.js'
@@ -56,6 +57,11 @@ function shaders(gl) {
       'contourCue',
       'rearVolume',
       'expressionLight',
+      'rimSlope',
+      'faceEyes',
+      'faceMouth',
+      'rootPoint',
+      'portrait',
       'gaze',
     ].map((name) => [name, gl.getUniformLocation(p, name)]),
   )
@@ -156,6 +162,7 @@ export async function createRenderer(canvas) {
   gl.activeTexture(gl.TEXTURE0)
   let sw = 0,
     sh = 0
+  const slopes = new Float32Array(162)
   const reference = frame(rest(), newRig())
   const meshes = parts.map((p) => {
     const buf = gl.createBuffer(),
@@ -227,6 +234,16 @@ export async function createRenderer(canvas) {
     const eyes = get.orbits
     const ridge = get(meshes.find((p) => p.id === 'bridge'))(0.5, 0.677)
     gl.uniform3f(u.bridge, ...ridge, rig.groups.bridge?.hidden ? 0 : 1)
+    const skin = get(meshes.find((p) => p.id === 'face'))
+    gl.uniform2fv(u.rimSlope, rimSlopes(skin, get.head, slopes))
+    gl.uniform4f(
+      u.faceEyes,
+      ...get.head.world(eyes.left.x, eyes.left.y),
+      ...get.head.world(eyes.right.x, eyes.right.y),
+    )
+    gl.uniform2f(u.faceMouth, ...get(meshes.find((p) => p.id === 'lip'))(0.5, 0.5))
+    gl.uniform2f(u.rootPoint, ...get.head.world(...get.portrait.nasalRoot))
+    gl.uniform2f(u.portrait, get.portrait.strength, rig.faceLight ?? 1)
     gl.uniform2f(u.gaze, eyes.gazeX, eyes.gazeY)
     gl.uniform1f(u.depthCue, eyes.depth)
     gl.uniform1f(u.rearVolume, rig.groups.crown?.hidden || rig.groups.cap?.hidden ? 0 : get.profile.body)
@@ -288,6 +305,18 @@ export async function createRenderer(canvas) {
       const part = draws[pass],
         casting = pass < occluders.length
       const { atlas, id, buf, count, n, m, data, role, side } = part
+      // Keep the normal visualization free of painted blush and the
+      // separate shading passes. Eyes and hair remain for registration.
+      if (
+        debugPass === 3 &&
+        (role === 'flush' ||
+          role === 'socket' ||
+          id === 'chin' ||
+          id === 'bridge' ||
+          id === 'nose' ||
+          id === 'shelf')
+      )
+        continue
       const writing = part.write || (role === 'body' ? 4 : 0)
       const isolated = !casting && only && only !== id
       if (isolated && !writing) continue

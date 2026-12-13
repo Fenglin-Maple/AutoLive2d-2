@@ -1,4 +1,5 @@
 import { bakeDialogue, bakeProfile } from './dialogue.js'
+import { bakeSideSpeech } from './studio-light.js'
 import { halfShot } from './torso.js'
 import { bakeTorso, bakeCorners } from './turns.js'
 import { bakeHair } from './sway.js'
@@ -135,6 +136,11 @@ const beats = {
   turn: {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
+  },
+  sideSpeech: {
+    label: '侧脸',
+    ticks: ['左转开口', '换向', '右上笑眼'],
+    bake: () => bakeSideSpeech($('#breath').checked),
   },
   profile: { label: '侧转', ticks: ['左转抬头', '右转抬头', '斜低头'], bake: bakeProfile },
   dialogue: {
@@ -329,6 +335,9 @@ slider('physics', 'smileFollow', '笑肌联动', 0, 125, '%', 'rig')
 slider('physics', 'talkFollow', '说话神态', 0, 125, '%', 'rig')
 slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
 slider('amplitude', 'contour', '脸型修正', 0, 125, '%', 'rig')
+slider('amplitude', 'chinReturn', '颏底回收', 0, 125, '%', 'rig')
+slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('lightPower', 'faceLight', '面部受光', 0, 125, '%', 'rig')
 slider('amplitude', 'jawCurve', '仰头颌线', 0, 125, '%', 'rig')
 slider('amplitude', 'rearVolume', '耳后弧度', 0, 125, '%', 'rig')
 slider('amplitude', 'earTrim', '耳前收束', 0, 125, '%', 'rig')
@@ -413,6 +422,7 @@ on('#lightReset', () => {
   snapshot()
   rig.relight = base.relight
   rig.shadeLocks = base.shadeLocks
+  rig.faceLight = base.faceLight
   steer(base.lightX, base.lightY)
   save()
   refresh()
@@ -481,6 +491,9 @@ function refresh() {
     'turn',
     'tilt',
     'trim',
+    'chinReturn',
+    'faceDepth',
+    'faceLight',
     'jawCurve',
     'rearVolume',
     'earTrim',
@@ -871,7 +884,7 @@ function framing() {
     return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
   }
   if (mode !== 'sweep') return view
-  if ($('#beat').value === 'dialogue' && closeView)
+  if (['dialogue', 'sideSpeech'].includes($('#beat').value) && closeView)
     return { ...view, zoom: view.zoom * 1.56, panY: view.panY + 119 }
   if ($('#beat').value === 'torso')
     return closeView

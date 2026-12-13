@@ -5,6 +5,54 @@ function ease(t) {
   return u * u * (3 - 2 * u)
 }
 
+// In an upward three-quarter view the bottom support line of the
+// projected cranium belongs to the rear of the mandible. Using it as the
+// visible chin leaves a second, low point above the neck. Rebuild the
+// lower banks towards the actual projected chin, preserving the tangent
+// at the point where each bank rejoins its original cheek.
+function fitJawFloor(rows, chin, near, amount) {
+  const base = rows.at(-1)
+  const oldX = (base[0] + base[1]) / 2
+  const oldY = base[2]
+  const strength = Math.min(1, amount) * ease((oldY - chin[1]) / 16)
+  const extra = Math.max(0, amount - 1)
+  const lift = Math.max(0, Math.min(42, (oldY - chin[1]) * (0.18 + 0.2 * extra)))
+  if (!strength || !lift) return { x: oldX, y: oldY, lift: 0 }
+  // The annotated bank spans the mandibular arc. The opposite
+  // cheek only needs a short transition into the new low point.
+  const join = 55,
+    farJoin = 66
+  const depth = oldY - rows[farJoin][2]
+  const cx = oldX + (chin[0] - oldX) * (0.43 + 0.22 * extra)
+  const cap = 4
+  const curves = [-1, 1].map((side, i) => {
+    const k = side === near ? join : farJoin
+    const top = rows[k],
+      before = rows[k - 1]
+    const height = oldY - lift - top[2]
+    const start = cx + side * cap
+    const span = side * (top[i] - start)
+    const slope = (side * (before[i] - top[i])) / (top[2] - before[2])
+    // y(t) = floor - height*t², so dx/dt at the cheek must be
+    // 2*height*dx/d(-y). Bound it to keep the cubic monotone.
+    const front = start + side * span * (side === near ? 0.215 : 0.15)
+    const back = top[i] - side * Math.min(span * 0.67, (Math.max(0, slope) * 2 * height) / 3)
+    return (j, y, x) => {
+      if (j <= k) return x
+      const t = Math.sqrt(Math.max(0, (oldY - lift - y) / height)),
+        u = 1 - t
+      return u * u * u * start + 3 * u * u * t * front + 3 * u * t * t * back + t * t * t * top[i]
+    }
+  })
+  for (let j = join + 1; j < rows.length; j++) {
+    const row = rows[j]
+    const y = row[2] - lift * ease(1 - (oldY - row[2]) / depth)
+    for (let k = 0; k < 2; k++) row[k] += strength * (curves[k](j, y, row[k]) - row[k])
+    row[2] += strength * (y - row[2])
+  }
+  return { x: (base[0] + base[1]) / 2, y: base[2], lift: strength * lift }
+}
+
 // Art corrections in the unrolled camera plane. Leave the shared seven-view
 // solve and its validation set untouched. The local y function stays monotone.
 export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge = null, rig = {}) {
@@ -68,6 +116,8 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
     const y = minY + (maxY - minY) * (0.5 - 0.5 * Math.cos((i * Math.PI) / 80))
     return [skull.rim(-1, y) + offset(-1, y), skull.rim(1, y) + offset(1, y), height(y)]
   })
+  const returnWeight = Math.min(1.25, liftTurn * (rig.chinReturn ?? 1) * (rig.jawCurve ?? 1))
+  const floor = fitJawFloor(rows, skull.chin, near, returnWeight)
   function face(u, v) {
     const i = Math.min(79, Math.floor(v * 80)),
       t = v * 80 - i
@@ -90,5 +140,5 @@ export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge
     const t = Math.max(0, Math.min(1, (y - rows[l][2]) / (rows[r][2] - rows[l][2])))
     return rows[l][col] * (1 - t) + rows[r][col] * t
   }
-  return { ...skull, face, rim, maxY: height(maxY), lower: world(0, height(maxY)) }
+  return { ...skull, face, rim, floor, maxY: floor.y, lower: world(floor.x, floor.y) }
 }

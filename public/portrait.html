@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V11 · 脸部透视与光影</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <style>
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      .line#keys {
+        gap: 6px;
+      }
+      #notes {
+        line-height: 1.6;
+      }
+      #player canvas {
+        height: clamp(222px, calc(100dvh - 318px), 552px);
+      }
+      @media (max-width: 710px) {
+        #player canvas {
+          height: auto;
+          aspect-ratio: 1000/934;
+        }
+        header {
+          height: auto;
+          flex-wrap: wrap;
+          padding: 14px 0;
+          gap: 10px;
+        }
+        header nav {
+          margin-left: 0;
+        }
+        figure figcaption {
+          top: 6px;
+          left: 6px;
+        }
+        figure figcaption b {
+          font-size: 11px;
+          padding: 2px 6px;
+        }
+      }
+      #adjust {
+        display: flex;
+        gap: 13px;
+        align-items: center;
+        margin-top: 11px;
+        padding-top: 9px;
+        border-top: 1px solid #e9eff9;
+      }
+      #adjust label {
+        white-space: nowrap;
+      }
+      #adjust output {
+        min-width: 3em;
+      }
+      #gain {
+        min-width: 70px;
+        max-width: 276px;
+        flex: 1;
+      }
+      #adjust #reset {
+        margin-left: auto;
+        padding: 5px 10px;
+      }
+      #adjust input[type='checkbox'] {
+        vertical-align: middle;
+      }
+      @media (max-width: 790px) {
+        #adjust {
+          flex-wrap: wrap;
+          gap: 7px;
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>脸部透视与光影</h1>
+        <nav aria-label="对照内容">
+          <button id="profile" aria-pressed="true">下颌轮廓</button> <button id="speech">侧脸说话</button
+          ><button id="light">侧脸换光</button>
+        </nav>
+      </header>
+      <section id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="V10 旧版"></canvas>
+            <figcaption><b>V10</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="V11 新版"></canvas>
+            <figcaption><b>V11</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.94 / 8.00 s</output
+            ><input type="range" id="time" min="0" max="799" step="1" aria-label="播放进度" /><button
+              id="speed"
+              aria-label="速度"
+            >
+              0.5×
+            </button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" checked />局部特写</label>
+            <label><input type="checkbox" id="trace" />下颌对照线</label>
+          </div>
+          <div id="adjust">
+            <label for="gain" id="label">颏底回收</label>
+            <input
+              type="range"
+              id="gain"
+              min="0"
+              max="125"
+              value="100"
+              step="1"
+              aria-label="颏底回收"
+            /><output id="value">100%</output>
+            <label><input type="checkbox" id="hide" />隐藏颌影</label>
+            <label><input type="checkbox" id="normal" />右图面部法线</label>
+            <button id="reset">恢复默认</button>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载两个版本的模型…</div>
+    </main>
+    <script type="module" src="./portrait-view.js"></script>
+  </body>
+</html>

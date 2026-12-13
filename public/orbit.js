@@ -8,7 +8,7 @@ function ease(x) {
 
 // Both eyes, skin, nose and blush are evaluated before head roll. Angles
 // are dimensionless fractions of the two calibrated axes in anatomy.js.
-export function orbitState(h, a, b, pose, rig, response) {
+export function orbitState(h, a, b, pose, rig, response, portrait) {
   const depth = rig.depthCue ?? 1,
     emote = rig.emote ?? 1
   const joy = ease((pose.smile - 0.23) / 0.76),
@@ -49,7 +49,7 @@ export function orbitState(h, a, b, pose, rig, response) {
   }
   const left = eye(-1),
     right = eye(1)
-  return { a, b, depth, emote, joy, up, down, tip, left, right, gazeX, gazeY, world: h.world }
+  return { a, b, depth, emote, joy, up, down, tip, left, right, gazeX, gazeY, portrait, world: h.world }
 }
 
 // Center of the opaque painted lash line in the source atlas sampled at
@@ -143,6 +143,7 @@ export function eyeMesh(state, part, pose, rig) {
       0.131 * a * b * dx -
       (ball ? 0.00053 : 0.00079) * b * dx * dx +
       0.00032 * side * a * dx * dx
-    return world(Xp, Yp)
+    const [rx, ry] = state.portrait.socket(side, dx, dy, ball)
+    return world(Xp + rx, Yp + ry)
   }
 }

@@ -1,10 +1,10 @@
-# Lin Studio · LinF V10
+# Lin Studio · LinF V11
 
 本地运行的单角色 2.5D 半身模型。支持九点头部绑定、WebGL 2 实时渲染、摄像头面部及单手追踪、OBS 透明和绿幕输出。
 
-[工作室](http://127.0.0.1:4126/)　[侧转与仰头](http://127.0.0.1:4126/performance.html)　[说话与微笑](http://127.0.0.1:4126/performance.html#dialogue)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
+[工作室](http://127.0.0.1:4126/)　[下颌轮廓](http://127.0.0.1:4126/portrait.html)　[侧脸说话](http://127.0.0.1:4126/portrait.html#speech)　[侧脸换光](http://127.0.0.1:4126/portrait.html#light)　[实现思路与原理](docs/PRINCIPLES.md)　[操作手册](docs/USAGE.md)　[版本记录](CHANGELOG.md)　[开发与发布](docs/DEVELOPMENT.md)
 
-![上排 V9，下排 V10。左右斜仰和水平转头时的下颌、耳廓和后脑发层](docs/linf-v10.png)
+![上排 V10，下排 V11。按用户手绘弧线重新连接下巴和耳下轮廓](docs/linf-v11.png)
 
 ## 启动
 
@@ -20,14 +20,14 @@ npm start
 
 ## 体验这一版
 
-- 在[侧脸对照](http://127.0.0.1:4126/performance.html)点「左上」或「右上」，勾选「下颌对照线」看耳下到颏尖的转折。关闭局部特写，比较水平侧转时的耳廓与后脑轮廓。
-- [说话与微笑](http://127.0.0.1:4126/performance.html#dialogue)有一段 8 秒无声回放。拖动曲线，对照开口、侧笑和收笑时眉眼与脸颊的先后变化。对照页不驱动 OBS。
-- 工作室点「参考转头」，在回放菜单选「侧转与仰头」或「说话与微笑」。在「绑定」调整仰头颌线、耳后弧度，在「动作 → 动态效果」调整笑肌联动、说话神态。详见 [V10 制作记录](art/V10.md)。
-- 历史研究页保留[V9 四角与肩颈](http://127.0.0.1:4126/torso.html)、[长发与肩颈](http://127.0.0.1:4126/drape.html)、[口型与下颌](http://127.0.0.1:4126/speech.html)、[眼神与遮挡](http://127.0.0.1:4126/gaze.html)、[前发分层](http://127.0.0.1:4126/fringe.html)和[头部拟合](http://127.0.0.1:4126/fit.html)。
+- 在[下颌对照](http://127.0.0.1:4126/portrait.html)点「左上」或「右上」，勾选「下颌对照线」。红点为本轮手绘参考，橙色虚线为 V10，蓝色实线为 V11。拖动「颏底回收」只改变右图。
+- [侧脸说话](http://127.0.0.1:4126/portrait.html#speech)展示远眼、鼻梁和唇角的透视。[侧脸换光](http://127.0.0.1:4126/portrait.html#light)固定头姿后移动主光，可切到「右图面部法线」查看脸颊和眼窝。对照页不驱动 OBS。
+- 工作室在「参考转头」中选「侧转与仰头」或「侧脸说话」。在「绑定」调节颏底回收和侧脸透视，在「光影」调节面部受光。见 [V11 制作记录](art/V11.md)。
+- 历史研究页保留[V10 侧脸与神态](http://127.0.0.1:4126/performance.html)、[V9 四角与肩颈](http://127.0.0.1:4126/torso.html)、[长发与肩颈](http://127.0.0.1:4126/drape.html)、[口型与下颌](http://127.0.0.1:4126/speech.html)、[眼神与遮挡](http://127.0.0.1:4126/gaze.html)、[前发分层](http://127.0.0.1:4126/fringe.html)和[头部拟合](http://127.0.0.1:4126/fit.html)。
 
 ## 开发者和 AI 从这里开始
 
-先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- profile 1.94` 查看斜仰颌线，用 `npm run inspect:pose -- dialogue 3.53` 查看表情联动的贡献。每轮维护约定见 [AGENTS.md](AGENTS.md)。
+先读[实现思路与原理](docs/PRINCIPLES.md)。它以同一帧串起素材、姿态、物理、网格、GPU 遮挡和 OBS 输出，附排查表及可运行示例。用 `npm run inspect:pose -- profile 1.94` 查看斜仰颌线，用 `npm run inspect:pose -- side 0.89` 查看侧脸说话时五官的位移。每轮维护约定见 [AGENTS.md](AGENTS.md)。
 
 ## 面捕和 OBS
 
@@ -46,9 +46,9 @@ npm start
 
 | 内容 | 文件 |
 | --- | --- |
-| 24 秒，60 FPS | [单角色演示](output/LinF-v10-demo.mp4) · [V9 / V10 同轨对比](output/LinF-v10-dual.mp4) |
-| 88 层静态素材 | [PSD](output/LinF-v10.psd) · [分层 PNG 与坐标](output/LinF-v10-layers.zip) |
-| 姿态和表情 | [九宫格](output/LinF-v10-nine-poses.png) · [口型](output/LinF-v10-mouth.png) · [同姿态对照](output/LinF-v10-comparison.png) · [八种表情](output/LinF-v10-expressions.png) |
-| 光影 | [白模](output/LinF-v10-clay.png) · [光向](output/LinF-v10-light.png) · [深度和法线](output/LinF-v10-maps.png) |
+| 24 秒，60 FPS | [单角色演示](output/LinF-v11-demo.mp4) · [V10 / V11 同轨对比](output/LinF-v11-dual.mp4) |
+| 88 层静态素材 | [PSD](output/LinF-v11.psd) · [分层 PNG 与坐标](output/LinF-v11-layers.zip) |
+| 姿态和表情 | [九宫格](output/LinF-v11-nine-poses.png) · [口型](output/LinF-v11-mouth.png) · [同姿态对照](output/LinF-v11-comparison.png) · [八种表情](output/LinF-v11-expressions.png) |
+| 光影 | [白模](output/LinF-v11-clay.png) · [光向](output/LinF-v11-light.png) · [深度和法线](output/LinF-v11-maps.png) |
 
 绑定 JSON 只保存相对修正值，依赖当前图集和渲染器。PSD 为静态分层文件。此项目未提供 Cubism 格式导出。

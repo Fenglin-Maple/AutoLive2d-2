@@ -1,10 +1,10 @@
 import * as previous from './v9/rig.js'
-import * as current from './rig.js'
+import * as current from './v10/rig.js'
 import { createRenderer as older } from './v9/renderer.js'
-import { createRenderer } from './renderer.js'
-import { bakeDialogue, bakeProfile, checks } from './dialogue.js'
-import { expressionState } from './expression.js'
-import { bakeSweep } from './motion.js'
+import { createRenderer } from './v10/renderer.js'
+import { bakeDialogue, bakeProfile, checks } from './v10/dialogue.js'
+import { expressionState } from './v10/expression.js'
+import { bakeSweep } from './v10/motion.js'
 
 const $ = (id) => document.getElementById(id)
 const pressed = (element, on) => element.setAttribute('aria-pressed', String(on))

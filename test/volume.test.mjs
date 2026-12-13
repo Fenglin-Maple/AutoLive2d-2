@@ -6,7 +6,7 @@ import { Motion, demo } from '../public/motion.js'
 
 test('mandible has a return surface when pitching up, and is foreshortened when down', () => {
   for (const a of [-1, -0.5, 0, 0.5, 1]) {
-    const up = makeHead(a, -1, 0, 0, 0),
+    const up = makeHead(a, -1, 0, 0, 0, true, 1, null, { chinReturn: 0 }),
       down = makeHead(a, 1, 0, 0, 0),
       neutral = makeHead(a, 0, 0, 0, 0)
     assert.ok(up.maxY - up.chin[1] > 48)

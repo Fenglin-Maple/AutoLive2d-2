@@ -1,5 +1,5 @@
 // One version for rig files, output defaults and browser storage.
-export const rigVersion = 10
+export const rigVersion = 11
 export const fileStem = 'LinF-v' + rigVersion
 export const storageKey = 'lin-rig-v' + rigVersion
 export function storedRig() {

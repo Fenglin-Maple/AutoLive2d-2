@@ -14,7 +14,7 @@ const rig = newRig()
 const without = { ...rig, smileFollow: 0, talkFollow: 0 }
 const near = (x, y, tol = 1e-6) => assert.ok(Math.abs(x - y) < tol, x + ' != ' + y)
 const series = [0.92, 1.94, 3.08, 4.22, 5.28, 6.13, 7.11]
-test('the profile track reaches each extreme and the jaw correction leaves the front bank and chin pole fixed', () => {
+test('the profile track reaches each extreme and the V10 bevel alone keeps the front bank and chin pole fixed', () => {
   assert.deepEqual(
     checks.profile.map((k) => k[1]),
     series,
@@ -38,7 +38,7 @@ test('the profile track reaches each extreme and the jaw correction leaves the f
     for (const mouth of [0, 0.7, 1])
       for (const y of [-1, 0, 1]) {
         const p = { ...rest(), x, y, mouth },
-          a = frame(p, rig).head,
+          a = frame(p, { ...rig, chinReturn: 0 }).head,
           b = v9.frame(p, v9.newRig()).head
         const off = frame(p, { ...rig, jawCurve: 0 }).head
         near(a.maxY, b.maxY)
@@ -142,7 +142,7 @@ test('the new sliders migrate independently, and removing both responses preserv
     for (const n of [NaN, null, -0.01, 1.26]) assert.throws(() => parseRig({ ...g, [k]: n }))
   }
   const pose = dialogue(3.53)
-  const a = frame(pose, without),
+  const a = frame(pose, { ...without, faceDepth: 0 }),
     b = v9.frame(pose, v9.newRig())
   for (const id of ['browL', 'eyeL', 'lashR', 'flushR', 'lip', 'teeth', 'irisR']) {
     const current = a(part(id)),
