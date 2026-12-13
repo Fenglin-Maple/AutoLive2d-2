@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## J · 呆毛与鬓发
+
+[正低头](http://127.0.0.1:4126/arch.html#down)　[左鬓](http://127.0.0.1:4126/arch.html#left)　[右鬓](http://127.0.0.1:4126/arch.html#right)　[动态回摆](http://127.0.0.1:4126/arch.html#motion)　[24 秒同轨视频](output/LinF-arch/archMotion.mp4)
+
+![正低头，左 I、右 J。观察呆毛离开发旋时的角度和弧顶到头发的间距](docs/linf-arch.png)
+
+低头时呆毛从发根处向上拱，转头时两侧主发束的描线保留。刷新工作室，在「光影 → 发束与衣领」选择「J 呆毛与鬓发」。可分别调节「低头起翘」和「鬓发遮挡修正」。旧绑定保持原样。[操作手册](docs/USAGE.md)　[制作与测量](art/V13-arch.md)
+
 ## I · 独立呆毛
 
 [发顶对照](http://127.0.0.1:4126/crest.html)　[动态回摆](http://127.0.0.1:4126/crest.html#motion)　[透明单层](http://127.0.0.1:4126/crest.html#solo)　[24 秒视频](output/LinF-crest/crestMotion.mp4)　[单层 PNG](output/LinF-crest/crestLayer.png)

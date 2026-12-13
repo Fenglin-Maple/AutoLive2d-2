@@ -1,3 +1,4 @@
+import { archPose } from './arch-study.js'
 import { bakeGravity } from './gravity-study.js'
 import { bowPose } from './bow-study.js'
 import { lockPose } from './sidelock-study.js'
@@ -144,6 +145,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  arch: { label: '俯仰', ticks: ['低头左转', '左右歪头', '右转抬头'], bake: () => archPose },
   crest: { label: '呆毛', ticks: ['侧转低头', '换向', '急停回弹'], bake: bakeGravity },
   gravity: { label: '重力', ticks: ['斜低头', '左右急停', '回正'], bake: bakeGravity },
   bow: { label: '俯视', ticks: ['左侧低头', '正中换向', '右侧抬起'], bake: () => bowPose },
@@ -362,6 +364,8 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('crestControls', 'crestStand', '低头起翘', 0, 100, '%', 'rig')
+slider('inkControls', 'templeGuard', '鬓发遮挡修正', 0, 100, '%', 'rig')
 slider('crestControls', 'crestLift', '呆毛弧高', 0, 100, '%', 'rig')
 slider('crestControls', 'crestCurl', '发梢卷曲', -100, 100, '%', 'rig')
 slider('crestControls', 'crestSpring', '呆毛回弹', 0, 100, '%', 'rig')
@@ -538,6 +542,7 @@ function refreshLook() {
   mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
   for (const key of lookFlags) by(key).checked = rig[key]
   const disabled = {
+    crestStand: !rig.crestFree,
     crestLift: !rig.crestFree,
     crestCurl: !rig.crestFree,
     crestSpring: !rig.crestFree,
@@ -616,6 +621,8 @@ function refresh() {
     'templeFill',
     'orbitSupport',
     'sideGravity',
+    'crestStand',
+    'templeGuard',
     'crestLift',
     'crestCurl',
     'crestSpring',
@@ -1024,7 +1031,7 @@ function framing() {
     return { ...view, zoom: view.zoom * (solo ? 1.82 : 1.38), panY: view.panY - (solo ? 571 : 520) }
   }
   if (mode !== 'sweep') return view
-  if (['sidelock', 'bow', 'gravity'].includes($('#beat').value) && closeView)
+  if (['sidelock', 'bow', 'gravity', 'arch'].includes($('#beat').value) && closeView)
     return { ...view, zoom: view.zoom * 1.53, panY: view.panY + 207 }
   if ($('#beat').value === 'whorl' && closeView)
     return { ...view, zoom: view.zoom * 1.98, panY: view.panY + 365 }

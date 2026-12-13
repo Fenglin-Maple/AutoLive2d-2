@@ -106,6 +106,8 @@ export const newRig = () => ({
   templeFill: 0,
   orbitSupport: 0,
   sideGravity: 0,
+  crestStand: 0,
+  templeGuard: 0,
   crestFree: false,
   crestLift: 0.65,
   crestCurl: 0,
@@ -193,6 +195,8 @@ export function parseRig(data) {
       'templeFill',
       'orbitSupport',
       'sideGravity',
+      'crestStand',
+      'templeGuard',
     ])
       if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)

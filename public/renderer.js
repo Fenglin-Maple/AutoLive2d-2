@@ -56,6 +56,7 @@ function shaders(gl) {
       'rootArc',
       'whorlGain',
       'sideRelief',
+      'templeGuard',
       'bowTurn',
       'templeFill',
       'lockDepth',
@@ -318,6 +319,7 @@ export async function createRenderer(canvas) {
     gl.uniform1f(u.whorlGain, rig.partingLight !== false && (a || b) ? (rig.partingDepth ?? 0) : 0)
     const sideRelief = (rig.templeDepth ?? 0) * smooth(0.01, 1, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
     gl.uniform1f(u.sideRelief, sideRelief)
+    gl.uniform2f(u.templeGuard, rig.templeGuard ?? 0, smooth(0.005, 0.39, Math.hypot(a, pose.z)))
     gl.uniform1f(u.templeFill, rig.templeFill ?? 0)
     gl.uniform2f(u.bowTurn, opening(-1, a, b, rig), opening(1, a, b, rig))
     gl.uniform2f(u.turn, a, b)

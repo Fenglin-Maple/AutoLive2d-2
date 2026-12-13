@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核呆毛与鬓发 J
+
+- 用[专用对照](http://127.0.0.1:4126/arch.html)检查低头和左右鬓发。分别看合成、遮挡标记和单独外束，不要只看面部合成的不透明度。I 与 J 共用 [arch-study.js](../public/arch-study.js) 的相机与输入。
+- 先运行 `node --test test/arch.test.mjs test/crest.test.mjs test/server.test.mjs`，再运行 `npm test`。覆盖固定段、倾角、极限卷曲、回弹、两组 480 帧轨迹和绑定读取。
+- 用 `npm run export` 选择「呆毛起翘 PNG」「鬓发遮挡 PNG」「起翘同轨 MP4」。分别保存为本机 `output/LinF-arch/` 下的 `arch.png`、`templeInk.png`、`archMotion.mp4`。后两列外束有透明通道，检查前不能铺背景或缩放。
+- `node scripts/check-arch.mjs output/LinF-arch/arch.png output/LinF-arch/templeInk.png` 验证角度、原尺寸定格与遮挡。省略图片参数可仅测量几何。[制作记录](../art/V13-arch.md)列出取样范围与结果。
+
 ## 复核独立呆毛 I
 
 1. [发顶对照](http://127.0.0.1:4126/crest.html)检查 H、I、隐藏和单层效果。回放时比较有无回弹。重点看发梢经过发饰和斜仰时的发根。工作室单独验证图层选择、九点修形、撤销、隐藏和重载。

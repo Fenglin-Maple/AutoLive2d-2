@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 呆毛与鬓发</title>
+    <link rel="stylesheet" href="/comparison.css" />
+    <link rel="stylesheet" href="/hair-study.css" />
+    <link rel="icon" href="/icon.svg" />
+    <style>
+      #player canvas {
+        height: clamp(265px, min(46vw, 100dvh - 328px), 569px);
+        object-position: bottom;
+      }
+      #keys,
+      .options {
+        flex-wrap: wrap;
+      }
+      #adjust input[type='range'] {
+        min-width: 112px;
+        max-width: 206px;
+        flex: 1;
+      }
+      #adjust output {
+        min-width: 34px;
+      }
+      .options {
+        padding-top: 10px;
+        margin-top: 9px;
+      }
+      #keys {
+        gap: 4px;
+      }
+      #player #keys button {
+        padding: 6px 8px;
+      }
+      @media (max-width: 600px) {
+        #player .stage canvas {
+          height: clamp(226px, 72vw, 375px);
+        }
+      }
+      #player.solo figure {
+        background-color: #dbe5f5;
+        background-image: repeating-conic-gradient(#eef4fe 0% 25%, transparent 0% 50%);
+        background-size: 28px 28px;
+      }
+      #adjust input[type='range'] {
+        min-width: 90px;
+      }
+    </style>
+  </head>
+  <body data-pair="arch">
+    <main class="speech">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>呆毛与鬓发</h1>
+        <nav aria-label="构图">
+          <button id="crest" aria-pressed="true">发根特写</button><button id="head">完整头部</button
+          ><button id="L">左鬓</button><button id="R">右鬓</button>
+        </nav>
+        <a href="/">返回工作室</a>
+      </header>
+      <section id="player" aria-label="I 与 J 同姿势对照">
+        <div class="stage">
+          <figure>
+            <canvas id="old" aria-label="I 独立呆毛" width="1080" height="1080"></canvas>
+            <figcaption><b>I · 独立呆毛</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" aria-label="J 呆毛与鬓发" width="1080" height="1080"></canvas>
+            <figcaption><b>J · 呆毛与鬓发</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">0.94 / 8.00 s</output>
+            <input
+              id="time"
+              type="range"
+              min="0"
+              max="799"
+              step="1"
+              value="94"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="motion" />动态回摆</label>
+            <label><input type="checkbox" id="mask" />标出遮挡</label>
+            <label title="左鬓或右鬓特写时可选"><input type="checkbox" id="solo" />只看外束</label>
+          </div>
+          <div id="adjust" class="options">
+            <label for="crestStand">低头起翘</label
+            ><input id="crestStand" type="range" min="0" max="100" value="100" /><output id="crestStandValue"
+              >100%</output
+            >
+            <label for="templeGuard">鬓发遮挡修正</label
+            ><input id="templeGuard" type="range" min="0" max="100" value="100" /><output
+              id="templeGuardValue"
+              >100%</output
+            >
+            <button id="reset">恢复默认</button><button id="save">保存对照图</button>
+          </div>
+        </aside>
+      </section>
+      <div id="notes" role="status">正在加载同姿势对照…</div>
+    </main>
+    <script type="module" src="./arch-view.js"></script>
+  </body>
+</html>

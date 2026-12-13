@@ -184,6 +184,53 @@ export function projectCrest(h, capAt, rig, pose) {
       mid = mix(ink[j], ink[j + 1], v * end - j)
     return { x, y, nx: dy * k, ny: -dx * k, blend, l, top, r, bottom, mid }
   })
+  const stand = (rig.crestStand ?? 0) * ease(b)
+  // The attached portion (rows 0..8) shares the cap projection. Ease
+  // sharply up after the joint, then release most lift towards the tip.
+  if (stand) {
+    const path = rows.map((r, i) => {
+      const joint = r.blend === 1 ? null : unroll(follow(mix(r.l, r.r, 0.5), mix(r.top, r.bottom, 0.5)))
+      const q = Math.max(0, i - 8),
+        d = q - 2.85 * (1 - Math.exp(-q / 2.85))
+      const rise = 42 * (1 - Math.exp(-d / 14.25)) * (1 - 0.78 * ease((d - 15) / 73))
+      const x = r.x + r.nx * (0.5 - r.mid),
+        y = r.y + r.ny * (0.5 - r.mid)
+      return {
+        x: joint ? mix(joint[0], x, r.blend) : x,
+        y: (joint ? mix(joint[1], y, r.blend) : y) - rise,
+        rise,
+      }
+    })
+    // Fair only the short transition between the projected cap and
+    // the free arc. All vertices at this station share the same shift.
+    for (let i = 9; i < rows.length; i++) {
+      const p = path[i],
+        w = ease((i - 8) / 13) * (1 - ease((i - 38) / 21))
+      let dx = 0,
+        dy = 0,
+        total = 0
+      if (w > 0)
+        for (let k = -12; k <= 12; k++) {
+          const weight = 13 - Math.abs(k)
+          const other = path[Math.max(0, i + k)]
+          dx += weight * (other.x - p.x)
+          dy += weight * (other.y - p.y)
+          total += weight
+        }
+      const x = total ? (w * dx) / total : 0,
+        y = (total ? (w * dy) / total : 0) - p.rise
+      const before = path[i - 1],
+        after = path[Math.min(i + 1, path.length - 1)]
+      const slope = Math.atan2(before.y - after.y, before.x - after.x)
+      const original = Math.atan2(before.y + before.rise - after.y - after.rise, before.x - after.x)
+      const angle = (slope - original) * 0.55 * ease((i - 8) / 11) * (1 - ease((i - 19) / 10)) * stand
+      rows[i].rot = angle
+      rows[i].cx = p.x * h.c - (p.y + p.rise) * h.s
+      rows[i].cy = p.x * h.s + (p.y + p.rise) * h.c
+      rows[i].sx = stand * (h.c * x - h.s * y)
+      rows[i].sy = stand * (h.s * x + h.c * y)
+    }
+  }
   return (X, Y, u, v) => {
     const f = v * crest.m,
       j = Math.min(crest.m - 1, Math.floor(f)),
@@ -194,9 +241,18 @@ export function projectCrest(h, capAt, rig, pose) {
       if (!r.blend) return pos
       const x = r.x + r.nx * (u - r.mid),
         y = r.y + r.ny * (u - r.mid)
-      return pos
+      const point = pos
         ? [mix(pos[0], h.c * x - h.s * y, r.blend), mix(pos[1], h.s * x + h.c * y, r.blend)]
         : [h.c * x - h.s * y, h.s * x + h.c * y]
+      if (r.sx !== undefined) {
+        const dx = point[0] - r.cx,
+          dy = point[1] - r.cy
+        const c = Math.cos(r.rot) - 1,
+          s = Math.sin(r.rot)
+        point[0] += r.sx + c * dx - s * dy
+        point[1] += r.sy + s * dx + c * dy
+      }
+      return point
     }
     if (j === f) return sample(r)
     const p = sample(r),

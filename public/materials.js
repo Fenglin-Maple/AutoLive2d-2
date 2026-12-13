@@ -75,6 +75,7 @@ uniform vec3 layer; // depth, arch, signed crossing family
 uniform float rootArc;
 uniform float whorlGain;
 uniform float sideRelief;
+uniform vec2 templeGuard; // lock priority, turn-dependent ink emphasis
 uniform vec2 bowTurn;
 uniform float templeFill;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
@@ -204,7 +205,7 @@ vec4 solid(vec3 color,float a){return vec4(color*a,a);}
 void main(){
  vec2 texUV=effect==89?(uv*1254.-vec2(${crestCrop[0]}.,0.))/vec2(${crestCrop[2]}.,${crestCrop[3]}.):uv;
  vec4 col=texture(art,texUV);
- float bank=0., rolloff=0.,halfWidth=0.;
+ float bank=0., rolloff=0.,halfWidth=0.,templeBody=0.;
  float alongLock=clamp((uv.y*1254.-${rootRow}.)/${forkRow-rootRow}.,0.,1.);
  float archWeight=4.*alongLock*(1.-alongLock);
  float relief=sideRelief*archWeight*archWeight;
@@ -250,6 +251,23 @@ void main(){
       if(orbital.w<0.)sides.x=mix(sides.x,band.y-11.,reach);
       else sides.y=mix(sides.y,band.x+11.,reach);
    }
+   // The front arch and its backing reuse the same brush. Their
+   // separate bank coordinates must not turn this outline translucent.
+   if(layer.z==1. && templeGuard.x>0.){
+     float ribbon=smoothstep(229.,325.,point.y)*(1.-smoothstep(917.,968.,point.y));
+     templeBody=templeGuard.x*ribbon;
+     float inkWeight=templeBody*templeGuard.y;
+     float guard=inkWeight*(1.-smoothstep(444.,719.,point.y));
+     if(orbital.w>0.)sides.x-=guard*3.3;
+     else sides.y+=guard*1.7;
+     if(debugPass==0&&shade<.5&&shell==0.){
+        vec4 sharp=texture(art,uv,-.56);
+        vec4 soft=textureLod(art,uv,3.3);
+        float body=inkWeight*smoothstep(.9,1.,min(soft.a,sharp.a));
+        vec3 ink=max(vec3(0.),soft.rgb-sharp.rgb);
+        col.rgb=mix(col.rgb,clamp(sharp.rgb-.25*ink,vec3(0.),vec3(col.a)),body);
+     }
+   }
    float dx=min(point.x-sides.x,sides.y-point.x);
    float aa=max(.65,.57*fwidth(dx));
    col*=sides.z*smoothstep(-aa,aa,dx);
@@ -290,7 +308,7 @@ void main(){
    if(layer.z>0.&&shade<.5){
      float behind=(texture(lockDepth,gl_FragCoord.xy*.5/vec2(textureSize(lockDepth,0)))[ch]-.5)*224.;
      float hide=smoothstep(-2.,14.,behind-depth);
-     float cover=rolloff*hairStyle.x*hide;
+     float cover=rolloff*hairStyle.x*hide*(1.-templeBody);
      if(hairStyle.z>0.)col.rgb=mix(col.rgb,col.a*vec3(.99,.12,.39),cover);
      else col*=1.-cover;
    }
@@ -304,6 +322,13 @@ void main(){
    if(layer.z==1. && relief>0.) a*=1.-.93*relief*smoothstep(.6,1.,st.x);
    vec3 cool=mix(vec3(.91,.95,.99),vec3(.69,.78,.92),st.x);
    vec3 rim=mix(col.rgb,col.a*vec3(.59,.74,.91),.35);
+   if(layer.z==1. && templeBody>0.) {
+     // The wall should take its tint from inside the lock. Sampling
+     // alternating ink and fill at adjacent edge rows creates stripes.
+     vec4 fill=textureLod(art,uv+vec2(orbital.w*8./1254.,0.),2.7);
+     vec3 paint=fill.rgb/max(.01,fill.a);
+     rim=mix(rim,col.a*paint,templeBody*templeGuard.y*smoothstep(.6,.96,fill.a));
+   }
    colorOut=vec4(rim*cool,col.a)*a;
    return;
  }
