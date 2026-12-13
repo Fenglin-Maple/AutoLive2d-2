@@ -1,5 +1,5 @@
 import { lockTable } from './fringe.js'
-import { lipUV, mouthShape } from './mouth.js'
+import { lipUV } from './mouth.js'
 import { rest, newRig } from './rig.js'
 import { frame, parts, clamp, mix, smooth } from './rig.js'
 import { ink } from './ink.js'
@@ -50,6 +50,7 @@ function shaders(gl) {
       'orbital',
       'eyePass',
       'pinSlide',
+      'articulation',
       'depthCue',
       'gaze',
     ].map((name) => [name, gl.getUniformLocation(p, name)]),
@@ -215,8 +216,9 @@ export async function createRenderer(canvas) {
       gl.bindTexture(gl.TEXTURE_2D, assets.ink.tex)
       put(tile)
     }
-    const mouth = mouthShape(pose, rig)
     const get = frame(pose, rig)
+    const mouth = get.lips
+    gl.uniform4f(u.articulation, mouth.open, mouth.pout, mouth.pressure, rig.lipDepth ?? 1)
     const eyes = get.orbits
     const ridge = get(meshes.find((p) => p.id === 'bridge'))(0.5, 0.677)
     gl.uniform3f(u.bridge, ...ridge, rig.groups.bridge?.hidden ? 0 : 1)

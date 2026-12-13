@@ -2,12 +2,12 @@ import { samples } from './sweep.js'
 import { rest, clamp, mix, smooth, Spring } from './rig.js'
 export const vowels = [
   ['闭', { mouth: 0, smile: 0.21, round: 0, tongue: 0 }],
-  ['A', { mouth: 0.9, smile: 0.41, round: 0.05, tongue: -0.18 }],
-  ['I', { mouth: 0.25, smile: 0.94, round: 0, tongue: 0.16 }],
+  ['A', { mouth: 0.96, smile: 0.29, round: 0.05, tongue: -0.18 }],
+  ['I', { mouth: 0.29, smile: 0.62, spread: 0.91, round: 0, tongue: 0.16 }],
   ['U', { mouth: 0.32, smile: 0.04, round: 0.95, tongue: 0.28 }],
-  ['E', { mouth: 0.45, smile: 0.7, round: 0.07, tongue: 0.36 }],
-  ['O', { mouth: 0.76, smile: 0.17, round: 0.86, tongue: -0.22 }],
-]
+  ['E', { mouth: 0.48, smile: 0.51, spread: 0.62, round: 0.07, tongue: 0.36 }],
+  ['O', { mouth: 0.67, smile: 0.19, round: 0.87, tongue: -0.22 }],
+].map(([key, value]) => [key, { spread: 0, press: 0, slide: 0, corner: 0, ...value }])
 export const expressions = [
   ['自然', {}],
   ['笑眼', { l: 0, r: 0, mouth: 0.58, smile: 1, brow: 0.32 }],
@@ -36,7 +36,25 @@ export function preset(i) {
     ...rest(),
     ...expressions[i][1],
   }
-  return { l, r, mouth, brow, smile, round, tongue, gx, gy, arch, corner, cheek, squintL, squintR }
+  return {
+    spread: 0,
+    slide: 0,
+    press: 0,
+    l,
+    r,
+    mouth,
+    brow,
+    smile,
+    round,
+    tongue,
+    gx,
+    gy,
+    arch,
+    corner,
+    cheek,
+    squintL,
+    squintR,
+  }
 }
 // The tracked six seconds have an authored one-second lead-in and settle.
 export function sweep(seconds) {
@@ -152,6 +170,7 @@ export class Motion {
   fineLock = new Spring()
   bounce = new Spring()
   torsoSpring = new Spring()
+  jaw = 0
   trackingX = 0
   trackingY = 0
   torso = 0
@@ -190,26 +209,38 @@ export class Motion {
       'squintL',
       'squintR',
       'cheek',
+      'press',
+      'spread',
+      'slide',
     ]) {
       const eye = key === 'l' || key === 'r'
       const goal = (target[key] ?? 0) * (eye ? 1 - auto : 1)
-      const rate = eye
-        ? goal < p[key]
-          ? 84
-          : 42
-        : key === 'gx' || key === 'gy'
-          ? speed * 1.76
-          : key === 'cheek'
-            ? speed * 0.57
-            : key === 'arch' || key === 'brow'
-              ? speed * 0.78
-              : key === 'mouth'
-                ? speed * 1.75
-                : speed
+      const rate =
+        key === 'press'
+          ? speed * 2.6
+          : key === 'spread'
+            ? speed * 1.35
+            : eye
+              ? goal < p[key]
+                ? 84
+                : 42
+              : key === 'gx' || key === 'gy'
+                ? speed * 1.76
+                : key === 'cheek'
+                  ? speed * 0.57
+                  : key === 'arch' || key === 'brow'
+                    ? speed * 0.78
+                    : key === 'mouth'
+                      ? speed * 1.75
+                      : speed
       p[key] = mix(p[key], goal, 1 - Math.exp(-dt * rate))
       if (Math.abs(p[key] - goal) < 0.0005) p[key] = goal
     }
     const damp = (value, goal, rate) => mix(value, goal, 1 - Math.exp(-dt * rate))
+    // A closure may complete before the mandible settles. Send the
+    // transient offset through the same pose packet as the lip parameters.
+    this.jaw = damp(this.jaw, p.mouth, p.mouth > this.jaw ? 22 : 16)
+    p.jawLag = clamp(this.jaw - p.mouth, -0.26, 0.33)
     this.trackingX = damp(this.trackingX, p.x, 8)
     this.trackingY = damp(this.trackingY, p.y, 9)
     p.followEyeX = clamp((target.x - this.trackingX) * 0.47, -0.44, 0.44)

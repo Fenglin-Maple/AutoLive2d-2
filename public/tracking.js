@@ -26,6 +26,14 @@ export function mapFace(info, zero, gain = 1, mirror = true) {
     z: clamp(-dir * (roll - zero.roll) * 2.5 * gain, -1, 1),
     l: mirror ? l : r,
     r: mirror ? r : l,
+    press: clamp(
+      Math.max(
+        ((b.mouthClose || 0) - 0.025) * 2.45,
+        (avg('mouthPressLeft', 'mouthPressRight') - 0.08) * 2.15,
+      ),
+    ),
+    spread: clamp(avg('mouthStretchLeft', 'mouthStretchRight') * 2.18),
+    slide: clamp((mirror ? 1 : -1) * ((b.jawRight || 0) - (b.jawLeft || 0)) * 2.7, -1, 1),
     mouth: clamp(((b.jawOpen || 0) - (zero.jaw || 0) - 0.012) * 2.45),
     round: clamp((b.mouthPucker || 0) * 1.65 + (b.mouthFunnel || 0) * 1.4),
     smile: clamp(0.18 + smile * 1.28 - frown * 1.8, -0.8, 1),

@@ -37,10 +37,11 @@
     }
   </style>
   <main>
-    <header><b>LinF V6　/　九点检查</b><span id="msg">正在绘制…</span><button>保存九宫格 PNG</button></header>
+    <header><b>LinF V7　/　九点检查</b><span id="msg">正在绘制…</span><button>保存九宫格 PNG</button></header>
     <canvas width="2400" height="2400"></canvas>
   </main>
   <script type="module">
+    import { storedRig } from './version.js'
     import { newRig, parseRig, rest } from './rig.js'
     import { createRenderer } from './renderer.js'
     const sheet = document.querySelector('canvas'),
@@ -49,15 +50,7 @@
     canvas.width = canvas.height = 800
     const msg = document.querySelector('#msg')
     try {
-      const rig = parseRig(
-        JSON.parse(
-          (localStorage.getItem('lin-rig-v6') ??
-            localStorage.getItem('lin-rig-v5') ??
-            localStorage.getItem('lin-rig-v4') ??
-            null) ||
-            'null',
-        ) || newRig(),
-      )
+      const rig = parseRig(storedRig() || newRig())
       const render = await createRenderer(canvas)
       for (let i = 0; i < 9; i++) {
         const x = (i % 3) - 1,

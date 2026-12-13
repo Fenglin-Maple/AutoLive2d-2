@@ -1,7 +1,7 @@
 {
   "name": "lin-studio",
   "private": true,
-  "version": "0.6.0",
+  "version": "0.7.0",
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
@@ -11,6 +11,7 @@
     "psd": "node scripts/psd.mjs",
     "calibrate": "node scripts/calibrate.mjs",
     "check:stack": "node scripts/check-stack.mjs",
+    "fit:speech": "node scripts/fit-speech.mjs",
     "fit:eyes": "node scripts/fit-orbit.mjs",
     "fit": "node scripts/fit-head.mjs && node scripts/validate-head.mjs",
     "validate:head": "node scripts/validate-head.mjs",

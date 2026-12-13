@@ -46,7 +46,7 @@ test('changing iris projection is independent of eyelid closure and left-right s
       assert.ok(projected > ratio(sample({}, { ...newRig(), depthCue: 0 }), 'iris') + 0.12)
     }
   const g = parseRig(old.newRig())
-  assert.equal(g.version, 6)
+  assert.equal(g.version, newRig().version)
   assert.equal(g.depthCue, 1)
   assert.throws(() => parseRig({ ...g, emote: 1.26 }))
 })

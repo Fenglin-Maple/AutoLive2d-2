@@ -7,8 +7,8 @@ function ease(t) {
 
 // Art corrections in the unrolled camera plane. Leave the shared seven-view
 // solve and its validation set untouched. The local y function stays monotone.
-export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1) {
-  const skull = fittedHead(a, b, z, bob, jawOpen, hair)
+export function makeHead(a, b, z, bob, jawOpen, hair = true, softness = 1, hinge = null) {
+  const skull = fittedHead(a, b, z, bob, jawOpen, hair, hinge)
   const { minY, maxY, world } = skull
   const side = ease((Math.abs(a) - 0.12) / 0.88)
   const nod = ease(b) * (0.71 + 0.29 * side) * softness

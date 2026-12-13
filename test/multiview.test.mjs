@@ -106,5 +106,5 @@ test('the 180-sample reference trace scrubs deterministically including secondar
   assert.ok(seek(3.6).x > 0.85)
   assert.ok(seek(6.2).y < -0.65)
   assert.ok(Math.abs(seek(3.5).torsoX) > 1)
-  assert.equal(parseRig(previous()).version, 6)
+  assert.equal(parseRig(previous()).version, newRig().version)
 })

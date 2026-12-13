@@ -1,5 +1,7 @@
+import { castJawShadow } from './jaw.js'
+import { rigVersion } from './version.js'
 import { orbitState, eyeMesh } from './orbit.js'
-import { mouthShape } from './mouth.js'
+import { mouthShape, oralProject } from './mouth.js'
 import { projectHair } from './fringe.js'
 import { parts } from './parts.js'
 import { makeHead } from './volume.js'
@@ -19,6 +21,10 @@ export const rest = () => ({
   l: 1,
   r: 1,
   mouth: 0,
+  jawLag: 0,
+  spread: 0,
+  press: 0,
+  slide: 0,
   smile: 0.24,
   brow: 0,
   gx: 0,
@@ -60,7 +66,9 @@ export const rest = () => ({
 })
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
-  version: 6,
+  version: rigVersion,
+  jawDrive: 1,
+  lipDepth: 1,
   depthCue: 1,
   emote: 1,
   plane: 1,
@@ -77,7 +85,13 @@ export const newRig = () => ({
 export const gridSize = 5
 export const neutralKey = () => ({ dx: 0, dy: 0, w: 1, h: 1, offset: Array(gridSize * gridSize * 2).fill(0) })
 export function parseRig(data) {
-  if (![1, 2, 3, 4, 5, 6].includes(data?.version) || typeof data.groups !== 'object' || !data.groups)
+  if (
+    !Number.isInteger(data?.version) ||
+    data.version < 1 ||
+    data.version > rigVersion ||
+    typeof data.groups !== 'object' ||
+    !data.groups
+  )
     throw Error('格式不符')
   const out = newRig()
   const num = (n, min, max) => {
@@ -87,6 +101,10 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 7) {
+    out.jawDrive = num(data.jawDrive, 0, 1.25)
+    out.lipDepth = num(data.lipDepth, 0, 1.25)
+  }
   if (data.version >= 6) {
     out.depthCue = num(data.depthCue, 0, 1.25)
     out.emote = num(data.emote, 0, 1.25)
@@ -158,7 +176,8 @@ export function frame(pose, rig) {
     up = Math.max(0, -b),
     down = Math.max(0, b)
   const trim = (rig.trim ?? 0.83) * smooth(0.08, 1.04, Math.abs(a))
-  const h = makeHead(a, b, z, bob, mouth, !rig.groups.cap?.hidden, rig.contour)
+  const lips = mouthShape(pose, rig)
+  const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge)
   const drift = pose.sway * rig.physics,
     tip = (pose.tip ?? 0) * rig.physics,
     swing = (pose.swing ?? 0) * rig.physics,
@@ -169,7 +188,7 @@ export function frame(pose, rig) {
     lean = pose.torsoRoll ?? 0
   const sail = (pose.sail ?? 0) * rig.physics
   const eyes = orbitState(h, a, b, pose, rig)
-  const lips = mouthShape(pose, rig)
+  const oral = oralProject(h, lips, rig)
   function strand(side, t) {
     const key = side < 0 ? 'lagL' : 'lagR',
       s = 1 - t
@@ -201,8 +220,7 @@ export function frame(pose, rig) {
     if (id === 'face') return (X, Y, u, v) => h.face(u, v)
     if (id === 'chin') return (X, Y, u, v) => h.underside(u, v)
     if (id === 'shadow') {
-      const [midX, midY] = h.world(43 * a, h.maxY)
-      return (X, Y, u, v) => [midX * 0.5 + X, midY + v * 123 - 22 - 0.00085 * X * X + X * h.s * 0.44]
+      return castJawShadow(model(parts.find((p) => p.id === 'face')), h.tx + 23 * a + 6 * z, part.n)
     }
     if (role === 'body')
       return (X, Y) => {
@@ -340,18 +358,20 @@ export function frame(pose, rig) {
       const cheekX = mix(cx, e.x + side * 15 * e.sx, 0.46),
         cheekY = mix(cy, e.y + 64 * e.sy, 0.57)
       return (X, Y, u, v) =>
-        h.world(cheekX + (u - 0.5) * 151 * (1 - 0.34 * side * a), cheekY + (v - 0.5) * 123 - 15 * e.cheek)
-    }
-    if (role === 'mouth') {
-      const [cx, cy] = h.anchor('lip')
-      return (X, Y, u, v) => {
-        const [lx, ly] = lips.point(id, u, v)
-        return h.world(
-          cx + lx * (1 - 0.18 * a * a) - 0.00121 * a * lx * lx - ly * (0.13 - 0.067 * b) * a,
-          cy + ly * (1 - 0.19 * b * b) - lx * 0.115 * a * b - lx * lx * 0.00083 * b,
+        h.world(
+          cheekX +
+            (u - 0.5) * 151 * (1 - 0.34 * side * a) +
+            side * (5 * lips.broad - 6 * lips.pout) +
+            0.18 * lips.hinge.slide,
+          cheekY +
+            (v - 0.5) * 123 -
+            15 * e.cheek +
+            0.31 * lips.hinge.travel -
+            5.8 * lips.broad +
+            side * 2.2 * (pose.corner || 0),
         )
-      }
     }
+    if (role === 'mouth') return oral(id)
     if (id === 'hand')
       return (X, Y, u, v) => {
         const { side, rot, raise, hx, hy } = pose
@@ -387,6 +407,8 @@ export function frame(pose, rig) {
     }
   }
   model.orbits = eyes
+  model.lips = lips
+  model.head = h
   return model
 }
 export class Spring {

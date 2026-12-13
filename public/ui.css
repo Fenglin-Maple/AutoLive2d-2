@@ -1181,3 +1181,21 @@ dialog p:last-child {
     font-size: 16px;
   }
 }
+#sampleTrack #beat {
+  width: auto;
+  font-size: 13px;
+  font-weight: 500;
+  color: #315ccf;
+  height: 31px;
+  padding: 3px 23px 3px 9px;
+  background-color: white;
+}
+#sampleTrack h2 {
+  margin-bottom: 9px;
+}
+#pose .line:has(a) {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 9px;
+}

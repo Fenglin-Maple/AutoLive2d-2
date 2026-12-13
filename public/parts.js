@@ -41,7 +41,7 @@ function uniform(id, label, uv) {
 }
 uniform('body', '水手服与肩部', [0, 108, 1448, 1086])
 uniform('neck', '颈部', [620, 0, 828, 111])
-add('身体', 'shadow', '下巴投影', 'ink', [-215, 650, 430, 178], [0, 0, 4, 4], 20, 10, { effect: 3, clip: 4 })
+add('身体', 'shadow', '下巴投影', 'ink', [-215, 650, 430, 178], [0, 0, 4, 4], 48, 10, { effect: 3, clip: 4 })
 for (const [side, key, cn] of sides) {
   const box = [-386, 185, 237, 1156]
   add(
@@ -109,16 +109,18 @@ for (const [side, key, cn] of sides) {
 add('脸部', 'nose', '鼻尖高光', 'ink', [-24, 587, 48, 48], [0, 0, 96, 96], 6, 6, { clip: 1 })
 
 for (const [id, name, atlas, uv, extra = {}] of [
-  ['lip', '口腔内壁', 'oralatlas', [90, 160, 423, 372], { write: 16, strip: true }],
-  ['tongue', '舌头', 'oralatlas', [621, 194, 916, 389], { clip: 16 }],
-  ['teeth', '上齿', 'oralatlas', [89, 683, 424, 764], { clip: 16 }],
+  ['shelf', '唇下 · 柔影', 'ink', [0, 0, 4, 4], { effect: 70 }],
+  ['lip', '口腔内壁', 'oralatlas', [90, 160, 423, 372], { write: 16, strip: true, effect: 74 }],
+  ['tongue', '舌头', 'oralatlas', [621, 194, 916, 389], { clip: 16, effect: 75 }],
+  ['teeth', '上齿', 'oralatlas', [89, 683, 424, 764], { clip: 16, effect: 73 }],
   ['lowerTeeth', '下齿', 'oralatlas', [618, 738, 919, 831], { clip: 16 }],
+  ['shadeMouth', '口腔 · 咬合暗部', 'ink', [0, 0, 4, 4], { clip: 16, effect: 71 }],
   ['seal', '闭口唇线', 'lipatlas', [120, 230, 389, 305], { strip: true }],
   ['outline', '上唇 · 开口', 'lipatlas', [91, 710, 420, 798], { strip: true }],
-  ['lipLower', '下唇 · 开口', 'lipatlas', [600, 703, 939, 896], { strip: true }],
+  ['lipLower', '下唇 · 开口', 'lipatlas', [600, 703, 939, 896], { strip: true, effect: 72 }],
   ['gloss', '下唇 · 柔光', 'lipatlas', [614, 235, 915, 350]],
 ])
-  add('嘴部', id, name, atlas, [-60, 652, 120, 85], uv, extra.strip ? 48 : 22, 8, {
+  add('嘴部', id, name, atlas, [-60, 652, 120, 85], uv, extra.strip || id === 'shadeMouth' ? 48 : 22, 8, {
     role: 'mouth',
     clip: 1,
     ...extra,

@@ -16,8 +16,8 @@ test('mandible has a return surface when pitching up, and is foreshortened when 
 })
 test('each editable part has a unique, independently addressable 5x5 shape', () => {
   const ids = parts.map((p) => p.id)
-  assert.equal(new Set(ids).size, 71)
-  assert.equal(parts.filter((p) => p.group !== '身体').length, 67)
+  assert.equal(new Set(ids).size, 73)
+  assert.equal(parts.filter((p) => p.group !== '身体').length, 69)
   const all = newRig()
   for (const id of ids) all.groups[id] = { hidden: false, shapes: { 4: { ...neutralKey(), dx: 24 } } }
   const shifted = frame(rest(), parseRig(all)),
@@ -32,7 +32,7 @@ test('each editable part has a unique, independently addressable 5x5 shape', () 
     turn: 1,
     groups: { lip: { shapes: { 4: neutralKey() } } },
   })
-  assert.equal(old.version, 6)
+  assert.equal(old.version, newRig().version)
   assert.ok(old.groups.lip.shapes[4])
 })
 test('iris is never squashed by closing eyelids, both eyes blink independently', () => {

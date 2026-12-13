@@ -37,6 +37,7 @@ uniform vec3 bridge;
 uniform vec4 orbital;
 uniform int eyePass;
 uniform float pinSlide;
+uniform vec4 articulation;
 uniform float depthCue;
 uniform vec2 gaze;
 out vec4 colorOut;
@@ -171,8 +172,9 @@ void main(){
    a*=1.-.31*smoothstep(.54,.97,y)-lighting.z*(.18*x*lighting.x+.08*turn.x*x);
    col=solid(mix(vec3(.92,.565,.568),vec3(.99,.825,.805),smoothstep(.02,.55,y)),a);
  }else if(effect==3){
-   float a=(1.-smoothstep(.105,.51,y))*(1.-smoothstep(.26,.53,abs(x)));
-   col=solid(vec3(.68,.30,.34),a*.40);
+   float a=(1.-smoothstep(.10,.61,y))*(1.-smoothstep(.27,.55,abs(x)));
+   a*=smoothstep(.0,.065,y);
+   col=solid(vec3(.73,.337,.365),a*.385);
  }else if(effect==4){
    float r=length(st*2.-1.);
    float stripes=smoothstep(.83,1.,cos(st.x*55.+st.y*20.));
@@ -235,6 +237,28 @@ void main(){
    col=solid(vec3(.53,.175,.20),clamp(line*profile*.95+col.a*.37,0.,1.));
  }else if(effect==52){
    col=solid(vec3(.78,.29,.29),min(1.,1.38*col.a));
+ }
+ // Stencil-clipped mouth surfaces share a single upper/lower envelope.
+ if(effect==70){
+   float r=dot(vec2(x,(y-.46)*2.4),vec2(x,(y-.46)*2.4));
+   float opacity=exp(-4.2*r)*(.128+.078*articulation.y);
+   col=solid(vec3(.89,.39,.35),opacity);
+ }else if(effect==71){
+   float inset=.195*(1.-smoothstep(.015,.205,y));
+   float side=smoothstep(.43,1.,abs(x))*(.19+.12*turn.x*x);
+   float bottom=.065*smoothstep(.76,.98,y);
+   col=solid(vec3(.246,.053,.135),clamp(inset+side+bottom,.0,.65)*(.79+.21*articulation.w));
+ }else if(effect==72){
+   float glint=exp(-pow(abs((y-.73)*8.),2.)-pow(abs((x+.24*lighting.x)*3.5),2.));
+   col+=solid(vec3(1.,.86,.84),glint*.68*(1.-col.a));
+ }else if(effect==73){
+   float r=smoothstep(.18,.89,abs(x))*(.74+.26*turn.x*x);
+   col.rgb*=1.-r*vec3(.105,.146,.108);
+ }else if(effect==74){
+   col.rgb*=1.-(.08+.08*turn.x*x)*smoothstep(.2,.9,abs(x));
+ }else if(effect==75){
+   col.rgb*=1.-vec3(.095,.128,.10)*smoothstep(.3,1.,abs(x-.19*turn.x));
+   col.rgb+=vec3(.046,.025,.021)*col.a;
  }
  if(eyePass>0){
    // Evaluate in the unrolled head frame so the bridge and orbital rim

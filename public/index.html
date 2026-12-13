@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <title>Lin Studio · LinF V6</title>
+    <title>Lin Studio · LinF V7</title>
     <link rel="icon" href="/icon.svg" />
     <link rel="stylesheet" href="/ui.css" />
     <script src="/icons.js" defer></script>
@@ -75,7 +75,11 @@
               </h2>
               <div id="sampleTrack" hidden>
                 <h2>
-                  回放片段<label class="toggle"><input id="beat" type="checkbox" />表情演示</label>
+                  回放片段<select id="beat" aria-label="回放片段">
+                    <option value="turn">参考转头</option>
+                    <option value="act">表情演示</option>
+                    <option value="talk">口型与下颌</option>
+                  </select>
                 </h2>
                 <div class="sampleRow">
                   <button id="samplePlay" title="暂停转头" aria-label="暂停转头">
@@ -108,9 +112,14 @@
                 面部表情<label class="toggle"><input id="blink" type="checkbox" checked />自动眨眼</label>
               </h2>
               <div class="expressions"></div>
-              <a href="/gaze.html" class="link" target="_blank"
-                ><i data-lucide="scan-eye"></i>眼神与遮挡对照</a
-              >
+              <div class="line">
+                <a href="/speech.html" class="link" target="_blank"
+                  ><i data-lucide="audio-lines"></i>口型与下颌对照</a
+                >
+                <a href="/gaze.html" class="link" target="_blank"
+                  ><i data-lucide="scan-eye"></i>眼神与遮挡对照</a
+                >
+              </div>
               <div id="faceSliders"></div>
               <details>
                 <summary>视线、挑眉、提腮与口型</summary>
@@ -153,7 +162,7 @@
             </section>
             <section>
               <h2>
-                <span>部件调整 <small class="count">71 层</small></span
+                <span>部件调整 <small class="count">73 层</small></span
                 ><label class="toggle"><input id="mesh" type="checkbox" checked />显示网格</label>
               </h2>
               <div class="line">
@@ -180,11 +189,11 @@
               <h2>转动与轮廓</h2>
               <div id="amplitude"></div>
               <p>
-                眼鼻层次控制虹膜圆度、遮挡和眼窝阴影。刘海层距控制发束的前后距离和投影。脸型修正收拢耳前轮廓，低头时让下巴更圆润。
+                下颌联动改变开口时下巴的转动，口腔纵深改变侧转时的遮挡。眼鼻层次控制虹膜圆度、遮挡和眼窝阴影。刘海层距控制发束的前后距离和投影。脸型修正收拢耳前轮廓，低头时让下巴更圆润。
               </p>
             </section>
             <section>
-              <h2>绑定文件 <span class="count">V6</span></h2>
+              <h2>绑定文件 <span class="count">V7</span></h2>
               <div class="line">
                 <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
                 ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>

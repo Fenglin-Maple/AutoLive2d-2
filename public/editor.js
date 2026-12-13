@@ -1,3 +1,5 @@
+import { bakeSpeech } from './speech.js'
+import { fileStem, storedRig, storageKey } from './version.js'
 import { bakeSweep, bakeActing } from './motion.js'
 import { groupNames } from './parts.js'
 import { clamp, rest, newRig, parseRig, neutralKey, parts, keys } from './rig.js'
@@ -45,13 +47,7 @@ function toast(text) {
   toastTimer = setTimeout(() => (el.hidden = true), 2600)
 }
 try {
-  rig = parseRig(
-    JSON.parse(
-      localStorage.getItem('lin-rig-v6') ??
-        localStorage.getItem('lin-rig-v5') ??
-        localStorage.getItem('lin-rig-v4'),
-    ) || newRig(),
-  )
+  rig = parseRig(storedRig() || newRig())
 } catch {
   toast('绑定读取失败，已用内置模型')
 }
@@ -83,7 +79,7 @@ function snapshot() {
 }
 function save() {
   try {
-    localStorage.setItem('lin-rig-v6', JSON.stringify(rig))
+    localStorage.setItem(storageKey, JSON.stringify(rig))
   } catch {
     $('#saved').textContent = '保存失败，请导出文件'
   }
@@ -123,7 +119,7 @@ let playback,
   lastTick = 0,
   previousFlags = ''
 function clockUI() {
-  const label = playing ? '暂停转头' : '继续转头'
+  const label = playing ? '暂停回放' : '继续回放'
   $('#samplePlay').title = label
   $('#samplePlay').setAttribute('aria-label', label)
   $('#samplePlay').innerHTML = icon(playing ? 'pause' : 'play')
@@ -135,13 +131,16 @@ function scrub(time) {
   playTime = time
   $('#seek').value = Math.round(playTime * 100)
   $('#seek').style.setProperty('--at', (playTime / 8) * 100 + '%')
-  $('#clockRead').textContent = $('#beat').checked
-    ? '表情 · ' + time.toFixed(2) + ' s'
-    : time < 1
-      ? '转入 · ' + time.toFixed(2) + ' s'
-      : time >= 7
-        ? '回正 · ' + time.toFixed(2) + ' s'
-        : '参考 ' + (time + 15).toFixed(2) + ' s'
+  $('#clockRead').textContent =
+    $('#beat').value === 'talk'
+      ? '口型 · ' + time.toFixed(2) + ' s'
+      : $('#beat').value === 'act'
+        ? '表情 · ' + time.toFixed(2) + ' s'
+        : time < 1
+          ? '转入 · ' + time.toFixed(2) + ' s'
+          : time >= 7
+            ? '回正 · ' + time.toFixed(2) + ' s'
+            : '参考 ' + (time + 15).toFixed(2) + ' s'
 }
 $('#seek').oninput = (e) => {
   playing = false
@@ -205,10 +204,13 @@ function chooseMode(next) {
 on('[data-tab]', (el) => show(el.dataset.tab))
 on('[data-mode]', (el) => chooseMode(el.dataset.mode))
 $('#beat').onchange = () => {
-  const act = $('#beat').checked
-  $('.ticks').innerHTML = act
-    ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
-    : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
+  const choice = $('#beat').value
+  $('.ticks').innerHTML =
+    choice === 'talk'
+      ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
+      : choice === 'act'
+        ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
+        : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
   scrub(0)
 }
 on('.cam', () => {
@@ -289,13 +291,24 @@ for (const [id, name] of [
   ['cheek', '提腮'],
   ['squintL', '左眼微眯'],
   ['squintR', '右眼微眯'],
+  ['press', '闭唇力度'],
+  ['spread', '横向展唇'],
+  ['slide', '下颌侧移'],
   ['gx', '视线 X'],
   ['gy', '视线 Y'],
   ['brow', '抬眉'],
   ['round', '圆唇'],
   ['tongue', '舌位'],
 ])
-  slider('eyes', id, name, ['round', 'cheek', 'squintL', 'squintR'].includes(id) ? 0 : -100, 100)
+  slider(
+    'eyes',
+    id,
+    name,
+    ['press', 'spread', 'round', 'cheek', 'squintL', 'squintR'].includes(id) ? 0 : -100,
+    100,
+  )
+slider('amplitude', 'jawDrive', '下颌联动', 0, 125, '%', 'rig')
+slider('amplitude', 'lipDepth', '口腔纵深', 0, 125, '%', 'rig')
 slider('amplitude', 'depthCue', '眼鼻层次', 0, 125, '%', 'rig')
 slider('physics', 'emote', '表情联动', 0, 125, '%', 'rig')
 slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
@@ -399,6 +412,9 @@ function faceUI(p) {
     'smile',
     'round',
     'tongue',
+    'press',
+    'spread',
+    'slide',
     'brow',
     'gx',
     'gy',
@@ -430,7 +446,19 @@ function refresh() {
   $('#layerNote').textContent = tip
   $('#layerNote').hidden = !tip
   lightUI()
-  for (const k of ['physics', 'turn', 'tilt', 'trim', 'depthCue', 'emote', 'plane', 'contour', 'relight'])
+  for (const k of [
+    'physics',
+    'turn',
+    'tilt',
+    'trim',
+    'jawDrive',
+    'lipDepth',
+    'depthCue',
+    'emote',
+    'plane',
+    'contour',
+    'relight',
+  ])
     sliders[k](rig[k])
   sliders.gain(tracking.settings.gain)
   const s = shape()
@@ -564,7 +592,7 @@ function download(href, name) {
 }
 on('#save', () => {
   const url = URL.createObjectURL(new Blob([JSON.stringify(rig, null, 2)], { type: 'application/json' }))
-  download(url, 'LinF-v6.rig.json')
+  download(url, fileStem + '.rig.json')
   setTimeout(() => URL.revokeObjectURL(url), 5000)
 })
 on('#load', () => $('#file').click())
@@ -761,11 +789,14 @@ function update(now) {
       pose.raise = 1
     }
   } else if (mode === 'sweep') {
-    const flags = +$('#beat').checked + ':' + +$('#blink').checked + ':' + +$('#breath').checked
+    const flags = $('#beat').value + ':' + +$('#blink').checked + ':' + +$('#breath').checked
     if (flags !== previousFlags) {
-      playback = $('#beat').checked
-        ? bakeActing()
-        : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
+      playback =
+        $('#beat').value === 'talk'
+          ? bakeSpeech()
+          : $('#beat').value === 'act'
+            ? bakeActing()
+            : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
       previousFlags = flags
     }
     if (playing) scrub((playTime + (Math.max(0, now - lastTick) * playSpeed) / 1000) % 8)

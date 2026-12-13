@@ -72,7 +72,7 @@ const normals = Array.from({ length: 128 }, (_, i) => {
 // The projection of a 3D ellipse has support C·N + hypot(U·N,V·N).
 // Intersect these support lines instead of following the old visible vertices
 // past their silhouette. The contour can reveal a different patch of the skull.
-export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true) {
+export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true, hinge = null) {
   const P = (key) => p[key] || 0
   const yaw = 0.64 * a,
     pitch = 0.455 * b,
@@ -111,6 +111,15 @@ export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true) {
     const [px, py] = at(x, y, d)
     return world(px, py)
   }
+  // Prepare each displaced ellipse once rather than repeating the
+  // hinge transform for every support direction. The offline head fit
+  // continues to evaluate the unarticulated neutral volume.
+  const contours = rings.map(([h, rx, cz, rz]) => {
+    const section = hinge
+      ? hinge.section(h, rx, cz, rz)
+      : [h + band(h, 670, 766) * jawOpen * 12, rx, cz, rz, 0, 0]
+    return [...section, retreat(section[0])]
+  })
   const lines = new Float32Array(normals.length)
   let k = 0
   for (const [nx, ny] of normals) {
@@ -118,14 +127,15 @@ export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true) {
       iz = xz * nx + yz * ny,
       iy = xy * nx + yy * ny
     let limit = -1e9
-    for (const [h, rx, cz, rz] of rings) {
-      const he = h + band(h, 670, 766) * jawOpen * 12
+    for (const [he, rx, cz, rz, ry, drift, offset] of contours) {
+      const radial = rz * iz + ry * iy
       const support =
         (he - 430) * iy +
         430 * ny +
         cz * iz -
-        nx * xz * retreat(he) +
-        Math.sqrt(rx * rx * ix * ix + rz * rz * iz * iz)
+        nx * xz * offset +
+        drift * ix +
+        Math.sqrt(rx * rx * ix * ix + radial * radial)
       limit = Math.max(limit, support)
     }
     lines[k++] = limit
@@ -184,7 +194,10 @@ export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true) {
       r = a[1] + t * (b[1] - a[1])
     return world(l + u * (r - l), a[2] + t * (b[2] - a[2]))
   }
-  const chin = at(0, 764 + 12 * jawOpen + 4 * P('height'), 235 + 17 * P('chinZ') + 7 * P('lowerZ'))
+  const tipY = 764 + 4 * P('height'),
+    tipZ = 235 + 17 * P('chinZ') + 7 * P('lowerZ')
+  const tip = hinge?.section(tipY, 0, tipZ, 0)
+  const chin = tip ? at(tip[5], tip[0], tip[2]) : at(0, tipY + 12 * jawOpen, tipZ)
   // A second contour sweeps from the point of the chin toward each mandibular angle.
   // It is clipped by the skull, and moves independently from the shadow on the neck.
   function underside(u, v) {
@@ -197,7 +210,7 @@ export function projectHead(rings, p, a, b, z, bob, jawOpen, hair = true) {
   function anchor(kind, side = 0) {
     if (kind === 'eye') return at(side * (113 + P('spacing') * 5), 541 + P('eyeY') * 7, 211 + P('eyeZ') * 18)
     if (kind === 'nose') return at(0, 613 + P('noseY') * 7, 273 + P('noseZ') * 16)
-    if (kind === 'lip') return at(0, 674 + P('lipY') * 6 + 3 * jawOpen, 253 + P('lipZ') * 17)
+    if (kind === 'lip') return at(0, 674 + P('lipY') * 6 + (hinge ? 0 : 3 * jawOpen), 253 + P('lipZ') * 17)
     if (kind === 'ear') return at(side * (239 + P('earX') * 10), 550 + P('earY') * 8, -22 + P('earZ') * 20)
     if (kind === 'part') return at(0, 107 + P('partY') * 9, 162 + P('partZ') * 26)
     throw Error(kind)
