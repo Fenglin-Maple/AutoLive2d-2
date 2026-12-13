@@ -738,6 +738,9 @@ summary {
   border-radius: 12px;
   padding: 4px;
 }
+.hairPresets [data-sidelock='K'] {
+  grid-column: 1 / -1;
+}
 .segmented.hairPresets {
   display: grid;
   grid-template-columns: 1fr 1fr;

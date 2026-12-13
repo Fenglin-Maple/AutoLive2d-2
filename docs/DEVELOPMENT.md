@@ -48,6 +48,14 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核发束惯性 K
+
+1. 运行 `node --test test/inertia.test.mjs test/gravity.test.mjs test/server.test.mjs`，再运行 `npm test`。全套测试包含最大强度下 320 帧转头、俯仰和歪头叠加的三角形朝向检查。
+2. 用[同轨对照页](http://127.0.0.1:4126/inertia.html#motion)查看同一个 8 秒片段。固定相机和时刻，把三个滑杆都调为 0%，两栏应重合。恢复默认后检查急停前后、点头和斜低头。工作室回放与导出复用 [inertia-study.js](../public/inertia-study.js)。
+3. 运行 `npm run export`，在本机导出页依次点「发束惯性 PNG」和「发束惯性 MP4」。将带时间戳的文件分别整理为 `output/LinF-inertia/inertia.png` 和 `output/LinF-inertia/inertiaMotion.mp4`。视频依次展示完整头部、带标记的刘海特写和半身，每段 8 秒。
+4. 运行 `node scripts/check-inertia.mjs output/LinF-inertia/inertia.png` 检查八个定格的图像差异、几何位移及消息大小。省略路径可跳过图像检查。只测帧率收敛时用 `node --test --test-name-pattern="same head trajectory" test/inertia.test.mjs`。保持角度输入相同，排除上游面捕平滑的影响。
+5. 检查输出时另开 PowerShell，使用 `$env:PORT = '4128'` 后运行 `npm start`。在该端口打开工作室，选 K 与「发束随动」，再看同端口的 `/output?bg=green`。对照页本身不发送直播数据。[测量结果和复现命令](../art/V13-inertia.md)
+
 ## 复核呆毛与鬓发 J
 
 - 用[专用对照](http://127.0.0.1:4126/arch.html)检查低头和左右鬓发。分别看合成、遮挡标记和单独外束，不要只看面部合成的不透明度。I 与 J 共用 [arch-study.js](../public/arch-study.js) 的相机与输入。

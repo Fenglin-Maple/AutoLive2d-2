@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## K · 发束惯性
+
+[播放 J / K 对照](http://127.0.0.1:4126/inertia.html#motion)　[急转特写](http://127.0.0.1:4126/inertia.html#turn)　[半速动图](output/LinF-inertia/turn.webp)　[24 秒同轨视频](output/LinF-inertia/inertiaMotion.mp4)
+
+![急转中的同一帧，左 J、右 K。橙点标出原位置，蓝点标出 K 的发梢位置](docs/linf-inertia.png)
+
+转头时，中央刘海先跟上，眉前细丝和耳边浮发再收住。刷新工作室，在「光影 → 发束与衣领」选「K 发束惯性」，再到「参考转头 → 回放片段」选「发束随动」。停稳后保留 J 的轮廓。老绑定沿用原来的运动。[操作手册](docs/USAGE.md)　[制作与测量](art/V13-inertia.md)
+
 ## J · 呆毛与鬓发
 
 [正低头](http://127.0.0.1:4126/arch.html#down)　[左鬓](http://127.0.0.1:4126/arch.html#left)　[右鬓](http://127.0.0.1:4126/arch.html#right)　[动态回摆](http://127.0.0.1:4126/arch.html#motion)　[24 秒同轨视频](output/LinF-arch/archMotion.mp4)

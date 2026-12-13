@@ -1,3 +1,4 @@
+import { hairPreset } from '../public/whorl-study.js'
 import { templeSheets } from '../public/temple-arc.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -190,6 +191,7 @@ function checkReversals(
   templeDepth = 0,
   bow = 0,
   gravity = 0,
+  preset,
 ) {
   const settings = {
     ...rig,
@@ -211,6 +213,7 @@ function checkReversals(
     templeFill: gravity,
     orbitSupport: gravity,
     sideGravity: gravity,
+    ...preset,
     earTrim: 1.25,
     cheekVolume: 1.25,
     jawCurve: 1.25,
@@ -285,3 +288,5 @@ test('G keeps the separated fringe and far eyelids upright in rapid smiling diag
   checkReversals(1, 1, 1, 1, 1, 1))
 test('H maintains mesh orientation during fast diagonal shifts at maximum gains', () =>
   checkReversals(1, 1, 1, 1, 1, 1, 1))
+test('K preserves winding on rapid diagonal turns at maximum physics', () =>
+  checkReversals(1, 1, 1, 1, 1, 1, 1, hairPreset('K')))

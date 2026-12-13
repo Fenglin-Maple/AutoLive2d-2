@@ -1,8 +1,9 @@
+import { HeadHair, stillHeadHair } from './head-hair.js'
 import { CrestMotion } from './crest.js'
-import { TempleGravity, templeBasis } from './gravity.js'
+import { stillTemple, TempleGravity, templeBasis } from './gravity.js'
 import { ExpressionMotion } from './expression.js'
 import { GarmentMotion } from './torso.js'
-import { createStrands } from './locks-motion.js'
+import { createStrands, stillHair } from './locks-motion.js'
 import { samples } from './sweep.js'
 import { rest, clamp, mix, smooth, Spring } from './rig.js'
 export const vowels = [
@@ -165,7 +166,28 @@ export class HairChain {
   }
 }
 
+const hairChannels = [
+  ...Object.keys(stillHeadHair),
+  ...Object.keys(stillTemple),
+  ...Object.keys(stillHair),
+  'lagL1',
+  'lagL2',
+  'lagL3',
+  'lagR1',
+  'lagR2',
+  'lagR3',
+  'crestArch',
+  'crestTail',
+  'crestSway',
+  'sway',
+  'tip',
+  'swing',
+  'fringeBase',
+  'flyaway',
+  'lift',
+]
 export class Motion {
+  headHair = new HeadHair()
   crest = new CrestMotion()
   expression = new ExpressionMotion()
   clothes = new GarmentMotion()
@@ -187,6 +209,33 @@ export class Motion {
   roll = 0
   nod = 0
   last = 0
+  // Playback can seek anywhere while the live integrators are asleep.
+  // Settle them at the displayed roots, then ease out the held offsets.
+  resume(p, now) {
+    this.last = now
+    Object.assign(this.pose, p)
+    this.release = { start: now, pose: { ...p } }
+    const hold = { ...p }
+    for (let i = 0; i < 120; i++) this.advanceHair(hold, 1 / 60, now, false)
+  }
+  advanceHair(p, dt, now, idle) {
+    p.sway = this.spring.advance(p.x * 48 + p.z * 58, dt) + (idle ? Math.sin(now * 0.0019) * 4.5 : 0)
+    const move = p.x * 38 + p.z * 54
+    p.tip = this.ends.advance(move, dt * 0.72) + (idle ? Math.sin(now * 0.00163) * 5 : 0)
+    p.swing = this.fringe.advance(p.x * 32 + p.z * 36, dt * 1.37) + (idle ? Math.sin(now * 0.0026) * 2 : 0)
+    // Stiffer inner fan, a slower thin overlay. A separate state lets a
+    // change of direction pass through the layers over several frames.
+    const axis = p.x * 32 + p.z * 36
+    p.fringeBase = this.baseLock.advance(axis, dt * 1.82)
+    p.flyaway = this.fineLock.advance(axis + 0.22 * p.swing, dt * 0.94) + 0.22 * p.swing
+    p.lift = this.bounce.advance(p.y * 25, dt * 0.93)
+    for (const chain of this.braids) chain.advance(p, dt, idle)
+    for (const chain of this.longHair) chain.advance(p, dt)
+    this.crest.advance(p, dt)
+    const basis = templeBasis(p.x, p.y, p.z)
+    this.headHair.advance(p, dt, basis)
+    for (const chain of this.temples) chain.advance(p, dt, basis)
+  }
   advance(target, now, speed = 18, idle = true, blink = true) {
     const dt = clamp((now - this.last) / 1000, 0, 0.08)
     this.last = now
@@ -275,21 +324,15 @@ export class Motion {
     p.torsoRoll = this.roll * 0.86 + this.torso * 0.31
     p.sail = this.torsoSpring.advance(this.torso * 47 + this.roll * 41, dt * 1.1)
     this.clothes.advance(p, this.torso, this.nod, dt, now * 0.001, idle)
-    p.sway = this.spring.advance(p.x * 48 + p.z * 58, dt) + (idle ? Math.sin(now * 0.0019) * 4.5 : 0)
-    const move = p.x * 38 + p.z * 54
-    p.tip = this.ends.advance(move, dt * 0.72) + (idle ? Math.sin(now * 0.00163) * 5 : 0)
-    p.swing = this.fringe.advance(p.x * 32 + p.z * 36, dt * 1.37) + (idle ? Math.sin(now * 0.0026) * 2 : 0)
-    // Stiffer inner fan, a slower thin overlay. A separate state lets a
-    // change of direction pass through the layers over several frames.
-    const axis = p.x * 32 + p.z * 36
-    p.fringeBase = this.baseLock.advance(axis, dt * 1.82)
-    p.flyaway = this.fineLock.advance(axis + 0.22 * p.swing, dt * 0.94) + 0.22 * p.swing
-    p.lift = this.bounce.advance(p.y * 25, dt * 0.93)
-    for (const chain of this.braids) chain.advance(p, dt, idle)
-    for (const chain of this.longHair) chain.advance(p, dt)
-    this.crest.advance(p, dt)
-    const basis = templeBasis(p.x, p.y, p.z)
-    for (const chain of this.temples) chain.advance(p, dt, basis)
+    this.advanceHair(p, dt, now, idle)
+    if (this.release) {
+      const progress = smooth(0, 240, now - this.release.start)
+      for (const key of hairChannels) {
+        const v = mix(this.release.pose[key] ?? 0, p[key], progress)
+        p[key] = Object.hasOwn(stillHeadHair, key) ? Math.round(v * 100) / 100 : v
+      }
+      if (progress === 1) this.release = null
+    }
     if (target.hand) {
       p.hand = target.hand
       if (p.side !== target.side || p.raise < 0.02) {
@@ -379,7 +422,12 @@ export function bakeSweep(Driver = Motion, rate = 120, blink = true, idle = true
       b = (a + 1) % length,
       k = idx - Math.floor(idx)
     const p = {}
-    for (const name of Object.keys(poses[a])) p[name] = mix(poses[a][name], poses[b][name], k)
+    for (const name of Object.keys(poses[a])) {
+      const value = mix(poses[a][name], poses[b][name], k)
+      // Preserve the live precision for the 28 residuals. Arbitrary seek
+      // times would otherwise leave little headroom for the pose relay.
+      p[name] = Object.hasOwn(stillHeadHair, name) ? Math.round(value * 100) / 100 : value
+    }
     return p
   }
 }

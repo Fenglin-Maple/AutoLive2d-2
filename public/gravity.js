@@ -37,17 +37,25 @@ export function templeBasis(a, b, roll) {
   const axis = rotate(0, 1, 0)
   // Closed-form resting position under downward acceleration and the
   // restoring force towards the original lock. Also valid for still poses.
-  const rest = lengths.map((len, i) => normalized(axis[0], axis[1] + gravity / (pull[i] * len), axis[2], len))
+  const rest = equilibrium(lengths, pull, axis)
   return { rotate, axis, rest }
 }
-export class TempleGravity {
-  constructor(side) {
-    this.side = side
+function equilibrium(lengths, pull, axis) {
+  return lengths.map((len, i) => normalized(axis[0], axis[1] + gravity / (pull[i] * len), axis[2], len))
+}
+// Both temple and shorter head guides use the same length constraint.
+// Their rest directions, stiffness and damping belong to the individual lock.
+export class GuidedChain {
+  constructor(lengths, pull, damping) {
+    this.lengths = lengths
+    this.pull = pull
+    this.damping = damping
   }
-  advance(p, dt, basis = templeBasis(p.x, p.y, p.z)) {
-    const { axis, rotate, rest } = basis
-    const root = rotate(218 * this.side, -112, 157)
-    root[1] += p.bob ?? 0
+  equilibrium(axis) {
+    return equilibrium(this.lengths, this.pull, axis)
+  }
+  integrate(root, axis, rest, dt, startAxis = axis) {
+    const { lengths, pull, damping } = this
     if (!this.root) {
       this.root = root
       this.points = []
@@ -61,12 +69,14 @@ export class TempleGravity {
       h = Math.min(0.08, dt) / n
     for (let j = 1; h > 0 && j <= n; j++) {
       let joint = root.map((v, k) => this.root[k] + ((v - this.root[k]) * j) / n)
-      for (let i = 0; i < 2; i++) {
+      // Short locks can turn through a large angle in one camera frame.
+      const grow = startAxis === axis ? axis : axis.map((v, k) => startAxis[k] + ((v - startAxis[k]) * j) / n)
+      for (let i = 0; i < lengths.length; i++) {
         const { pos, v } = this.points[i],
           len = lengths[i],
-          drag = Math.exp(-(i ? 10.1 : 13.4) * h)
+          drag = Math.exp(-damping[i] * h)
         const predicted = pos.map((x, k) => {
-          const a = pull[i] * (joint[k] + len * axis[k] - x) + (k === 1 ? gravity : 0)
+          const a = pull[i] * (joint[k] + len * grow[k] - x) + (k === 1 ? gravity : 0)
           return x + (v[k] + a * h) * drag * h - joint[k]
         })
         const offset = normalized(...predicted, len)
@@ -79,6 +89,18 @@ export class TempleGravity {
       }
     }
     this.root = root
+  }
+}
+export class TempleGravity extends GuidedChain {
+  constructor(side) {
+    super(lengths, pull, [13.4, 10.1])
+    this.side = side
+  }
+  advance(p, dt, basis = templeBasis(p.x, p.y, p.z)) {
+    const { axis, rotate, rest } = basis
+    const root = rotate(218 * this.side, -112, 157)
+    root[1] += p.bob ?? 0
+    this.integrate(root, axis, rest, dt)
     // Send only motion relative to equilibrium. Rendering a second
     // viewport or seeking a recorded frame never integrates time again.
     const equilibrium = root.slice()

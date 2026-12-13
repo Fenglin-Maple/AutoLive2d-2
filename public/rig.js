@@ -1,4 +1,5 @@
 import { crest, projectCrest } from './crest.js'
+import { projectHeadHair, stillHeadHair } from './head-hair.js'
 import { stillTemple, projectGravity } from './gravity.js'
 import { projectBow } from './bow.js'
 import { projectSidelocks } from './sidelock.js'
@@ -40,6 +41,7 @@ export const rest = () => ({
   mouth: 0,
   ...stillHair,
   ...stillTemple,
+  ...stillHeadHair,
   crestArch: 0,
   crestTail: 0,
   crestSway: 0,
@@ -108,6 +110,9 @@ export const newRig = () => ({
   sideGravity: 0,
   crestStand: 0,
   templeGuard: 0,
+  bangSwing: 0,
+  fineSwing: 0,
+  earSwing: 0,
   crestFree: false,
   crestLift: 0.65,
   crestCurl: 0,
@@ -197,6 +202,9 @@ export function parseRig(data) {
       'sideGravity',
       'crestStand',
       'templeGuard',
+      'bangSwing',
+      'fineSwing',
+      'earSwing',
     ])
       if (data[key] !== undefined) out[key] = num(data[key], 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
@@ -335,6 +343,7 @@ export function frame(pose, rig) {
   const combed = curveHair(h, a, b, rig, projectHair(h, a, b, rig, pose, strand), parts)
   const bowed = projectBow(h, a, b, rig, projectSidelocks(h, a, b, rig, pose, combed))
   const hair = projectGravity(a, b, rig, pose, bowed)
+  const follow = projectHeadHair(a, b, rig, pose)
   function build(part) {
     const { id, role, side, flex } = part
     if (part.ocular) return eyeMesh(eyes, part, pose, rig)
@@ -530,7 +539,8 @@ export function frame(pose, rig) {
       id,
     } = part
     const k = blendKeys(rig.groups[id], ws)
-    const project = id === crest.id ? projectCrest(model.head, model(cap), rig, pose) : build(part)
+    const project =
+      id === crest.id ? projectCrest(model.head, model(cap), rig, pose) : follow(part, build(part))
     return (u, v) => {
       const X = x + w * u,
         Y = y + h * v

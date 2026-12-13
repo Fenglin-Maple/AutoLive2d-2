@@ -29,6 +29,8 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="inertia">发束惯性 PNG</button
+  ><button id="inertiaMotion">发束惯性 MP4</button
   ><button id="arch">呆毛起翘 PNG</button
   ><button id="templeInk">鬓发遮挡 PNG</button
   ><button id="archMotion">起翘同轨 MP4</button
@@ -79,6 +81,7 @@
     import { lockPose, lockCamera, lockBanks, drawLocks, lockSheetStops } from './sidelock-study.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest, frame } from './rig.js'
+    import { bakeInertia, inertiaCamera, inertiaStops, drawInertia } from './inertia-study.js'
     import { archPose, archCamera, inkViews, inkFocus } from './arch-study.js'
     import { bakeGravity } from './gravity-study.js'
     import { crestCamera, crestGuide, paintCrestGuide } from './crest-study.js'
@@ -280,13 +283,29 @@
       const c = out.getContext('2d')
       for (const [j, [label, t]] of bowSheetStops.entries())
         for (let n = 0; n < 2; n++)
-          crestCell(c, bowPose(t), 'crest', n, 1080 * n, j * 714, 1080, 714, label, false, true)
+          crestCell(c, bowPose(t), 'crest', n, 1080 * n, j * 714, 1080, 714, label, false, 'arch')
       await save('arch', await new Promise((ok) => out.toBlob(ok)))
     }
-    function crestCell(ctx, p, mode, n, x, y, w, h, label, guide = false, arch = false) {
-      const rig = whorlRig(arch ? (n ? 'J' : 'I') : n ? 'I' : 'H')
+    async function inertiaSheet() {
+      const out = Object.assign(document.createElement('canvas'), {
+        width: 2160,
+        height: inertiaStops.length * 896,
+      })
+      const c = out.getContext('2d'),
+        track = bakeInertia()
+      for (const [index, [label, time]] of inertiaStops.entries()) {
+        const p = track(time)
+        for (let n = 0; n < 2; n++)
+          crestCell(c, p, 'head', n, n * 1080, 896 * index, 1080, 896, label, false, 'inertia')
+      }
+      await save('inertia', await new Promise((ok) => out.toBlob(ok)))
+    }
+    function crestCell(ctx, p, mode, n, x, y, w, h, label, guide = false, study = '') {
+      const arch = study === 'arch',
+        inertia = study === 'inertia'
+      const rig = whorlRig(inertia ? (n ? 'K' : 'J') : arch ? (n ? 'J' : 'I') : n ? 'I' : 'H')
       if (n === 2) rig.groups.crest = { hidden: true, shapes: {} }
-      const o = (arch ? archCamera : crestCamera)(p, mode, w, h)
+      const o = (inertia ? inertiaCamera : arch ? archCamera : crestCamera)(p, mode, w, h)
       const scale = canvas.width / Math.max(w, h)
       const origin = {
         x: canvas.width * 0.5 + (o.x - w * 0.5) * scale,
@@ -313,7 +332,8 @@
         canvas.width / scale,
         canvas.height / scale,
       )
-      if (n === 1 && guide) paintCrestGuide(ctx, crestGuide(p, rig), o)
+      if (guide && inertia) drawInertia(ctx, p, rig, o)
+      else if (n === 1 && guide) paintCrestGuide(ctx, crestGuide(p, rig), o)
       if (n !== 3) {
         ctx.font = '600 24px Microsoft YaHei'
         ctx.fillStyle = ['#526887', '#375de3', '#537b83'][n]
@@ -322,7 +342,15 @@
         ctx.fill()
         ctx.fillStyle = '#fff'
         ctx.fillText(
-          arch ? (n ? 'J   呆毛与鬓发' : 'I   独立呆毛') : ['H   原版', 'I    独立呆毛', 'I    隐藏呆毛'][n],
+          inertia
+            ? n
+              ? 'K   发束惯性'
+              : 'J   呆毛与鬓发'
+            : arch
+              ? n
+                ? 'J   呆毛与鬓发'
+                : 'I   独立呆毛'
+              : ['H   原版', 'I    独立呆毛', 'I    隐藏呆毛'][n],
           36,
           48,
         )
@@ -513,12 +541,20 @@
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (study === 'arch') {
+      if (study === 'inertia') {
+        const track = bakeInertia()
+        pair = (t) => {
+          const p = track(t % 8),
+            mode = t < 8 ? 'head' : t < 16 ? 'close' : 'body'
+          for (let n = 0; n < 2; n++)
+            crestCell(c, p, mode, n, 960 * n, 0, 960, 1080, '', mode === 'close', 'inertia')
+        }
+      } else if (study === 'arch') {
         const dynamic = bakeGravity()
         pair = (t) => {
           const p = t < 16 ? archPose(t) : dynamic(t - 16)
           const mode = t < 8 ? 'crest' : t < 12 ? 'L' : t < 16 ? 'R' : 'head'
-          for (let n = 0; n < 2; n++) crestCell(c, p, mode, n, 960 * n, 0, 960, 1080, '', false, true)
+          for (let n = 0; n < 2; n++) crestCell(c, p, mode, n, 960 * n, 0, 960, 1080, '', false, 'arch')
         }
       } else if (study === 'crest') {
         const track = bakeGravity()
@@ -796,6 +832,8 @@
       dual: () => clip(true),
       whorl: () => hairSheet('whorl'),
       whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      inertia: inertiaSheet,
+      inertiaMotion: () => clip(true, false, false, false, 'inertia'),
       arch: archSheet,
       templeInk,
       archMotion: () => clip(true, false, false, false, 'arch'),
