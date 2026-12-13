@@ -48,6 +48,13 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核立体鬓发 F
+
+1. 打开[对照](http://127.0.0.1:4126/sidelock.html#left)，组合「标出宽度」「只看展宽」「恢复默认」与「关闭动态受光」。分别检查平转、斜低头与抬头时的内外弧线、耳廓、眼角及发饰。打开「惯性换向」看过正中时的发尖，两个滑杆归零后两栏应一致。
+2. 运行 `node --test test/sidelock.test.mjs test/performance.test.mjs test/server.test.mjs` 检查网格、预设、旧绑定和输出中继。运行 `npm test` 复核全套。用 `node scripts/check-sidelock.mjs` 读出两侧宽度、近侧五个截面的增量和最大反弯。
+3. 运行 `npm run export`，选择「鬓发分束 PNG」「鬓发分束 MP4」。本地成品分别放在 `output/LinF-sidelock/sidelock.png` 和 `output/LinF-sidelock/sidelockMotion.mp4`。前者是两列七行的原尺寸定格，后者是 24 秒 1080p60 视频。定格图用 `node scripts/check-sidelock.mjs output/LinF-sidelock/sidelock.png` 检查，跳过顶部标签，允许正面有一个通道级别的舍入差。
+4. 对照与工作室共用 [sidelock-study.js](../public/sidelock-study.js) 的 8 秒转头。涉及轨迹、横截面或着色器的改动，同时回归 [D / E](http://127.0.0.1:4126/whorl.html) 与 [C / D](http://127.0.0.1:4126/root.html#cd)。详见[本轮记录](../art/V13-sidelock.md)。
+
 ## 复核发旋 E
 
 - 打开[对照](http://127.0.0.1:4126/whorl.html#right)。勾选「标出发缝」「关闭动态受光」，检查方点相对圆点的位移。切到左右斜低头，确认后发接在细发下方。把纵深设为 0% 检查与 D 是否重合。对照页不连接工作室。

@@ -1,3 +1,4 @@
+import { lockSpan } from './sidelock.js'
 import { section, crescent } from './fringe.js'
 
 // Local comparisons only. The sign distinguishes the earlier (buried)
@@ -92,7 +93,7 @@ export function depthAxis(head) {
     b = head.place(0, 430, 1)
   return [b[0] - a[0], b[1] - a[1]]
 }
-export function fillRims(rims, data, axis, gain) {
+export function fillRims(rims, data, axis, gain, sideRelief = 0) {
   const { samples, count, vertices } = rims
   let bank = 0
   for (const strip of samples) {
@@ -102,7 +103,7 @@ export function fillRims(rims, data, axis, gain) {
         y = at(data, edge, 1)
       const dx = x - at(data, inner, 0),
         dy = y - at(data, inner, 1)
-      const r = radius * gain
+      const r = radius * gain * (1 + sideRelief * lockSpan(py * 1254) * 1.1)
       // Move half a texel under the upper bank; no hairline cracks.
       for (let j = 0; j < 2; j++) {
         let p = k + j * count * 8

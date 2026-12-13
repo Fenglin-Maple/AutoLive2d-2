@@ -29,6 +29,8 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="sidelock">鬓发分束 PNG</button
+  ><button id="sidelockMotion">鬓发分束 MP4</button
   ><button id="whorl">发旋对照 PNG</button
   ><button id="whorlMotion">发旋同轨 MP4</button
   ><button id="curve">顺弧对照 PNG</button
@@ -62,6 +64,7 @@
       sheetStops,
     } from './whorl-study.js'
     import { halfShot } from './torso.js'
+    import { lockPose, lockCamera, lockBanks, drawLocks, lockSheetStops } from './sidelock-study.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest } from './rig.js'
     import { demo, Motion } from './motion.js'
@@ -204,13 +207,20 @@
       }
       await save('curve', await new Promise((r) => out.toBlob(r)))
     }
-    function whorlPair(ctx, p, shot, w, h, trace = false, label = '') {
+    function hairPair(ctx, p, shot, w, h, study, trace = false, label = '') {
+      const side = study === 'sidelock'
       const size = canvas.width,
-        origin = whorlCamera(p, shot, size, size)
+        origin = (side ? lockCamera : whorlCamera)(p, shot, size, size)
       const ratio = w / h
-      for (const [i, style] of ['D', 'E'].entries()) {
+      for (const [i, style] of (side ? ['E', 'F'] : ['D', 'E']).entries()) {
         const x = w * i,
           settings = whorlRig(style)
+        // The opposite temple can be outside the close-up. Do not let
+        // its projected guides spill onto the neighbouring portrait.
+        ctx.save()
+        ctx.beginPath()
+        ctx.rect(x, 0, w, h)
+        ctx.clip()
         const bg = ctx.createLinearGradient(x, 0, x, h)
         bg.addColorStop(0, '#fbfcff')
         bg.addColorStop(1, '#d9e8fb')
@@ -219,9 +229,9 @@
         r.paint(p, settings, { origin })
         ctx.drawImage(canvas, (size * (1 - ratio)) / 2, 0, size * ratio, size, x, 0, w, h)
         if (trace)
-          drawParting(
+          (side ? drawLocks : drawParting)(
             ctx,
-            partingPoints(p, settings),
+            (side ? lockBanks : partingPoints)(p, settings),
             {
               scale: (origin.scale * h) / size,
               x: x + (w - h) / 2 + (origin.x * h) / size,
@@ -231,43 +241,61 @@
           )
         ctx.fillStyle = i ? '#325fe8' : '#56708e'
         ctx.beginPath()
-        ctx.roundRect(x + 20, 17, i ? 191 : 147, 47, 11)
+        ctx.roundRect(x + 20, 17, i || side ? 191 : 147, 47, 11)
         ctx.fill()
         ctx.fillStyle = '#fff'
         ctx.font = '600 25px "Microsoft YaHei",sans-serif'
-        ctx.fillText(i ? 'E   发旋纵深' : 'D   原版', x + 40, 50)
+        ctx.fillText(
+          side ? (i ? 'F   立体鬓发' : 'E   发旋纵深') : i ? 'E   发旋纵深' : 'D   原版',
+          x + 40,
+          50,
+        )
         if (label) {
           ctx.fillStyle = '#415774'
           ctx.fillText(label, x + w - 91, 50)
         }
+        ctx.restore()
       }
     }
-    async function whorlSheet() {
+    async function hairSheet(study) {
+      const side = study === 'sidelock',
+        stops = side ? lockSheetStops : sheetStops
       const out = document.createElement('canvas')
       out.width = 2160
-      out.height = 1080 * sheetStops.length
+      out.height = 1080 * stops.length
       const ctx = out.getContext('2d')
-      for (const [label, t] of sheetStops) {
-        whorlPair(ctx, whorlPose(t), 'close', 1080, 1080, false, label)
+      for (const [label, t] of stops) {
+        hairPair(
+          ctx,
+          side ? lockPose(t) : whorlPose(t),
+          side ? 'head' : 'close',
+          1080,
+          1080,
+          study,
+          false,
+          label,
+        )
         ctx.translate(0, 1080)
       }
-      await save('whorl', await new Promise((r) => out.toBlob(r)))
+      await save(study, await new Promise((r) => out.toBlob(r)))
     }
-    async function clip(dual = false, roots = false, temples = false, curves = false, whorl = false) {
+    async function clip(dual = false, roots = false, temples = false, curves = false, study = '') {
       const w = dual ? 1920 : 1080
       const h = 1080
       view.width = w
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (whorl) {
+      if (study) {
+        const side = study === 'sidelock'
         pair = (t) =>
-          whorlPair(
+          hairPair(
             c,
-            t < 16 ? whorlPose(t) : tracks.motion(t - 16),
-            t < 16 ? 'close' : 'head',
+            t < 16 ? (side ? lockPose : whorlPose)(t) : tracks.motion(t - 16),
+            t < 16 && (!side || t >= 8) ? 'close' : 'head',
             960,
             1080,
+            study,
             t >= 8 && t < 16,
           )
       } else if (curves) {
@@ -416,8 +444,8 @@
       encoder.close()
       mux.finalize()
       await save(
-        whorl
-          ? 'whorlMotion'
+        study
+          ? study + 'Motion'
           : curves
             ? 'curveMotion'
             : temples
@@ -508,8 +536,10 @@
       sheet,
       demo: () => clip(false),
       dual: () => clip(true),
-      whorl: whorlSheet,
-      whorlMotion: () => clip(true, false, false, false, true),
+      whorl: () => hairSheet('whorl'),
+      whorlMotion: () => clip(true, false, false, false, 'whorl'),
+      sidelock: () => hairSheet('sidelock'),
+      sidelockMotion: () => clip(true, false, false, false, 'sidelock'),
       curve: curveSheet,
       curveMotion: () => clip(true, false, false, true),
       temples: templeSheet,

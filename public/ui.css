@@ -738,6 +738,10 @@ summary {
   border-radius: 12px;
   padding: 4px;
 }
+.segmented.hairPresets {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
 .segmented button {
   flex: 1;
   padding: 9px 0;

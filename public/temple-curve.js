@@ -100,7 +100,7 @@ export function traceLock(point, side, trace = sideTrace) {
   })
 }
 
-function interp(list, row) {
+export function interp(list, row) {
   const u = clamp((row - 200) / 40, 0, list.length - 1)
   const i = Math.min(list.length - 2, Math.floor(u)),
     t = u - i

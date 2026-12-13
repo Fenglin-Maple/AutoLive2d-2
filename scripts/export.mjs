@@ -20,6 +20,8 @@ const formats = {
   dual: 'mp4',
   roots: 'png',
   temples: 'png',
+  sidelock: 'png',
+  sidelockMotion: 'mp4',
   whorl: 'png',
   whorlMotion: 'mp4',
   curve: 'png',
@@ -45,7 +47,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET') {
       const file =
         paths[path] ||
-        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v(?:[1-9]|10|11|12)\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|fringe-fit|root-arc|temple-arc|temple-curve|whorl|whorl-study|root-study|temple-curve-view|strand|hair-study|orbit|orbitfit|sweep|torso|wardrobe|turns|expression|dialogue|look|lift|neck-band|neck-pass|profile|portrait|radiance|studio-light|proof)\.js)$/.test(
+        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v(?:[1-9]|10|11|12)\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|fringe-fit|root-arc|temple-arc|temple-curve|whorl|sidelock|sidelock-study|whorl-study|root-study|temple-curve-view|strand|hair-study|orbit|orbitfit|sweep|torso|wardrobe|turns|expression|dialogue|look|lift|neck-band|neck-pass|profile|portrait|radiance|studio-light|proof)\.js)$/.test(
           path,
         )
           ? 'public' + path

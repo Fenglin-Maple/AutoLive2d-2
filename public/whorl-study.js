@@ -43,7 +43,9 @@ export function hairPreset(id) {
     templeDetails: true,
     templeCurve: id === 'C' ? 0 : 1,
     templeFall: id === 'C' ? 0 : 1,
-    partingDepth: id === 'E' ? 1 : 0,
+    partingDepth: id === 'E' || id === 'F' ? 1 : 0,
+    templeWidth: id === 'F' ? 1 : 0,
+    templeDepth: id === 'F' ? 1 : 0,
   }
 }
 export function whorlRig(id) {

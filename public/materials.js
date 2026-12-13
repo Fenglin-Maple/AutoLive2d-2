@@ -1,3 +1,4 @@
+import { rootRow, forkRow } from './sidelock.js'
 import {radiance} from './radiance.js'
 import { atlasHeight } from './wardrobe.js'
 export const vertex = `#version 300 es
@@ -71,6 +72,7 @@ uniform sampler2D lockDepth;
 uniform vec3 layer; // depth, arch, signed crossing family
 uniform float rootArc;
 uniform float whorlGain;
+uniform float sideRelief;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
@@ -198,6 +200,9 @@ vec4 solid(vec3 color,float a){return vec4(color*a,a);}
 void main(){
  vec4 col=texture(art,uv);
  float bank=0., rolloff=0.,halfWidth=0.;
+ float alongLock=clamp((uv.y*1254.-${rootRow}.)/${forkRow-rootRow}.,0.,1.);
+ float archWeight=4.*alongLock*(1.-alongLock);
+ float relief=sideRelief*archWeight*archWeight;
  vec2 across=vec2(1.,0.);
  if(lockId>=0) {
    vec2 point=uv*1254.;
@@ -243,6 +248,14 @@ void main(){
    float yaw=.64*turn.x;
    float crown=min(halfWidth*.31,1.45*layer.y)*(1.-bank*bank)*(1.-bank*bank);
    float depth=cos(yaw)*(layer.x+crown)+sin(yaw)*bank*min(98.,halfWidth)*.78;
+   // On the buried side the rounded forehead strand can cross the
+   // thin edge. Use the same depth correction in the rim and color passes.
+   if(abs(layer.z)==1. && relief>0.) {
+     float lateral=clamp(.74*(1.+orbital.w*bank),0.,1.);
+     float mound=sin(3.14159*lateral);
+     float near=clamp(-turn.x*orbital.w,0.,1.);
+     depth+=relief*(layer.z>0.?((5.+10.*near)*mound*mound+7.*near):3.);
+   }
    int ch=int(abs(layer.z)) - 1;
    if(shade>1.5){
      float feather=1.-smoothstep(.80,1.,abs(bank));
@@ -264,6 +277,7 @@ void main(){
    // front. Avoid an orphaned stroke when the other lock comes forward.
    float tip=smoothstep(.04,2.8,st.y);
    float a=alpha*tip*.84*smoothstep(.025,.61,length(turn));
+   if(layer.z==1. && relief>0.) a*=1.-.93*relief*smoothstep(.6,1.,st.x);
    vec3 cool=mix(vec3(.91,.95,.99),vec3(.69,.78,.92),st.x);
    vec3 rim=mix(col.rgb,col.a*vec3(.59,.74,.91),.35);
    colorOut=vec4(rim*cool,col.a)*a;
@@ -284,6 +298,11 @@ void main(){
      vec2 away=pixel*vec2(-lighting.x*lighting.z*10.-turn.x*4.,-9.);
      float contact=textureLod(castMap,at-away,1.9).a;
      col.rgb*=1.-contact*vec3(.12,.074,.034)*lighting.z;
+     if(sideRelief>0. && debugPass==0){
+       vec2 outward=orbital.w*vec2(cos(.385*roll),-sin(.385*roll));
+       float occlusion=textureLod(castMap,at-outward*pixel*11.,1.75).g;
+       col.rgb*=1.-occlusion*sideRelief*lighting.z*vec3(.19,.14,.08);
+     }
    }
    if(effect==88)col.rgb=mix(col.rgb,vec3(.98,.19,.40)*col.a,.81);
  }else if(effect==1){
@@ -510,12 +529,32 @@ void main(){
     float fade=rolloff*hairStyle.y*lighting.z*smoothstep(1.,11.,halfWidth);
     col.rgb=clamp(col.rgb+tint*fade*col.a,vec3(0.),vec3(col.a));
  }
+ // A rounded bank from the painted seam into the outer side wisps.
+ if(layer.z==1. && relief>0. && debugPass==0){
+   float q=clamp(.74*(1.+orbital.w*bank),0.,1.);
+   vec2 axis=orbital.w*across;
+   float aim=dot(axis,lighting.xy)-turn.x*orbital.w*.45;
+   float s=q-clamp(.39+.18*aim,.20,.62);
+   float bright=hairStyle.y*.095*exp(-35.*s*s);
+   float rim=.091*exp(-26.*q*q)+.082*smoothstep(.62,.94,q);
+   vec3 tint=vec3(.90,.98,1.)*bright-vec3(1.,.79,.38)*rim;
+   col.rgb=clamp(col.rgb+tint*lighting.z*relief*col.a,vec3(0.),vec3(col.a));
+ }
  if(under>0 && thickness>0. && debugPass==0) {
     vec2 uvScreen=gl_FragCoord.xy*.5/vec2(textureSize(castMap,0));
     vec2 shift=pixel*vec2(-lighting.x*lighting.z*8.-turn.x*5.,-7.+3.*turn.y);
     vec3 nearMask=textureLod(castMap,uvScreen-.5*shift,.26).rgb;
     vec3 farMask=textureLod(castMap,uvScreen-shift,1.12).rgb;
     float contact=.53*nearMask[under-1]+.47*farMask[under-1];
+    if(relief>0. && layer.z==-1.){
+      // G contains the foreground sidelocks alone. Cast inward across
+      // the actual moving contour, including roll and manual cage edits.
+      vec2 toward=orbital.w*vec2(cos(.385*roll),-sin(.385*roll));
+      vec2 along=pixel*(toward*(12.+3.*turn.x*orbital.w)+vec2(0.,6.));
+      float ao=.56*textureLod(castMap,uvScreen+along*.49,.98).g
+              +.44*textureLod(castMap,uvScreen+along,2.0).g;
+      col.rgb*=1.-relief*lighting.z*ao*vec3(.226,.159,.075);
+    }
     // The old casting channel can also belong to the lock this
     // surface just passed. Release that shadow across the near bank.
     float reveal=layer.z<0.?hairStyle.x*rolloff*smoothstep(-.18,.52,bank*turn.x):0.;

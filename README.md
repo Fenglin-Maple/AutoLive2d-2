@@ -18,6 +18,14 @@ npm run models
 npm start
 ```
 
+## 鬓发 F · 从额角绕到耳前
+
+[比较 E 和 F](http://127.0.0.1:4126/sidelock.html#left)　[反向](http://127.0.0.1:4126/sidelock.html#right)　[左下](http://127.0.0.1:4126/sidelock.html#leftdown)　[右下](http://127.0.0.1:4126/sidelock.html#rightdown)　[24 秒视频](output/LinF-sidelock/sidelockMotion.mp4)　[七组定格](output/LinF-sidelock/sidelock.png)
+
+![左列 E，右列 F。观察眼尾上方的发束宽度、与刘海的交界和耳前收尖](docs/linf-sidelock.png)
+
+F 继承 E 的发旋和 D 的鬓发主弧。转头时两侧从额角逐渐展宽，中段最明显，接近发尖分叉时回到原宽。鬓发有各自的弧面、投影和回摆。在工作室「光影 → 发束与衣领」选择「F 立体鬓发」。预设 E 和已有绑定保留原样。[操作与对照](docs/USAGE.md)　[制作和测量记录](art/V13-sidelock.md)
+
 ## 发旋 E · 从额前到头顶
 
 [左转对照](http://127.0.0.1:4126/whorl.html#left)　[右转对照](http://127.0.0.1:4126/whorl.html#right)　[斜低头](http://127.0.0.1:4126/whorl.html#diagonal)　[24 秒视频](output/LinF-whorl/whorlMotion.mp4)　[七组定格](output/LinF-whorl/whorl.png)

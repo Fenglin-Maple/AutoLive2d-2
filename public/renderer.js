@@ -53,6 +53,7 @@ function shaders(gl) {
       'hairStyle',
       'rootArc',
       'whorlGain',
+      'sideRelief',
       'lockDepth',
       'receive',
       'pixel',
@@ -306,6 +307,8 @@ export async function createRenderer(canvas) {
     // Use exactly the baseline shader path at zero yaw, as the mesh does.
     gl.uniform1f(u.rootArc, a === 0 ? 0 : (rig.rootArc ?? 0))
     gl.uniform1f(u.whorlGain, rig.partingLight !== false && (a || b) ? (rig.partingDepth ?? 0) : 0)
+    const sideRelief = (rig.templeDepth ?? 0) * smooth(0.01, 1, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
+    gl.uniform1f(u.sideRelief, sideRelief)
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
     gl.uniform1f(u.thickness, rig.plane ?? 1)
@@ -527,7 +530,7 @@ export async function createRenderer(canvas) {
             gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0)
           }
           if (volume > 0 && part.rims) {
-            const strips = fillRims(part.rims, data, axis, volume)
+            const strips = fillRims(part.rims, data, axis, volume, overlapGroup[id] === 1 ? sideRelief : 0)
             gl.uniform1f(u.shell, -1)
             gl.bufferData(gl.ARRAY_BUFFER, strips, gl.DYNAMIC_DRAW)
             for (let i = 0; i < 4; i++) gl.drawArrays(gl.TRIANGLE_STRIP, i * part.rims.count, part.rims.count)
