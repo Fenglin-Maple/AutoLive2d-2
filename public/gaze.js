@@ -1,9 +1,9 @@
-import { createRenderer } from './renderer.js'
+import { createRenderer } from './v6/renderer.js'
 import { createRenderer as previous } from './v5/renderer.js'
-import { parts, newRig } from './rig.js'
+import { parts, newRig } from './v6/rig.js'
 import { newRig as previousRig, parts as oldParts } from './v5/rig.js'
-import { bakeActing, bakeSweep } from './motion.js'
-import { studies, orbitFit } from './orbitfit.js'
+import { bakeActing, bakeSweep } from './v6/motion.js'
+import { studies, orbitFit } from './v6/orbitfit.js'
 const $ = (id) => document.getElementById(id)
 const press = (e, on) => e.setAttribute('aria-pressed', String(on))
 const setStatus = (s) => ($('notes').textContent = s)
