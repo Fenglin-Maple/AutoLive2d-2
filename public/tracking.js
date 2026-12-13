@@ -1,5 +1,6 @@
+import { SampleClock, tuning } from './capture-settings.js'
 import { clamp, rest } from './rig.js'
-export function mapFace(info, zero, gain = 1, mirror = true) {
+export function mapFace(info, zero, gain = 1, mirror = true, expression = 1) {
   const { yaw, pitch, roll, b } = info
   const dir = mirror ? -1 : 1
   const avg = (a, c) => ((b[a] || 0) + (b[c] || 0)) / 2
@@ -15,7 +16,7 @@ export function mapFace(info, zero, gain = 1, mirror = true) {
     return (mirror ? 1 : -1) * (R - L)
   }
   const tension = (i) => clamp((pair('eyeSquint')[i] - 0.06) * 1.42 + 0.52 * pair('cheekSquint')[i])
-  return {
+  const mapped = {
     cheek: clamp(avg('cheekSquintLeft', 'cheekSquintRight') * 1.5 + 0.36 * smile),
     squintL: tension(mirror ? 0 : 1),
     squintR: tension(mirror ? 1 : 0),
@@ -53,6 +54,15 @@ export function mapFace(info, zero, gain = 1, mirror = true) {
       1,
     ),
   }
+  // Keep head angles, blinks and eye direction independent of expressivity.
+  if (expression !== 1) {
+    for (const key of ['cheek', 'squintL', 'squintR', 'press', 'spread', 'mouth', 'round'])
+      mapped[key] = clamp(mapped[key] * expression)
+    for (const key of ['arch', 'corner', 'slide', 'brow'])
+      mapped[key] = clamp(mapped[key] * expression, -1, 1)
+    mapped.smile = clamp(0.18 + (mapped.smile - 0.18) * expression, -0.8, 1)
+  }
+  return mapped
 }
 export function mapHand(h, mirror) {
   const d = (i) => Math.hypot(h[i].x - h[0].x, h[i].y - h[0].y)
@@ -68,7 +78,12 @@ export function mapHand(h, mirror) {
     rot: clamp(Math.atan2((mirror ? -1 : 1) * (h[9].x - h[0].x), h[0].y - h[9].y), -0.68, 0.68),
   }
 }
-export function tracker(video, status) {
+export function tracker(
+  video,
+  status,
+  settings = { mirror: true, withHand: false, ...tuning() },
+  preview = null,
+) {
   let worker,
     stream,
     last,
@@ -82,14 +97,16 @@ export function tracker(video, status) {
     started = false,
     session = 0,
     timer = 0,
-    prevTime = -1
-  const settings = { mirror: true, withHand: false, gain: 1 }
-  const release = () => {
+    prevTime = -1,
+    clock
+  function release() {
     started = false
     session++
+    preview?.reset()
     prevTime = -1
     clearInterval(timer)
     if (callback) video.cancelVideoFrameCallback(callback)
+    callback = 0
     worker?.terminate()
     worker = null
     stream?.getTracks().forEach((t) => t.stop())
@@ -109,8 +126,9 @@ export function tracker(video, status) {
   }
   function tick() {
     if (!started || busy || !worker || video.readyState < 2 || prevTime === video.currentTime) return
-    prevTime = video.currentTime
     const now = performance.now()
+    if (!clock.accept(now, settings.fps)) return
+    prevTime = video.currentTime
     busy = true
     const w = worker
     createImageBitmap(video)
@@ -119,7 +137,15 @@ export function tracker(video, status) {
           image.close()
           return
         }
-        w.postMessage({ type: 'frame', image, t: now, withHand: settings.withHand }, [image])
+        try {
+          w.postMessage(
+            { type: 'frame', image, t: now, withHand: settings.withHand, preview: preview?.mode },
+            [image],
+          )
+        } catch (e) {
+          image.close()
+          throw e
+        }
       })
       .catch((e) => {
         if (worker === w) fail(e.message)
@@ -130,63 +156,99 @@ export function tracker(video, status) {
     zero = { yaw: last.yaw, pitch: last.pitch, roll: last.roll, jaw: last.b.jawOpen }
     return true
   }
-  async function start() {
+  function updateSettings() {
+    if (last && zero) result = mapFace(last, zero, settings.gain, settings.mirror, settings.expression)
+    if (!settings.withHand) gesture = null
+  }
+  function constraints() {
+    return { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: settings.fps } }
+  }
+  function updateRate() {
+    // The scheduler still enforces the cap if the driver cannot switch
+    // modes, e.g. a fixed-rate virtual camera.
+    const track = stream?.getVideoTracks()[0]
+    if (track?.applyConstraints) track.applyConstraints(constraints()).catch(() => {})
+  }
+  function accept(data) {
+    busy = false
+    const now = performance.now()
+    if (data.info) {
+      last = data.info
+      lastFace = now
+      if (!zero) calibrate()
+      result = mapFace(last, zero, settings.gain, settings.mirror, settings.expression)
+    }
+    if (settings.withHand && data.hand) {
+      lastHand = now
+      gesture = mapHand(data.hand, settings.mirror)
+    }
+    preview?.update(data, now)
+    if (!started) return
+    status(
+      'ready',
+      now - lastFace < 500 && last
+        ? '面部追踪中' + (settings.withHand && gesture && now - lastHand < 200 ? ' · 已检测到手' : '')
+        : '等待面部入镜',
+    )
+  }
+  async function start(open = (opts) => navigator.mediaDevices.getUserMedia(opts)) {
     if (started) return
     started = true
+    clock = new SampleClock()
+    preview?.reset()
     const current = ++session
     status('loading', '正在请求摄像头…')
     try {
-      const media = await navigator.mediaDevices.getUserMedia({
+      const media = await open({
         audio: false,
-        video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+        video: constraints(),
       })
       if (current !== session) {
         media.getTracks().forEach((t) => t.stop())
         return
       }
       stream = media
-      stream.getVideoTracks()[0].onended = () => fail('摄像头已断开')
+      stream.getVideoTracks()[0].onended = () => {
+        if (current === session) fail('摄像头已断开')
+      }
       video.srcObject = stream
       await video.play()
       if (current !== session) return
       status('loading', '正在载入本地模型…')
       worker = new Worker('/vision-worker.js')
-      worker.onerror = (e) => fail(e.message || '本地追踪器启动失败')
+      worker.onerror = (e) => {
+        if (current === session) fail(e.message || '本地追踪器启动失败')
+      }
       worker.onmessage = ({ data }) => {
-        if (data.type === 'error') return fail(data.message)
-        if (data.type === 'ready') {
-          status('ready', '请正视镜头')
-          if (video.requestVideoFrameCallback) {
-            const next = () => {
-              if (current === session) {
+        try {
+          if (current !== session) return
+          if (data.type === 'error') return fail(data.message)
+          if (data.type === 'ready') {
+            preview?.reset(data.lines)
+            status('ready', '请正视镜头')
+            let lastCallback = -Infinity
+            if (video.requestVideoFrameCallback) {
+              const next = () => {
+                if (current !== session) return
+                lastCallback = performance.now()
                 tick()
                 callback = video.requestVideoFrameCallback(next)
               }
+              next()
             }
-            next()
+            // An offscreen source can lose compositor callbacks. Do not
+            // sample it from two clocks when the native loop is running.
+            timer = setInterval(() => {
+              if (performance.now() - lastCallback > 90) tick()
+            }, 16)
+            return
           }
-          // An invisible preview can stop receiving compositor callbacks.
-          timer = setInterval(tick, 40)
-          return
+          accept(data)
+        } catch (e) {
+          if (current === session) fail(e.message)
+        } finally {
+          data.frame?.close()
         }
-        busy = false
-        const now = performance.now()
-        if (data.info) {
-          last = data.info
-          lastFace = now
-          if (!zero) calibrate()
-          result = mapFace(last, zero, settings.gain, settings.mirror)
-        }
-        if (data.hand) {
-          lastHand = now
-          gesture = mapHand(data.hand, settings.mirror)
-        }
-        status(
-          'ready',
-          now - lastFace < 500 && last
-            ? '面部追踪中' + (settings.withHand && gesture && now - lastHand < 200 ? ' · 已检测到手' : '')
-            : '等待面部入镜',
-        )
       }
       worker.postMessage({ type: 'init' })
     } catch (e) {
@@ -212,6 +274,8 @@ export function tracker(video, status) {
     read,
     calibrate,
     settings,
+    updateSettings,
+    updateRate,
     get active() {
       return started
     },

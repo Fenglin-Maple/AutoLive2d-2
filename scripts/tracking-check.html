@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <title>Lin Studio · 面捕预览测试</title>
+  <style>
+    body {
+      font: 15px system-ui;
+      background: #f4f7ff;
+      color: #243955;
+      margin: 22px;
+    }
+    canvas {
+      width: min(42vw, 456px);
+      height: auto;
+      border-radius: 10px;
+      background: #000;
+      margin-right: 10px;
+    }
+    #live {
+      position: absolute;
+      left: -1000px;
+    }
+  </style>
+  <h2>本地面捕测试</h2>
+  <p>输入为两张公开样本，使用画布模拟摄像头。测试只展示黑底识别点。</p>
+  <input id="toggle" type="checkbox" hidden autocomplete="off" />
+  <canvas id="live" width="640" height="480"></canvas>
+  <canvas id="face" width="640" height="480"></canvas>
+  <canvas id="hand" width="640" height="480"></canvas>
+  <main></main>
+  <button hidden id="export">保存黑底测试示例</button>
+  <script type="module">
+    import { tracker, mapFace, mapHand } from './tracking.js'
+    import { trackingPreview } from './tracking-preview.js'
+    import { tuning } from './capture-settings.js'
+    const input = /* SAMPLES */ []
+    const out = (text) => {
+      const p = document.createElement('p')
+      p.textContent = text
+      document.querySelector('main').append(p)
+    }
+    const check = (ok, message) => {
+      if (!ok) throw Error(message)
+    }
+    const samples = await Promise.all(
+      input.map(async (src) => {
+        const img = new Image()
+        img.src = src
+        await img.decode()
+        return img
+      }),
+    )
+    const source = Object.assign(document.createElement('canvas'), { width: 640, height: 480 })
+    const video = Object.assign(document.createElement('video'), { muted: true, playsInline: true })
+    const canvas = document.querySelector('#live')
+    const toggle = document.querySelector('#toggle')
+    const rate = document.createElement('span')
+    const options = { ...tuning(), withHand: false, mirror: true }
+    const preview = trackingPreview(canvas, toggle, rate, options)
+    let index = 0,
+      stage = 0,
+      done = false,
+      camera
+    function paint() {
+      const img = samples[index],
+        width = (480 * img.width) / img.height
+      const ctx = source.getContext('2d')
+      ctx.fillStyle = '#262e47'
+      ctx.fillRect(0, 0, 640, 480)
+      ctx.drawImage(img, 320 - width / 2, 0, width, 480)
+    }
+    const timer = setInterval(paint, 33)
+    const deadline = setTimeout(() => finish('FAIL · 阶段 ' + stage + ' 超时'), 20000)
+    function finish(text) {
+      if (done) return
+      done = true
+      clearInterval(timer)
+      clearTimeout(deadline)
+      camera.stop()
+      out(text)
+      if (text === 'PASS') {
+        const button = document.querySelector('#export')
+        button.hidden = false
+        button.onclick = () => {
+          const output = Object.assign(document.createElement('canvas'), { width: 800, height: 400 })
+          const ctx = output.getContext('2d')
+          ctx.fillStyle = '#000'
+          ctx.fillRect(0, 0, 800, 400)
+          ctx.drawImage(document.querySelector('#face'), 205, 0, 230, 230, 0, 0, 400, 400)
+          ctx.drawImage(document.querySelector('#hand'), 80, 0, 480, 480, 400, 0, 400, 400)
+          const a = document.createElement('a')
+          a.download = 'linf-tracking.png'
+          a.href = output.toDataURL()
+          a.click()
+        }
+      }
+    }
+    const open = () => {
+      paint()
+      return source.captureStream(30)
+    }
+    function pixels() {
+      const rgba = canvas.getContext('2d').getImageData(0, 0, 640, 480).data
+      let count = 0
+      for (let k = 0; k < rgba.length; k += 4) if (rgba[k] + rgba[k + 1] + rgba[k + 2] > 8) count++
+      return count
+    }
+    function process(data, now) {
+      preview.update(data, now)
+      if (stage === 0 && data.info) {
+        const src = mapFace(data.info, { yaw: 0, pitch: 0, roll: 0 })
+        check(Object.keys(data.info.b).length === 52 && Object.values(src).every(Number.isFinite), '表情参数')
+        check(!data.frame && !toggle.checked && data.points.length === 956, '默认预览')
+        check(pixels() > 100 && pixels() < 48000, '面部点阵像素')
+        document.querySelector('#face').getContext('2d').drawImage(canvas, 0, 0)
+        out('面部 478 点、52 项表情系数。默认不传回图像。')
+        check(camera.calibrate(), '校准')
+        toggle.click()
+        check(preview.mode === 'image', '原画开关未生效')
+        stage = 1
+      } else if (stage === 1 && data.frame) {
+        check(pixels() > 225000, '勾选后的样本画面')
+        toggle.click()
+        check(pixels() < 48000, '取消勾选必须即时清除原画')
+        preview.update(data, now)
+        check(pixels() < 48000, '延迟到达的图像必须被忽略')
+        out('原画开关、即时清除及延迟帧检查通过。')
+        options.withHand = true
+        index = 1
+        stage = 2
+      } else if (stage === 2 && data.hand && !data.info) {
+        check(data.fingers.length === 42 && mapHand(data.hand, true).hand === 2, '手势')
+        check(!data.frame && pixels() > 100 && pixels() < 48000, '手部点阵像素')
+        document.querySelector('#hand').getContext('2d').drawImage(canvas, 0, 0)
+        out('单手 21 点，比耶手势识别通过。')
+        stage = 3
+        toggle.click()
+        camera.stop()
+        check(!toggle.checked && pixels() === 0, '停止摄像头')
+        options.withHand = false
+        index = 0
+        camera.start(open)
+      } else if (stage === 3 && data.info) {
+        check(!toggle.checked && !data.frame && pixels() < 48000, '重新开启后必须仅显示识别点')
+        out('重新开启默认黑底，原画开关已复位。')
+        finish('PASS')
+      }
+    }
+    camera = tracker(
+      video,
+      (state, message) => {
+        if (state === 'error') finish('FAIL · ' + message)
+      },
+      options,
+      {
+        ...preview,
+        get mode() {
+          return preview.mode
+        },
+        update: process,
+      },
+    )
+    camera.start(open)
+  </script>
+</html>

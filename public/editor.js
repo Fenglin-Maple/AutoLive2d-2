@@ -19,6 +19,14 @@ import { bakeSweep, bakeActing } from './motion.js'
 import { groupNames } from './parts.js'
 import { clamp, rest, newRig, parseRig, neutralKey, editableParts as parts, keys } from './rig.js'
 import { tracker } from './tracking.js'
+import { trackingPreview } from './tracking-preview.js'
+import {
+  trackingProfiles,
+  trackingProfile,
+  tuning,
+  trackingStorageKey,
+  headResponse,
+} from './capture-settings.js'
 import { createRenderer, sizeCanvas } from './renderer.js'
 import { vowels, expressions, preset, demo, Motion } from './motion.js'
 const $ = (s) => document.querySelector(s),
@@ -117,17 +125,41 @@ function shape(create = false) {
   const group = (rig.groups[part.id] ??= { hidden: false, shapes: {} })
   return (group.shapes[edit] ??= neutralKey())
 }
-const tracking = tracker($('video'), (state, message) => {
-  if ($('#state').textContent === message) return
-  const active = state === 'loading' || state === 'ready'
-  $('#state').textContent = message
-  all('.cam').forEach((el) => {
-    el.classList.toggle('active', active)
-    el.querySelector('span').textContent = active ? '关闭面捕' : '开启面捕'
-  })
-  if (!active && mode === 'camera') setMode('manual')
-  if (state === 'error') toast(message)
+let preferences
+try {
+  preferences = JSON.parse(localStorage.getItem(trackingStorageKey))
+} catch {
+  // Local storage can be unavailable. The camera remains opt-in.
+}
+const cameraOptions = { ...tuning(preferences), mirror: true, withHand: false }
+const preview = trackingPreview(by('trackingPreview'), by('showCamera'), by('captureRate'), cameraOptions)
+const sourceVideo = Object.assign(document.createElement('video'), {
+  muted: true,
+  playsInline: true,
+  disablePictureInPicture: true,
 })
+const tracking = tracker(
+  sourceVideo,
+  (state, message) => {
+    if ($('#state').textContent === message) return
+    by('cameraOff').hidden = state === 'ready'
+    previewLabel()
+    const active = state === 'loading' || state === 'ready'
+    $('#state').textContent = message
+    all('.cam').forEach((el) => {
+      el.classList.toggle('active', active)
+      el.querySelector('span').textContent = active ? '关闭面捕' : '开启面捕'
+    })
+    if (!active && mode === 'camera') setMode('manual')
+    if (state === 'error') toast(message)
+  },
+  cameraOptions,
+  preview,
+)
+function previewLabel() {
+  by('previewType').textContent = by('showCamera').checked ? '原画可见' : '仅识别点'
+}
+by('showCamera').addEventListener('change', previewLabel)
 let playback,
   playTime = 0,
   playSpeed = 1,
@@ -269,11 +301,49 @@ on('.cam', () => {
   tracking.start()
 })
 on('#center', () => toast(tracking.calibrate() ? '已校准正面姿态' : '请先让面部入镜'))
-$('#mirror').onchange = (e) => {
-  tracking.settings.mirror = e.target.checked
-  $('video').style.transform = e.target.checked ? 'scaleX(-1)' : 'none'
+for (const [id, key] of [
+  ['mirror', 'mirror'],
+  ['useHand', 'withHand'],
+]) {
+  by(id).checked = cameraOptions[key]
+  by(id).onchange = () => {
+    cameraOptions[key] = by(id).checked
+    tracking.updateSettings()
+    preview.redraw()
+  }
 }
-$('#useHand').onchange = (e) => (tracking.settings.withHand = e.target.checked)
+const profileHints = {
+  light: '减少识别次数，给游戏和直播留出更多算力。',
+  balanced: '日常直播，兼顾转头速度和稳定性。',
+  responsive: '小幅转动也能带动角色，适合快速动作。',
+  steady: '减轻细小抖动，适合长时间说话或慢动作。',
+  custom: '已单独调整参数。点击预设可恢复整组设置。',
+}
+function cameraUI() {
+  const id = trackingProfile(cameraOptions)
+  mark('[data-capture]', (b) => b.dataset.capture === id)
+  by('captureMode').textContent = id === 'custom' ? '自定义' : ''
+  by('captureHint').textContent = profileHints[id]
+  by('captureFps').value = cameraOptions.fps
+  for (const k of ['gain', 'expression', 'smoothing']) sliders[k](cameraOptions[k])
+}
+function saveTuning() {
+  try {
+    localStorage.setItem(trackingStorageKey, JSON.stringify(tuning(cameraOptions)))
+  } catch {
+    toast('本次调整已生效，无法保存追踪设置')
+  }
+}
+function applyTuning(next) {
+  const previous = cameraOptions.fps
+  Object.assign(cameraOptions, next)
+  if (previous !== cameraOptions.fps) tracking.updateRate()
+  tracking.updateSettings()
+  cameraUI()
+  saveTuning()
+}
+on('[data-capture]', (b) => applyTuning(trackingProfiles[b.dataset.capture]))
+by('captureFps').onchange = (e) => applyTuning({ fps: Number(e.target.value) })
 
 function slider(parent, id, name, min, max, unit = '%', type = 'pose', factor = 100) {
   const root = document.createElement('label')
@@ -309,8 +379,11 @@ function slider(parent, id, name, min, max, unit = '%', type = 'pose', factor = 
         expr = -1
         mark('.expressions button', () => false)
       }
-    } else if (type === 'camera') tracking.settings[id] = value
-    else {
+    } else if (type === 'camera') {
+      cameraOptions[id] = value
+      tracking.updateSettings()
+      cameraUI()
+    } else {
       if (!modifying) {
         snapshot()
         modifying = true
@@ -324,7 +397,10 @@ function slider(parent, id, name, min, max, unit = '%', type = 'pose', factor = 
     }
     update(value)
   }
-  input.onchange = () => (modifying = false)
+  input.onchange = () => {
+    modifying = false
+    if (type === 'camera') saveTuning()
+  }
   by(parent).append(root)
 }
 slider('roll', 'z', '歪头 Z', -22, 22, '°', 'pose', 22)
@@ -409,7 +485,9 @@ slider('lightPower', 'shadeLocks', '长发投影', 0, 100, '%', 'rig')
 slider('physics', 'physics', '发丝惯性', 0, 200, '%', 'rig')
 slider('amplitude', 'turn', '水平', 0, 110, '%', 'rig')
 slider('amplitude', 'tilt', '俯仰', 0, 110, '%', 'rig')
-slider('sensitivity', 'gain', '灵敏度', 40, 200, '%', 'camera')
+slider('sensitivity', 'gain', '头部幅度', 40, 200, '%', 'camera')
+slider('sensitivity', 'expression', '表情幅度', 50, 180, '%', 'camera')
+slider('sensitivity', 'smoothing', '头部平滑', 0, 100, '%', 'camera')
 for (const [id, name] of [
   ['dx', '水平位移'],
   ['dy', '垂直位移'],
@@ -671,7 +749,7 @@ function refresh() {
     'relight',
   ])
     sliders[k](rig[k])
-  sliders.gain(tracking.settings.gain)
+  cameraUI()
   const s = shape()
   for (const k of ['dx', 'dy', 'w', 'h']) sliders[k](s[k])
   mark('.poses button', (_, i) => i === edit)
@@ -1037,6 +1115,7 @@ function update(now) {
       mode === 'camera' ? 20 : 16,
       $('#breath').checked,
       $('#blink').checked && mode !== 'camera',
+      mode === 'camera' ? headResponse(cameraOptions.smoothing) : undefined,
     )
   }
   if (now - sent >= 15) {

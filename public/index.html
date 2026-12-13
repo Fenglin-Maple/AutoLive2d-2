@@ -388,18 +388,56 @@
           </div>
           <div id="track" hidden>
             <section>
-              <h2>面部追踪</h2>
-              <div class="monitor"><video muted playsinline></video><i data-lucide="video-off"></i></div>
-              <p id="state">摄像头已关闭</p>
+              <h2>
+                面部追踪
+                <output id="captureRate" aria-live="off" title="实际识别频率与平均处理耗时">— 帧/秒</output>
+              </h2>
+              <div class="monitor">
+                <canvas
+                  id="trackingPreview"
+                  width="640"
+                  height="480"
+                  aria-label="面部和手部识别点预览"
+                ></canvas>
+                <span id="cameraOff"><i data-lucide="video-off"></i></span>
+              </div>
+              <div class="line captureStatus">
+                <span id="state" role="status">摄像头已关闭</span><span id="previewType">仅识别点</span>
+              </div>
+              <label class="toggle row" title="只在本次面捕中显示原画，关闭面捕后自动复位"
+                ><input
+                  type="checkbox"
+                  id="showCamera"
+                  autocomplete="off"
+                  disabled
+                />显示摄像头实际画面</label
+              >
               <div class="line">
                 <button class="primary cam grow"><i data-lucide="video"></i><span>开启面捕</span></button
                 ><button class="outline" id="center"><i data-lucide="crosshair"></i>校准</button>
               </div>
-              <p>正视镜头，放松嘴巴后点击校准。画面只在本机处理，直播输出只包含角色。</p>
+              <p>正视镜头，放松下颌后校准。原画仅在本机预览，关闭面捕后自动隐藏。</p>
             </section>
             <section>
-              <h2>追踪设置</h2>
+              <h2>追踪设置 <span id="captureMode"></span></h2>
+              <div class="segmented captureProfiles" role="group" aria-label="追踪预设">
+                <button data-capture="light">轻量</button>
+                <button data-capture="balanced">均衡</button>
+                <button data-capture="responsive">灵敏</button>
+                <button data-capture="steady">平稳</button>
+              </div>
+              <p id="captureHint"></p>
               <div id="sensitivity"></div>
+              <label class="line rateSetting"
+                >识别上限
+                <select id="captureFps" aria-label="识别上限">
+                  <option value="15">15 帧/秒</option>
+                  <option value="24">24 帧/秒</option>
+                  <option value="30">30 帧/秒</option>
+                  <option value="60">60 帧/秒</option>
+                </select>
+              </label>
+              <p>头部平滑越高，转动越稳、响应越慢。实际帧率取决于摄像头和处理速度。</p>
               <label class="toggle row"><input id="mirror" type="checkbox" checked />镜像动作</label>
               <label class="toggle row"><input id="useHand" type="checkbox" />手部追踪</label>
               <p>手部追踪支持单手。抬手显示手掌，伸出食指和中指切换比耶，移出画面自动收手。</p>

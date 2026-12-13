@@ -231,6 +231,13 @@ node scripts/check-stack.mjs output/LinF-root-arc/sideLayers.zip output/LinF-roo
 | [public/jaw.js](../public/jaw.js)、[public/speech.js](../public/speech.js) | 下颌关节、颈部投影和口型练习 |
 | [scripts/fit-speech.mjs](../scripts/fit-speech.mjs) | 白模坐标与幅度估计 |
 
+## 复核面捕预览
+
+1. 运行 `node --test test/tracking.test.mjs test/server.test.mjs`。检查默认黑底、原画开关、迟到帧、重启、镜像、停用手势、帧率上限和角度平滑。完整回归用 `npm test`。
+2. 按下方「追踪资料」准备两个公开样本，启动本机服务，执行 `node scripts/check-tracking.mjs`。打开 [样本测试页](http://127.0.0.1:4126/fixture-check.html)，等待 PASS。测试用画布生成本地视频流，走真实的模型识别、点阵绘制、勾选与取消、关闭重启流程，无需摄像头。完成后可删除生成的 `public/fixture-check.html`。
+3. 在工作室「追踪」选档，再手调一项并刷新。四个数值可保留，原画开关应关闭。追踪偏好使用独立的 `lin-tracking-v1`，禁止把图像、识别点、原画开关或权限写入该项。
+4. [本地诊断](http://127.0.0.1:4126/diagnostics.html) 另测空白帧、透明和绿幕像素。公开样本无法衡量实际摄像头的曝光、驱动限速与真实直播延迟。[本轮记录](../art/V13-tracking.md)
+
 ## 追踪资料
 
 - 第一版曾额外使用 MediaPipe 的 [肖像样本](https://storage.googleapis.com/mediapipe-assets/portrait.jpg) 与 [手势样本](https://storage.googleapis.com/mediapipe-assets/victory.jpg) 做了正例推理。复测时将两个样本按原名保存到 tmp，再运行 `node scripts/check-tracking.mjs`，打开本地服务的 `/fixture-check.html`。生成的测试页包含样本，完成后可删除。

@@ -17,9 +17,28 @@ async function init() {
     outputFacialTransformationMatrixes: true,
   })
   hand = await HandLandmarker.createFromOptions(wasm, { ...options('hand'), numHands: 1 })
-  postMessage({ type: 'ready' })
+  postMessage({
+    type: 'ready',
+    lines: {
+      face: [
+        ...FaceLandmarker.FACE_LANDMARKS_CONTOURS,
+        ...FaceLandmarker.FACE_LANDMARKS_LEFT_IRIS,
+        ...FaceLandmarker.FACE_LANDMARKS_RIGHT_IRIS,
+      ],
+      hand: HandLandmarker.HAND_CONNECTIONS,
+    },
+  })
 }
-onmessage = async ({ data: { type, image, t, withHand } }) => {
+function xy(landmarks) {
+  if (!landmarks?.length) return null
+  const out = new Float32Array(landmarks.length * 2)
+  for (let i = 0; i < landmarks.length; i++) {
+    out[2 * i] = landmarks[i].x
+    out[2 * i + 1] = landmarks[i].y
+  }
+  return out
+}
+onmessage = async ({ data: { type, image, t, withHand, preview } }) => {
   try {
     if (type === 'init') return await init()
     const result = face.detectForVideo(image, t)
@@ -41,7 +60,21 @@ onmessage = async ({ data: { type, image, t, withHand } }) => {
       priorHand = h.landmarks[0] || null
       handTime = t
     }
-    postMessage({ type: 'pose', info, hand: priorHand })
+    const reply = { type: 'pose', info, hand: priorHand, t, width: image.width, height: image.height }
+    const transfer = []
+    if (preview === 'points' || preview === 'image') {
+      reply.points = xy(result.faceLandmarks[0])
+      reply.fingers = xy(priorHand)
+      if (reply.points) transfer.push(reply.points.buffer)
+      if (reply.fingers) transfer.push(reply.fingers.buffer)
+    }
+    // When explicitly requested, return the same frame the points came
+    // from. The receiver checks consent again and closes the bitmap.
+    if (preview === 'image') {
+      reply.frame = image
+      transfer.push(image)
+    }
+    postMessage(reply, transfer)
   } catch (e) {
     postMessage({ type: 'error', message: e.message || String(e) })
   } finally {

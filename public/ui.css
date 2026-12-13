@@ -808,26 +808,81 @@ select {
 }
 .monitor {
   position: relative;
-  background: #192439;
+  background: #000;
   border-radius: 12px;
   aspect-ratio: 4/3;
-  display: grid;
-  place-items: center;
   overflow: hidden;
-  color: #bcc9dc;
 }
-.monitor video {
+.monitor canvas {
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);
+  display: block;
+}
+#cameraOff {
   position: absolute;
-  z-index: 1;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #8493b0;
 }
 .monitor svg {
   width: 28px;
   height: 28px;
 }
+#track h2 {
+  margin-bottom: 12px;
+}
+#captureRate,
+#captureMode {
+  color: #637693;
+  font-size: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.captureStatus {
+  justify-content: space-between;
+  font-size: 12px;
+  color: #586985;
+  margin: 8px 0;
+}
+#previewType {
+  background: #e9f8f5;
+  color: #146657;
+  font-size: 11px;
+  flex-shrink: 0;
+  border-radius: 5px;
+  padding: 3px 7px;
+}
+#track:has(#showCamera:checked) #previewType {
+  color: #984217;
+  background: #fff0dc;
+}
+#track .toggle.row {
+  font-size: 13px;
+  margin: 14px 0;
+}
+#track input:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+#track p {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 10px 0 0;
+}
+.rateSetting {
+  font-size: 13px;
+  justify-content: space-between;
+  color: #43516c;
+  margin-top: 9px;
+}
+#captureFps {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
 p {
   font-size: 13px;
   line-height: 1.75;

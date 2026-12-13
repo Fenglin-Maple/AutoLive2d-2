@@ -236,7 +236,7 @@ export class Motion {
     this.headHair.advance(p, dt, basis)
     for (const chain of this.temples) chain.advance(p, dt, basis)
   }
-  advance(target, now, speed = 18, idle = true, blink = true) {
+  advance(target, now, speed = 18, idle = true, blink = true, headSpeed = speed) {
     const dt = clamp((now - this.last) / 1000, 0, 0.08)
     this.last = now
     const p = this.pose
@@ -291,7 +291,9 @@ export class Motion {
                     ? speed * 0.78
                     : key === 'mouth'
                       ? speed * 1.75
-                      : speed
+                      : key === 'x' || key === 'y' || key === 'z'
+                        ? headSpeed
+                        : speed
       p[key] = mix(p[key], goal, 1 - Math.exp(-dt * rate))
       if (Math.abs(p[key] - goal) < 0.0005) p[key] = goal
     }
