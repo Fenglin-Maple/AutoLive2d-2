@@ -1,3 +1,4 @@
+import { fileStem } from '../public/version.js'
 import { readFile, writeFile } from 'node:fs/promises'
 import { unzipSync, strFromU8 } from 'fflate'
 import { writePsdBuffer, readPsd, initializeCanvas } from 'ag-psd'
@@ -5,8 +6,8 @@ import png from 'pngjs'
 import assert from 'node:assert/strict'
 import { parts } from '../public/parts.js'
 import { resolve } from 'node:path'
-const src = process.argv[2] || 'output/LinF-v6-layers.zip'
-const dest = process.argv[3] || 'output/LinF-v6.psd'
+const src = process.argv[2] || 'output/' + fileStem + '-layers.zip'
+const dest = process.argv[3] || 'output/' + fileStem + '.psd'
 assert.notEqual(resolve(src), resolve(dest))
 initializeCanvas(
   () => {

@@ -1,3 +1,4 @@
+import { fileStem } from '../public/version.js'
 // Optional offline render utility. A browser supplies the same WebGL renderer as
 // the studio. Only a local, same-origin request can create a new project file.
 import { createServer } from 'node:http'
@@ -32,7 +33,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET') {
       const file =
         paths[path] ||
-        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v[12345]\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|anatomy|fringe|orbit|orbitfit|sweep|proof)\.js)$/.test(
+        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v[123456]\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|anatomy|fringe|orbit|orbitfit|sweep|proof)\.js)$/.test(
           path,
         )
           ? 'public' + path
@@ -72,7 +73,7 @@ createServer(async (req, res) => {
           : data.toString('ascii', 4, 8) !== 'ftyp'
     )
       return res.writeHead(400).end()
-    const filename = 'LinF-v6-' + kind + '-' + Date.now() + '.' + formats[kind]
+    const filename = fileStem + '-' + kind + '-' + Date.now() + '.' + formats[kind]
     await writeFile(new URL(filename, dir), data, { flag: 'wx' })
     console.log(filename, len)
     res.end(filename)

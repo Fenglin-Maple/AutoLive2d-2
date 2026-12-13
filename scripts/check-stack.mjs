@@ -1,3 +1,4 @@
+import { fileStem } from '../public/version.js'
 // Round-trip and numerically compare the visible PSD stack against the exported WebGL frame.
 import { readFile } from 'node:fs/promises'
 import { initializeCanvas, readPsd } from 'ag-psd'
@@ -12,8 +13,11 @@ initializeCanvas(
   (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
 )
 const root = new URL('../output/', import.meta.url)
-const psd = readPsd(await readFile(new URL('LinF-v6.psd', root)), { useImageData: true, skipThumbnail: true })
-const files = unzipSync(await readFile(new URL('LinF-v6-layers.zip', root)))
+const psd = readPsd(await readFile(new URL(fileStem + '.psd', root)), {
+  useImageData: true,
+  skipThumbnail: true,
+})
+const files = unzipSync(await readFile(new URL(fileStem + '-layers.zip', root)))
 const { width, height, children } = psd,
   preview = PNG.sync.read(Buffer.from(files['preview.png']))
 const metadata = JSON.parse(Buffer.from(files['layers.json']))
