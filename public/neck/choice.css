@@ -1,0 +1,84 @@
+#stage.two {
+  max-width: min(1230px, calc(228dvh - 788px));
+  min-width: min(100%, 700px);
+}
+#stage.two canvas {
+  height: clamp(288px, min(100dvh - 384px, 47vw), 595px);
+}
+#stage.two[data-shot='face'] {
+  max-width: clamp(600px, calc(200dvh - 666px), 1180px);
+}
+figure:first-child {
+  border-color: #90c9bf;
+}
+figure:first-child figcaption {
+  background: #096e60f5;
+}
+figure:nth-child(2) {
+  border-color: #aec3f4;
+  box-shadow: none;
+}
+figure:nth-child(2) figcaption {
+  background: #335acbf5;
+}
+.levels {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 24px;
+}
+.levels input,
+.tools input {
+  accent-color: var(--blue);
+}
+.levels output,
+.head .seg button[aria-pressed='true'] {
+  color: var(--blue);
+}
+.head .seg {
+  background: #e6edf9;
+}
+footer a {
+  color: var(--blue);
+  text-decoration: none;
+}
+.tools {
+  flex-wrap: wrap;
+}
+@media (min-width: 901px) and (max-width: 1160px) {
+  #keys button {
+    padding: 5px 9px;
+  }
+  .view,
+  .tools {
+    gap: 6px;
+  }
+  .tools label {
+    font-size: 13px;
+  }
+}
+@media (max-width: 900px) {
+  .levels {
+    gap: 12px;
+  }
+  .tools {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 760px) {
+  .levels {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  #stage.two canvas {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  #stage.two {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .levels label:first-child {
+    grid-column: 1/-1;
+  }
+  footer {
+    font-size: 12px;
+  }
+}

@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 下颌方案对照</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/neck/study.css" />
+    <link rel="stylesheet" href="/neck/choice.css" />
+    <script type="importmap">
+      { "scopes": { "/v10/rig.js": { "/v10/volume.js": "/volume.js" } } }
+    </script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <div class="brand">
+          <img src="/icon.svg" alt="" />
+          <h1>下颌方案对照</h1>
+          <small>LinF</small>
+        </div>
+        <nav class="seg" aria-label="动作">
+          <button data-track="profile" aria-pressed="true">侧转与仰头</button
+          ><button data-track="talk">说话与歪头</button>
+        </nav>
+      </header>
+      <section id="stage" class="two" aria-label="同一输入对照">
+        <figure><figcaption id="a">A　V10 柔和过渡</figcaption></figure>
+        <figure><figcaption id="b">B　混合方案</figcaption></figure>
+      </section>
+      <section class="panel">
+        <div class="row transport">
+          <button class="play" id="play">播放</button> <output id="time">1.94 / 8.00 s</output
+          ><input type="range" id="clock" aria-label="回放进度" min="0" max="799" value="194" /><button
+            id="speed"
+            aria-label="回放速度"
+          >
+            0.5×
+          </button>
+        </div>
+        <div class="row view">
+          <div class="row" id="keys"></div>
+          <div class="row tools">
+            <select id="shot" aria-label="取景">
+              <option value="jaw">下颌特写</option>
+              <option value="neck">颈部放大</option>
+              <option value="face">完整头部</option>
+            </select>
+            <label><input type="checkbox" id="trace" />叠加轮廓</label>
+            <label><input type="checkbox" id="match" />相同柔化</label>
+            <label><input type="checkbox" id="latest" />V11 五官光影</label>
+          </div>
+        </div>
+      </section>
+      <section class="panel tuning">
+        <div class="row head">
+          <h2>调节 B</h2>
+          <div class="seg">
+            <button data-variant="light">轻度</button><button data-variant="middle">中度 · 推荐</button
+            ><button data-variant="strong">重度</button>
+          </div>
+          <button id="reset">恢复推荐</button><button id="save">保存对照图</button>
+        </div>
+        <div class="levels">
+          <label
+            >V11 修形量<output></output
+            ><input id="chinReturn" type="range" aria-label="V11 修形量" min="0" max="100"
+          /></label>
+          <label
+            >描线淡化<output></output><input id="line" type="range" aria-label="描线淡化" min="0" max="100"
+          /></label>
+          <label
+            >肤色过渡<output></output><input id="color" type="range" aria-label="肤色过渡" min="0" max="100"
+          /></label>
+          <label
+            >过渡宽度<output></output><input id="span" type="range" aria-label="过渡宽度" min="50" max="135"
+          /></label>
+          <label
+            >颈影保留<output></output><input id="shade" type="range" aria-label="颈影保留" min="0" max="100"
+          /></label>
+        </div>
+      </section>
+      <footer>
+        <span id="note" role="status">载入模型中…</span
+        ><a href="/neck.html" target="_blank">回看上轮三版对照 ↗</a>
+      </footer>
+    </main>
+    <script type="module" src="/neck/choice-view.js"></script>
+  </body>
+</html>
