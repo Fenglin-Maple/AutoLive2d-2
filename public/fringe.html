@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="icon" href="/icon.svg" />
+  <title>LinF · 前发对照</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f4f7fd;
+      color: #203458;
+      font:
+        14px 'Segoe UI',
+        'Microsoft YaHei UI',
+        sans-serif;
+      --blue: #345fec;
+      --border: #dbe4f5;
+      --muted: #657797;
+    }
+    main {
+      width: min(1130px, 98%, calc(152vh + 56px));
+      margin: auto;
+      padding: 0 14px;
+    }
+    header,
+    section,
+    nav,
+    .bar,
+    .options,
+    .pick,
+    figure b {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    header {
+      height: 61px;
+    }
+    header img {
+      width: 31px;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0;
+      letter-spacing: 0.03em;
+    }
+    header span {
+      font-weight: 600;
+      color: var(--muted);
+      border-left: 1px solid #d1dcee;
+      padding: 1px 0 1px 13px;
+      margin-left: 4px;
+    }
+    button,
+    label {
+      font: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    label {
+      color: #425781;
+    }
+    button {
+      background: white;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      color: #425781;
+      padding: 7px 13px;
+      transition: 0.14s;
+    }
+    button:hover {
+      color: var(--blue);
+      border-color: #adc4fa;
+    }
+    button:focus-visible,
+    input:focus-visible {
+      outline: 3px solid #739bfd;
+      outline-offset: 2px;
+    }
+    button[aria-pressed='true'],
+    #play {
+      color: white;
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    input {
+      margin: 0;
+      accent-color: var(--blue);
+      cursor: pointer;
+    }
+    .options {
+      margin-left: auto;
+      gap: 20px;
+    }
+    #reset {
+      color: var(--blue);
+      background: none;
+      padding: 4px 0;
+      border: 0;
+      font-weight: 600;
+    }
+    section {
+      align-items: stretch;
+      gap: 12px;
+    }
+    figure {
+      position: relative;
+      margin: 0;
+      flex: 1;
+      background: radial-gradient(ellipse at 50% 38%, #fff 15%, #e2ecfd 85%);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: inset 0 0 0 1px #d7e2f8;
+    }
+    figure canvas {
+      display: block;
+      margin: auto;
+      height: clamp(256px, calc(91dvh - 245px), 523px);
+      width: 100%;
+      object-fit: contain;
+    }
+    figure b {
+      position: absolute;
+      left: 16px;
+      top: 15px;
+      gap: 8px;
+      color: #415576;
+      font-size: 13px;
+    }
+    figure strong {
+      background: #647597;
+      color: white;
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-size: 14px;
+    }
+    figure + figure strong {
+      background: var(--blue);
+    }
+    .bar {
+      padding: 12px 0;
+      gap: 15px;
+    }
+    #play {
+      min-width: 93px;
+      font-weight: 600;
+    }
+    #play:hover {
+      background: #2652db;
+    }
+    #clock {
+      font: 600 14px 'Segoe UI';
+      color: #2a4571;
+      min-width: 48px;
+      font-variant-numeric: tabular-nums;
+    }
+    #seek {
+      min-width: 55px;
+      flex: 1;
+    }
+    #rate {
+      min-width: 68px;
+      font-weight: 600;
+    }
+    .pick {
+      gap: 5px;
+    }
+    .pick button {
+      padding: 7px 12px;
+    }
+    aside {
+      background: white;
+      border: 1px solid var(--border);
+      padding: 13px 17px 16px;
+      border-radius: 16px;
+    }
+    h2 {
+      font-size: 15px;
+      margin: 0 0 11px;
+    }
+    small {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 400;
+      margin-left: 12px;
+    }
+    nav {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 9px;
+    }
+    nav button {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      padding: 0 0 6px;
+      gap: 2px;
+      font-size: 13px;
+      color: #345cc9;
+      border-color: #c6d8f7;
+    }
+    nav button[aria-pressed='true'] {
+      background: #f2f6ff;
+      color: #3757ad;
+      border-color: #b4cbfa;
+    }
+    nav button:before {
+      content: '';
+      width: 7px;
+      height: 7px;
+      position: absolute;
+      border: 1px solid #a0acc2;
+      border-radius: 50%;
+      top: 8px;
+      right: 8px;
+    }
+    nav button[aria-pressed='true']:before {
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    nav button[aria-pressed='false'] canvas {
+      opacity: 0.3;
+      filter: grayscale(80%);
+    }
+    nav button[aria-pressed='false'] {
+      color: #7889a6;
+      border-color: #e5ebf6;
+    }
+    nav canvas {
+      width: 100%;
+      height: clamp(46px, 8.6vh, 78px);
+      object-fit: contain;
+    }
+    #msg {
+      text-align: center;
+      margin: 6px 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    @media (max-width: 840px) {
+      main {
+        width: 100%;
+        padding: 0 10px;
+      }
+      header span {
+        display: none;
+      }
+      figure b {
+        left: 8px;
+        top: 8px;
+        font-size: 0;
+      }
+      figure canvas {
+        height: 43vw;
+      }
+      .bar {
+        flex-wrap: wrap;
+        gap: 9px;
+      }
+      .pick {
+        width: 100%;
+        justify-content: center;
+      }
+      .pick button {
+        flex: 1;
+        min-width: 38px;
+        padding: 7px 0;
+      }
+      nav {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .options {
+        gap: 9px;
+      }
+      small {
+        display: block;
+        margin: 6px 0 0;
+      }
+      #play,
+      #rate {
+        min-width: 54px;
+        padding: 7px 9px;
+      }
+      h1 {
+        font-size: 16px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <img src="/icon.svg" alt="" />
+      <h1>前发对照</h1>
+      <span>LinF</span>
+      <div class="options">
+        <label><input type="checkbox" id="hair" />只看前发</label><button id="reset">全部显示</button>
+      </div>
+    </header>
+    <section>
+      <figure>
+        <canvas width="980" height="902"></canvas><b><strong>V4</strong>原版</b>
+      </figure>
+      <figure>
+        <canvas width="980" height="902"></canvas><b><strong>V5</strong>分层修形</b>
+      </figure>
+    </section>
+    <div class="bar">
+      <button id="play">播放转头</button><output id="clock">2.60 s</output>
+      <input id="seek" type="range" min="0" max="800" step="1" value="260" aria-label="参考转头进度" />
+      <button id="rate" aria-label="切换播放速度">0.5×</button>
+      <div class="pick" aria-label="固定角度"></div>
+    </div>
+    <aside>
+      <h2>V5 前发 <small>点击缩略图显隐对应发束。蓝点表示已显示。</small></h2>
+      <nav aria-label="发束开关"></nav>
+    </aside>
+    <p id="msg" role="status">正在加载两个版本…</p>
+  </main>
+  <script type="module" src="./study.js"></script>
+</html>

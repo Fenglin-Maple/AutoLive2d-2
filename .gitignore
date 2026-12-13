@@ -1,0 +1,18 @@
+node_modules/
+tmp/
+*.log
+*.part
+.DS_Store
+public/fixture-check.html
+# Local credentials and captures
+.env
+.env.*
+!.env.example
+*.rig.json
+# Offline packages and exports. The V4 test uses the reference mesh.
+/Lin-Studio-*.zip
+/output/*
+!/output/LinF-v4-head.obj
+# Restored by npm run models from pinned checksums
+/public/models/*.task
+Thumbs.db

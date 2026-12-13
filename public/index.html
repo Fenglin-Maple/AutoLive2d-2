@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Lin Studio · LinF V6</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/ui.css" />
+    <script src="/icons.js" defer></script>
+  </head>
+  <body>
+    <header class="appbar">
+      <div class="logo"><img src="/icon.svg" alt="" />Lin Studio</div>
+      <span class="vline"></span> <b class="project">LinF <span> / </span> 水手服</b
+      ><small id="saved"><i data-lucide="check-check"></i>本地已保存</small>
+      <div class="grow"></div>
+      <a href="/fringe.html" class="fitLink" target="_blank" title="前发对照"
+        ><i data-lucide="layers-3"></i><span>前发对照</span></a
+      >
+      <a href="/fit.html" class="fitLink" target="_blank"><i data-lucide="box"></i><span>头部拟合</span></a>
+      <button id="obs" class="outline"><i data-lucide="monitor-up"></i>OBS 输出</button>
+      <button class="primary cam"><i data-lucide="video"></i><span>开启面捕</span></button>
+    </header>
+    <main>
+      <section id="stage" data-bg="ice" aria-label="角色预览">
+        <div class="sky">
+          <div class="glow"></div>
+          <div class="orbit"></div>
+          <div class="stars"></div>
+        </div>
+        <canvas id="live"></canvas
+        ><canvas id="overlay" aria-label="拖动旋转，按 Shift 拖动平移，滚轮缩放"></canvas>
+        <nav class="float mode" aria-label="控制模式">
+          <button data-mode="manual" class="on"><i data-lucide="mouse-pointer-2"></i>手动</button>
+          <button data-mode="follow"><i data-lucide="scan"></i>跟随</button>
+          <button data-mode="sweep"><i data-lucide="orbit"></i>参考转头</button>
+          <button data-mode="demo"><i data-lucide="play"></i>演示</button>
+        </nav>
+        <div class="reading"><i></i><span id="fps">— FPS</span></div>
+        <div id="loading">正在载入 LinF…</div>
+        <div class="foot">
+          <div class="float swatches">
+            <button data-bg="ice" class="on" title="冰蓝"></button>
+            <button data-bg="alpha" title="透明棋盘"></button>
+            <button data-bg="green" title="绿幕"></button>
+            <button data-bg="night" title="深色"></button>
+          </div>
+          <div class="grow"></div>
+          <div class="float zoom">
+            <button id="less" title="缩小"><i data-lucide="minus"></i></button
+            ><button id="zoom" title="复位视图">100%</button
+            ><button id="more" title="放大"><i data-lucide="plus"></i></button><span></span
+            ><button id="fit" title="居中"><i data-lucide="scan"></i></button>
+          </div>
+          <div class="float extras">
+            <button id="photo" title="保存透明 PNG"><i data-lucide="camera"></i></button
+            ><button id="full" title="切换全屏预览"><i data-lucide="maximize"></i></button>
+          </div>
+        </div>
+      </section>
+      <aside>
+        <nav class="tabs">
+          <button data-tab="pose" class="on"><i data-lucide="sliders-horizontal"></i>动作</button
+          ><button data-tab="rig"><i data-lucide="waypoints"></i>绑定</button
+          ><button data-tab="light"><i data-lucide="sun-medium"></i>光影</button>
+          <button data-tab="track"><i data-lucide="scan-face"></i>追踪</button>
+        </nav>
+        <div class="scroll">
+          <div id="pose">
+            <section>
+              <h2>
+                头部朝向<button id="reset" class="link" title="重置所有动作">
+                  <i data-lucide="rotate-ccw"></i>复位
+                </button>
+              </h2>
+              <div id="sampleTrack" hidden>
+                <h2>
+                  回放片段<label class="toggle"><input id="beat" type="checkbox" />表情演示</label>
+                </h2>
+                <div class="sampleRow">
+                  <button id="samplePlay" title="暂停转头" aria-label="暂停转头">
+                    <i data-lucide="pause"></i>
+                  </button>
+                  <output id="clockRead"></output>
+                  <button id="rate" title="切换播放速度">1×</button>
+                  <button id="tight" title="切换头部特写"><i data-lucide="scan-face"></i>特写</button>
+                </div>
+                <input id="seek" type="range" aria-label="转头进度" min="0" max="800" step="1" value="0" />
+                <div class="ticks"><span>入场</span><span>低头横扫</span><span>仰头换向</span></div>
+              </div>
+              <div id="pad" aria-label="头部方向控制器">
+                <div class="padin">
+                  <svg width="100%" height="100%" viewBox="0 0 300 120" preserveAspectRatio="none">
+                    <path d="M0 0H300V120H0Z M0 60H300 M150 0V120" />
+                    <path class="guides" d="M0 0L300 120 M300 0L0 120" />
+                  </svg>
+                  <div class="marker"></div>
+                </div>
+              </div>
+              <div class="angles">
+                <span>水平 X <b id="yaw">0°</b></span
+                ><span>俯仰 Y <b id="pitch">0°</b></span>
+              </div>
+              <div id="roll"></div>
+            </section>
+            <section>
+              <h2>
+                面部表情<label class="toggle"><input id="blink" type="checkbox" checked />自动眨眼</label>
+              </h2>
+              <div class="expressions"></div>
+              <a href="/gaze.html" class="link" target="_blank"
+                ><i data-lucide="scan-eye"></i>眼神与遮挡对照</a
+              >
+              <div id="faceSliders"></div>
+              <details>
+                <summary>视线、挑眉、提腮与口型</summary>
+                <div class="segmented" id="vowels"></div>
+                <div id="eyes"></div>
+                <a href="/review.html#mouth" class="link" target="_blank">放大检查口型</a>
+              </details>
+            </section>
+            <section>
+              <h2>
+                手势<label class="toggle"><input type="checkbox" id="swap" />换侧</label>
+              </h2>
+              <div id="gestures" class="segmented">
+                <button data-hand="0" class="on">放下</button
+                ><button data-hand="1"><i data-lucide="hand"></i>挥手</button
+                ><button data-hand="2">
+                  <svg viewBox="0 0 24 24">
+                    <path
+                      d="M10 14 6 4a1.5 1.5 0 0 1 3-1l4 8 3-8a1.5 1.5 0 0 1 3 1l-3 9q6-2 3 5c-2 6-11 6-14-1l-2-5q1-3 4 0l3 3-2-4q2-3 5 3l1 2"
+                    /></svg
+                  >比耶
+                </button>
+              </div>
+            </section>
+            <section>
+              <h2>
+                动态效果<label class="toggle"><input id="breath" type="checkbox" checked />呼吸</label>
+              </h2>
+              <div id="physics"></div>
+            </section>
+          </div>
+          <div id="rig" hidden>
+            <section>
+              <h2>
+                关键形状<a href="/sheet.html" target="_blank" class="link"
+                  ><i data-lucide="grid-3x3"></i>九宫格预览</a
+                >
+              </h2>
+              <div class="poses"></div>
+            </section>
+            <section>
+              <h2>
+                <span>部件调整 <small class="count">71 层</small></span
+                ><label class="toggle"><input id="mesh" type="checkbox" checked />显示网格</label>
+              </h2>
+              <div class="line">
+                <select id="layer" aria-label="当前部件"></select
+                ><button id="visible" class="outline" aria-label="显隐部件"><i data-lucide="eye"></i></button>
+              </div>
+              <div class="layerTools">
+                <label class="toggle"><input type="checkbox" id="solo" />仅看本层</label>
+                <button class="link" id="getPart"><i data-lucide="image-down"></i>单层 PNG</button>
+                <a class="link" target="_blank" href="/review.html"
+                  ><i data-lucide="columns-2"></i>版本对比</a
+                >
+              </div>
+              <p id="layerNote"></p>
+              <p>蓝点可拖动修形。Shift 加拖动平移，滚轮缩放。已调整的方向标有蓝点。</p>
+              <div id="adjust"></div>
+              <div class="line">
+                <button id="undo" class="outline"><i data-lucide="undo-2"></i>撤销</button
+                ><button id="redo" class="outline"><i data-lucide="redo-2"></i>重做</button
+                ><button id="clearKey" class="link">复原此点</button>
+              </div>
+            </section>
+            <section>
+              <h2>转动与轮廓</h2>
+              <div id="amplitude"></div>
+              <p>
+                眼鼻层次控制虹膜圆度、遮挡和眼窝阴影。刘海层距控制发束的前后距离和投影。脸型修正收拢耳前轮廓，低头时让下巴更圆润。
+              </p>
+            </section>
+            <section>
+              <h2>绑定文件 <span class="count">V6</span></h2>
+              <div class="line">
+                <button class="outline grow" id="load"><i data-lucide="folder-open"></i>导入</button
+                ><button class="primary grow" id="save"><i data-lucide="download"></i>导出 JSON</button>
+                <input id="file" type="file" accept=".json" hidden />
+              </div>
+            </section>
+          </div>
+          <div id="light" hidden>
+            <section>
+              <h2>
+                主光方向<button class="link" id="lightReset"><i data-lucide="rotate-ccw"></i>复位灯光</button>
+              </h2>
+              <div id="lightPad" tabindex="0" role="group" aria-label="在光球上拖动或使用方向键调整主光方向">
+                <div class="dial">
+                  <i class="sphere"></i><span class="bulb"><i data-lucide="sun"></i></span>
+                </div>
+                <span class="axis axisL">左</span><span class="axis axisR">右</span>
+              </div>
+              <div id="lightPower"></div>
+              <div class="segmented lamps">
+                <button data-lamp="-0.8,0.55">左上光</button><button data-lamp="0,0.95">顶光</button
+                ><button data-lamp="0.8,0.55">右上光</button>
+              </div>
+            </section>
+            <section>
+              <h2>
+                刘海光照<a class="link" href="/review.html#light" target="_blank"
+                  ><i data-lucide="columns-2"></i>光向对照</a
+                >
+              </h2>
+              <div class="study modeStudy">
+                <button data-pass="0" class="on"><img alt="" src="/assets/fringe.png" />原画</button>
+                <button data-pass="1"><img alt="" src="/assets/claydepth.png" />深度</button>
+                <button data-pass="2"><img alt="" src="/assets/claynormal.png" />法线</button>
+              </div>
+              <p>
+                深度和法线来自完整白模。预览不影响 OBS 输出。<br /><a
+                  class="link"
+                  href="/review.html#maps"
+                  target="_blank"
+                  >对比原画与白模贴图</a
+                >
+              </p>
+            </section>
+            <section>
+              <h2>
+                白模参考<a class="link" href="/review.html#clay" target="_blank"
+                  ><i data-lucide="maximize-2"></i>对照查看</a
+                >
+              </h2>
+              <div class="study clayStudy">
+                <button data-view="0,0"><img alt="" src="/assets/clayfront.png" />正面</button>
+                <button data-view="-1,0"><img alt="" src="/assets/clayturn.png" />侧转</button>
+                <button data-view="0,-1"><img alt="" src="/assets/claylift.png" />抬头</button>
+              </div>
+              <p>点选参考图，让角色转到对应方向。</p>
+            </section>
+          </div>
+          <div id="track" hidden>
+            <section>
+              <h2>面部追踪</h2>
+              <div class="monitor"><video muted playsinline></video><i data-lucide="video-off"></i></div>
+              <p id="state">摄像头已关闭</p>
+              <div class="line">
+                <button class="primary cam grow"><i data-lucide="video"></i><span>开启面捕</span></button
+                ><button class="outline" id="center"><i data-lucide="crosshair"></i>校准</button>
+              </div>
+              <p>正视镜头，放松嘴巴后点击校准。画面只在本机处理，直播输出只包含角色。</p>
+            </section>
+            <section>
+              <h2>追踪设置</h2>
+              <div id="sensitivity"></div>
+              <label class="toggle row"><input id="mirror" type="checkbox" checked />镜像动作</label>
+              <label class="toggle row"><input id="useHand" type="checkbox" />手部追踪</label>
+              <p>手部追踪支持单手。抬手显示手掌，伸出食指和中指切换比耶，移出画面自动收手。</p>
+            </section>
+            <section>
+              <a class="link" href="/diagnostics.html" target="_blank"
+                ><i data-lucide="activity"></i>本地运行诊断</a
+              >
+            </section>
+          </div>
+        </div>
+      </aside>
+    </main>
+    <dialog id="output">
+      <form method="dialog">
+        <button title="关闭" class="close"><i data-lucide="x"></i></button>
+      </form>
+      <h1>OBS 输出</h1>
+      <p>在 OBS 添加「浏览器」源，粘贴下方地址，设置为 1920 × 1080。直播时保持编辑器运行。</p>
+      <div class="segmented">
+        <button class="on" data-out="">透明通道</button><button data-out="?bg=green">绿幕</button>
+      </div>
+      <input id="url" aria-label="输出地址" readonly />
+      <div class="line">
+        <a class="outline grow" href="/output" id="open" target="_blank"
+          ><i data-lucide="external-link"></i>打开预览</a
+        ><button id="copy" class="primary grow"><i data-lucide="copy"></i>复制地址</button>
+      </div>
+      <p id="status"></p>
+    </dialog>
+    <div id="toast" hidden role="status"></div>
+    <script type="module" src="/editor.js"></script>
+  </body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>Lin · 本地诊断</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      padding: 22px;
+      background: #f4f7ff;
+      color: #22385d;
+    }
+    li {
+      margin: 14px;
+    }
+  </style>
+  <h2>本地诊断</h2>
+  <p>用空白帧试运行两个模型。此页不访问摄像头。</p>
+  <ul id="results"></ul>
+  <script type="module">
+    import { createRenderer } from './renderer.js'
+    import { rest, newRig } from './rig.js'
+    const report = (t) => {
+      let li = document.createElement('li')
+      li.textContent = t
+      document.querySelector('ul').append(li)
+    }
+    const w = new Worker('/vision-worker.js')
+    w.onerror = (e) => report(e.message)
+    w.onmessage = async ({ data }) => {
+      if (data.type === 'ready') {
+        report('面部和手部模型已载入')
+        const image = await createImageBitmap(new ImageData(640, 480))
+        w.postMessage({ image, t: 1, withHand: true }, [image])
+      } else {
+        report(data.type === 'pose' ? '640 × 480 空白帧推理通过' : data.message)
+        w.terminate()
+      }
+    }
+    w.postMessage({ type: 'init' })
+    const c = document.createElement('canvas')
+    c.width = 1920
+    c.height = 1080
+    const r = await createRenderer(c),
+      p = rest(),
+      g = newRig(),
+      gl = c.getContext('webgl2')
+    function pixel(x, y) {
+      const buf = new Uint8Array(4)
+      gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, buf)
+      return buf
+    }
+    for (const green of [false, true]) {
+      r.paint(p, g, { green })
+      const bg = pixel(1, 1),
+        fg = pixel(960, 540)
+      report(
+        '1920 × 1080 ' + (green ? '绿幕' : '透明') + '输出　背景 RGBA (' + bg + ')　角色 RGBA (' + fg + ')',
+      )
+    }
+  </script>
+</html>

@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 头部拟合</title>
+    <link rel="icon" href="/icon.svg" />
+    <style>
+      :root {
+        color: #1c2d47;
+        font:
+          14px 'Segoe UI',
+          'Microsoft YaHei UI',
+          sans-serif;
+        background: #f2f5fb;
+        --blue: #3965eb;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header,
+      nav,
+      .legend,
+      .top,
+      .choice,
+      .group,
+      .buttons,
+      .pair {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      header {
+        background: white;
+        border-bottom: 1px solid #e1e7f2;
+        padding: 14px 24px;
+        gap: 20px;
+      }
+      header b {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      header img {
+        width: 31px;
+      }
+      header strong {
+        border-left: 1px solid #dae1ed;
+        padding-left: 20px;
+      }
+      header a {
+        margin-left: auto;
+        text-decoration: none;
+        font-size: 13px;
+        color: #3761d4;
+        padding: 6px 9px;
+      }
+      main {
+        max-width: 1480px;
+        margin: auto;
+        padding: 20px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 320px;
+        gap: 18px;
+      }
+      section,
+      .block {
+        background: white;
+        border-radius: 16px;
+        border: 1px solid #dee6f1;
+        padding: 18px;
+        box-shadow: 0 4px 12px #22498503;
+      }
+      section {
+        align-self: start;
+        padding: 0;
+        overflow: hidden;
+      }
+      .top {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 14px 16px;
+      }
+      h1,
+      h2 {
+        margin: 0;
+        font-size: 16px;
+      }
+      h2 {
+        font-size: 14px;
+        margin-bottom: 13px;
+      }
+      .sub {
+        font-size: 12px;
+        font-weight: 400;
+        color: #687e9f;
+        margin-left: 7px;
+      }
+      nav {
+        background: #f2f5fc;
+        border-radius: 10px;
+        padding: 3px;
+        gap: 2px;
+      }
+      button {
+        font: inherit;
+        font-size: 13px;
+        border: none;
+        cursor: pointer;
+        color: #5e718e;
+        background: transparent;
+        border-radius: 8px;
+        padding: 7px 12px;
+        white-space: nowrap;
+      }
+      button[aria-pressed='true'] {
+        background: #fff;
+        color: #325dd6;
+        box-shadow: 0 2px 5px #32497212;
+      }
+      #stage {
+        display: grid;
+        place-items: center;
+        position: relative;
+        overflow: hidden;
+        background: radial-gradient(ellipse at center, #304963, #122137);
+      }
+      #overlay,
+      #mesh {
+        display: block;
+        width: min(100%, calc(100vh - 254px));
+        min-width: 320px;
+        min-height: 320px;
+        aspect-ratio: 1;
+        touch-action: none;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      #mesh {
+        cursor: grab;
+      }
+      #mesh:active {
+        cursor: grabbing;
+      }
+      #angles {
+        position: absolute;
+        bottom: 14px;
+        right: 16px;
+        background: #102339ba;
+        color: #f3f6ff;
+        border: 1px solid #ffffff27;
+        font-size: 12px;
+        letter-spacing: 0.4px;
+        font-variant-numeric: tabular-nums;
+        padding: 6px 10px;
+        border-radius: 8px;
+      }
+      .legend {
+        justify-content: space-between;
+        flex-wrap: wrap;
+        padding: 15px 17px;
+        font-size: 12px;
+      }
+      label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+      }
+      input {
+        accent-color: var(--blue);
+        cursor: pointer;
+      }
+      .block + .block {
+        margin-top: 14px;
+      }
+      .group {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 7px;
+        margin-bottom: 14px;
+      }
+      .group:last-child {
+        margin-bottom: 0;
+      }
+      .group button {
+        border-radius: 9px;
+        background: #edf2fa;
+        border: 2px solid transparent;
+        padding: 3px 2px 6px;
+        overflow: hidden;
+        font-size: 11px;
+      }
+      .group button img {
+        display: block;
+        width: 100%;
+        aspect-ratio: 1/1.04;
+        object-fit: cover;
+        object-position: 50% 0;
+        margin-bottom: 3px;
+      }
+      .group button[aria-pressed='true'] {
+        border-color: var(--blue);
+        background: #e9efff;
+        font-weight: 600;
+        color: var(--blue);
+      }
+      .group button:hover {
+        border-color: #99bafd;
+      }
+      .legend i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+      }
+      .legend .label {
+        gap: 6px;
+      }
+      #all,
+      .link {
+        color: var(--blue);
+        font-size: 12px;
+        padding: 4px 0;
+      }
+      .link {
+        text-decoration: none;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-variant-numeric: tabular-nums;
+      }
+      td,
+      th {
+        text-align: right;
+        border-bottom: 1px solid #e8eef8;
+        padding: 9px 5px;
+        font-size: 13px;
+      }
+      th {
+        font-weight: 500;
+        color: #73839d;
+        font-size: 12px;
+      }
+      td:first-child,
+      th:first-child {
+        text-align: left;
+      }
+      td:last-child {
+        color: #2f5ae6;
+        font-weight: 650;
+      }
+      p {
+        color: #5f728e;
+        line-height: 1.7;
+        font-size: 12px;
+        margin-bottom: 0;
+      }
+      .pair {
+        justify-content: space-between;
+      }
+      .pair h2 {
+        margin: 0;
+      }
+      #caption {
+        padding: 0 18px 15px 18px;
+        margin-top: 0;
+      }
+      @media (max-width: 950px) {
+        main {
+          grid-template-columns: 1fr 270px;
+          padding: 12px;
+          gap: 12px;
+        }
+        .block {
+          padding: 13px;
+        }
+        .group {
+          gap: 4px;
+        }
+        .legend {
+          justify-content: center;
+        }
+      }
+      @media (max-width: 760px) {
+        main {
+          display: block;
+        }
+        .block {
+          margin-top: 14px;
+        }
+        .group {
+          grid-template-columns: repeat(4, 1fr);
+        }
+        .group img {
+          max-height: 84px;
+        }
+        header {
+          padding: 12px;
+          gap: 10px;
+        }
+        header strong {
+          padding-left: 10px;
+        }
+        .top {
+          justify-content: center;
+        }
+        #overlay,
+        #mesh {
+          width: 100%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <b><img src="/icon.svg" alt="" />Lin Studio</b><strong>头部拟合</strong><a href="/">返回编辑器 ↗</a>
+    </header>
+    <main>
+      <section>
+        <div class="top">
+          <h1 id="heading">正在加载…</h1>
+          <nav>
+            <button data-mode="overlay" aria-pressed="true">投影叠合</button
+            ><button data-mode="mesh">立体网格</button>
+          </nav>
+        </div>
+        <div id="stage">
+          <canvas id="overlay" width="1200" height="1200"></canvas
+          ><canvas id="mesh" hidden width="1200" height="1200"></canvas>
+          <div id="angles"></div>
+        </div>
+        <div class="legend" id="keys">
+          <label><input id="seen" type="checkbox" checked /><i style="background: #ec8354"></i>白模标注</label
+          ><label><input id="prior" type="checkbox" /><i style="background: #9264d4"></i>V3</label
+          ><label><input id="result" type="checkbox" checked /><i style="background: #00847f"></i>V4</label
+          ><label><input id="line" type="checkbox" checked />下颌线</label>
+        </div>
+        <div class="legend" id="orbit" hidden>
+          <label><input id="grid" type="checkbox" checked />显示经纬线</label
+          ><button class="link" id="front">正面</button><button class="link" id="side">正侧</button
+          ><button class="link" id="back">背面</button><button class="link" id="match">还原视角</button>
+        </div>
+        <p id="caption"></p>
+      </section>
+      <aside>
+        <div class="block">
+          <h2>拟合视角<span class="sub">7 张</span></h2>
+          <div class="group" id="train"></div>
+          <h2>留出检验<span class="sub">4 张</span></h2>
+          <div class="group" id="holdout"></div>
+        </div>
+        <div class="block">
+          <div class="pair">
+            <h2 id="metricTitle">本张误差</h2>
+            <button id="all">查看分组</button>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>均方根误差</th>
+                <th>V3</th>
+                <th>V4</th>
+              </tr>
+            </thead>
+            <tbody id="scores"></tbody>
+          </table>
+          <p>单位为白模原图像素，越小越好。标记点包括可见的眼心、唇心和下巴。鼻尖只用于估计检查视角。</p>
+        </div>
+        <div class="block">
+          <h2>共同约束</h2>
+          <p>
+            七张图共用一套头部截面和五官坐标。留出图不参与求解。图中角度为估计值，缺少侧后方观测的位置受初始形状约束。
+          </p>
+          <p><a class="link" href="/guides/fit.json" target="_blank">查看拟合数据 ↗</a></p>
+        </div>
+      </aside>
+    </main>
+    <script type="module" src="/fit-view.js"></script>
+  </body>
+</html>

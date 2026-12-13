@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.png binary
+*.webp binary
+*.task binary
+*.jpg binary
+*.mp4 binary
+*.zip binary
+*.psd binary
+*.obj text eol=lf

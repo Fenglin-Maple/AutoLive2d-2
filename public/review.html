@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>LinF · 形变检查</title>
+  <style>
+    body {
+      margin: 0;
+      color: #263553;
+      background: #f1f6ff;
+      font:
+        14px 'Segoe UI',
+        'Microsoft YaHei UI',
+        sans-serif;
+    }
+    header,
+    main {
+      margin: auto;
+      max-width: 1500px;
+      min-width: 320px;
+    }
+    header {
+      padding: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+    b {
+      margin-right: auto;
+      font-size: 17px;
+    }
+    button {
+      font: inherit;
+      border: 1px solid #c3d1f3;
+      background: white;
+      border-radius: 8px;
+      color: #354978;
+      padding: 7px 14px;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      color: white;
+      background: #406bf1;
+    }
+    main p {
+      font-size: 13px;
+      color: #6a7f9d;
+      margin: 14px 22px;
+    }
+    canvas {
+      display: block;
+      width: 100%;
+    }
+  </style>
+  <header>
+    <b>LinF · 形变检查</b><button id="compare">版本对比</button><button id="clay">白模参考</button
+    ><button id="maps">贴图对比</button><button id="mouth">口型</button><button id="light">光向对照</button
+    ><button id="stress">组合动作</button><button id="blink">眨眼过程</button
+    ><button id="volume">头部结构</button><button id="save">保存 PNG</button>
+  </header>
+  <main>
+    <canvas></canvas>
+    <p id="msg"></p>
+  </main>
+  <script type="module">
+    import { createRenderer } from './renderer.js'
+    import { createRenderer as prev } from './v5/renderer.js'
+    import { rest, newRig, parseRig, parts } from './rig.js'
+    import { review, clayComparison, mouthStudy, mapStudy } from './review.js'
+    const c = document.querySelector('canvas'),
+      msg = document.querySelector('#msg')
+    try {
+      const rig = parseRig(
+        JSON.parse(
+          (localStorage.getItem('lin-rig-v6') ??
+            localStorage.getItem('lin-rig-v5') ??
+            localStorage.getItem('lin-rig-v4')) ||
+            'null',
+        ) || newRig(),
+      )
+      const buffers = [document.createElement('canvas'), document.createElement('canvas')]
+      for (const tile of buffers) tile.width = tile.height = 720
+      const painters = await Promise.all([prev(buffers[0]), createRenderer(buffers[1])])
+      for (const b of document.querySelectorAll('button:not(#save)'))
+        b.onclick = async () => {
+          for (const btn of document.querySelectorAll('button:not(#save)'))
+            btn.setAttribute('aria-pressed', btn === b)
+          if (b.id === 'mouth') mouthStudy(c, buffers[1], painters[1], rig)
+          else if (b.id === 'maps') await mapStudy(c)
+          else if (b.id === 'clay') await clayComparison(c, buffers[1], painters[1], rig)
+          else review(c, buffers, painters, b.id, rig)
+          msg.textContent = {
+            mouth: '闭口及 A、I、U、E、O 的网格实拍。',
+            maps: '上排从整幅原画生成，下排从正面白模生成。亮度代表相对深度，颜色代表法线方向。',
+            compare: '上排 V5，下排 V6。两排使用相同的头部参数。',
+            clay: '上排为生成的白模参考，下排为运行时模型。角度和镜头为近似匹配。',
+            light: '上排为左侧主光，下排为右侧主光。',
+            stress: '复合角度、表情与大幅歪头',
+            blink: '从全开到闭眼的八个阶段',
+            volume: '上排显示头部轮廓，下排显示完整角色。',
+          }[b.id]
+        }
+      document
+        .getElementById(
+          ['maps', 'mouth', 'light', 'clay', 'blink', 'stress', 'volume'].includes(location.hash.slice(1))
+            ? location.hash.slice(1)
+            : 'compare',
+        )
+        .click()
+      document.querySelector('#save').onclick = () =>
+        c.toBlob((blob) => {
+          const a = document.createElement('a')
+          a.href = URL.createObjectURL(blob)
+          a.download = 'LinF-review.png'
+          a.click()
+          setTimeout(() => URL.revokeObjectURL(a.href), 3000)
+        })
+    } catch (e) {
+      msg.textContent = e.message
+    }
+  </script>
+</html>

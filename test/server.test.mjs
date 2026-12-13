@@ -1,0 +1,69 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { createServer } from 'node:net'
+import { once } from 'node:events'
+import { WebSocket } from 'ws'
+import { newRig, rest } from '../public/rig.js'
+
+test(
+  'output can connect before a controller, reconnect, and go idle on disconnect',
+  { timeout: 10000 },
+  async (t) => {
+    const probe = createServer()
+    probe.listen(0, '127.0.0.1')
+    await once(probe, 'listening')
+    const port = probe.address().port
+    await new Promise((resolve) => probe.close(resolve))
+    const server = spawn(process.execPath, ['server.mjs'], {
+      cwd: new URL('../', import.meta.url),
+      env: { ...process.env, PORT: String(port) },
+      windowsHide: true,
+    })
+    const clients = []
+    t.after(() => {
+      for (const ws of clients) ws.terminate()
+      server.kill()
+    })
+    await once(server.stdout, 'data')
+    const origin = 'http://127.0.0.1:' + port
+    for (const path of [
+      '/',
+      '/output?bg=green',
+      '/assets/face.png',
+      '/vision/wasm/vision_wasm_internal.wasm',
+      '/icons.js',
+    ]) {
+      const response = await fetch(origin + path, { method: 'HEAD' })
+      assert.equal(response.status, 200, path)
+    }
+    const connect = (path) => {
+      const ws = new WebSocket('ws://127.0.0.1:' + port + path, { origin })
+      clients.push(ws)
+      return ws
+    }
+    const first = connect('/render')
+    await once(first, 'open')
+    const controller = connect('/control')
+    const message = async (ws) => JSON.parse((await once(ws, 'message'))[0].toString())
+    assert.equal((await message(controller)).viewers, 1)
+    const pkg = { kind: 'config', rig: newRig() }
+    const pose = { kind: 'pose', p: { ...rest(), x: -0.7 } }
+    controller.send(JSON.stringify(pkg))
+    assert.deepEqual(await message(first), pkg)
+    controller.send(JSON.stringify(pose))
+    assert.deepEqual(await message(first), pose)
+    const second = connect('/render')
+    const sync = []
+    second.on('message', (b) => sync.push(JSON.parse(b.toString())))
+    await new Promise((res) =>
+      second.on('message', () => {
+        if (sync.length === 2) res()
+      }),
+    )
+    assert.deepEqual(sync, [pkg, pose])
+    controller.close()
+    assert.equal((await message(first)).kind, 'idle')
+    assert.equal((await fetch(origin + '/health')).status, 200)
+  },
+)

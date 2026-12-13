@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><title>LinF · 导出演示</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      background: #edf4ff;
+      text-align: center;
+      color: #203167;
+    }
+    canvas {
+      width: min(76vh, 90vw);
+      display: block;
+      margin: auto;
+    }
+    button {
+      border: 0;
+      border-radius: 9px;
+      background: #376af5;
+      color: white;
+      padding: 13px;
+      margin: 10px;
+    }
+    button:disabled {
+      opacity: 0.4;
+    }
+  </style>
+  <button id="sheet">九宫格 PNG</button
+  ><button id="expressions">表情近景 PNG</button
+  ><button id="demo">生成 24 秒演示</button>
+  <button id="dual">同轨对比 MP4</button
+  ><button id="proof">拟合报告 PNG</button
+  ><button id="comparison">版本对比 PNG</button
+  ><button id="clay">白模参考图</button
+  ><button id="light">光向对照</button
+  ><button id="mouth">口型检查</button
+  ><button id="maps">贴图对比</button
+  ><button id="layers">导出分层 ZIP</button>
+  <p>保存至项目 output 目录</p>
+  <canvas width="1080" height="1080"></canvas>
+  <script type="module">
+    import { createRenderer } from './renderer.js'
+    import { newRig, rest } from './rig.js'
+    import { demo, Motion, bakeSweep, bakeActing } from './motion.js'
+    import { Muxer, ArrayBufferTarget } from './muxer.js'
+    const view = document.querySelector('canvas'),
+      c = view.getContext('2d'),
+      p = document.querySelector('p')
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 1080
+    const rig = newRig(),
+      r = await createRenderer(canvas)
+    function paint(pose, sceneRig = rig, zoom = 1) {
+      const g = c.createRadialGradient(468, 450, 30, 540, 560, 774)
+      g.addColorStop(0, '#ffffff')
+      g.addColorStop(0.55, '#edf5ff')
+      g.addColorStop(1, '#cbdfff')
+      c.fillStyle = g
+      c.fillRect(0, 0, 1080, 1080)
+      c.strokeStyle = '#ffffffaa'
+      c.lineWidth = 2
+      for (const radius of [409, 445]) {
+        c.beginPath()
+        c.arc(540, 539, radius, 0, 2 * Math.PI)
+        c.stroke()
+      }
+      c.fillStyle = '#ffffff'
+      for (const [x, y, s] of [
+        [106, 560, 26],
+        [176, 223, 17],
+        [985, 330, 29],
+        [156, 771, 12],
+        [925, 669, 15],
+        [845, 163, 17],
+        [152, 245, 8],
+        [940, 354, 10],
+      ]) {
+        c.beginPath()
+        c.moveTo(x, y - s)
+        c.quadraticCurveTo(x + 3, y - 3, x + s, y)
+        c.quadraticCurveTo(x + 3, y + 3, x, y + s)
+        c.quadraticCurveTo(x - 3, y + 3, x - s, y)
+        c.quadraticCurveTo(x - 3, y - 3, x, y - s)
+        c.fill()
+      }
+      r.paint(pose, sceneRig, { zoom, panY: Math.max(0, zoom - 1) * 501 })
+      c.drawImage(canvas, 0, 0)
+    }
+    paint(rest())
+    async function save(path, body) {
+      const res = await fetch(path, { method: 'POST', body })
+      if (!res.ok) throw Error('无法保存文件')
+      p.textContent = '已保存 ' + (await res.text())
+    }
+    async function sheet() {
+      const out = document.createElement('canvas')
+      out.width = out.height = 2400
+      const ctx = out.getContext('2d')
+      for (let i = 0; i < 9; i++) {
+        const x = i % 3,
+          y = Math.floor(i / 3)
+        r.paint({ ...rest(), x: x - 1, y: y - 1 }, rig, { zoom: 1.39, panY: 154 })
+        ctx.fillStyle = i % 2 ? '#e0ecff' : '#f9fbff'
+        ctx.fillRect(x * 800, y * 800, 800, 800)
+        ctx.drawImage(canvas, x * 800, y * 800, 800, 800)
+      }
+      await save('sheet', await new Promise((resolve) => out.toBlob(resolve)))
+    }
+    async function clip(dual = false) {
+      const w = dual ? 1920 : 1080
+      const h = 1080
+      view.width = w
+      view.height = h
+      let pair
+      const current = bakeSweep(),
+        actor = bakeActing()
+      if (dual) {
+        const { createRenderer } = await import('./v5/renderer.js')
+
+        const second = document.createElement('canvas')
+        second.width = second.height = 1080
+        const old = await createRenderer(second)
+        const act = actor
+        pair = (t) => {
+          const slow = t >= 16,
+            expression = t >= 8,
+            clock = slow ? 2.62 + (t - 16) * 0.5 : t % 8
+          for (let k = 0; k < 2; k++) {
+            const tx = k * 960
+            const col = c.createRadialGradient(tx + 480, 390, 20, tx + 480, 490, 670)
+            col.addColorStop(0, '#fff')
+            col.addColorStop(1, k ? '#cee3fc' : '#e2eaf9')
+            c.fillStyle = col
+            c.fillRect(tx, 0, 960, 1080)
+            const renderer = k ? r : old,
+              frame = expression ? act(clock) : current(clock)
+            renderer.paint(frame, rig, { zoom: 1.32, panY: 156 })
+            c.drawImage(k ? canvas : second, tx, 50, 960, 960)
+            c.fillStyle = k ? '#3664eb' : '#536887'
+            c.beginPath()
+            c.roundRect(tx + 28, 28, 91, 48, 12)
+            c.fill()
+            c.font = '600 26px Segoe UI'
+            c.fillStyle = 'white'
+            c.fillText(k ? 'V6' : 'V5', tx + 56, 62)
+            c.fillStyle = '#1b2f52'
+            c.fillRect(tx, 1010, 960, 70)
+            c.fillStyle = '#d3e4ff'
+            c.font = '500 23px "Microsoft YaHei",sans-serif'
+            c.fillText(
+              (k ? '眼神与遮挡' : '上一版') + '　/　' + (expression ? '表情演示' : '参考转头'),
+              tx + 32,
+              1054,
+            )
+            c.fillText(slow ? '0.5×' : '1×', tx + 858, 1054)
+            c.fillStyle = '#4479e8'
+            c.fillRect(tx, 1002, ((t % 8) / 8) * 960, 8)
+          }
+        }
+      }
+      const fps = 60,
+        total = 24 * fps
+      const config = {
+        codec: 'avc1.42002a',
+        width: w,
+        height: h,
+        bitrate: dual ? 13000000 : 9500000,
+        framerate: fps,
+        latencyMode: 'realtime',
+        avc: { format: 'avc' },
+      }
+      if (!(await VideoEncoder.isConfigSupported(config)).supported) throw Error('H.264 编码不可用')
+      const mux = new Muxer({
+        target: new ArrayBufferTarget(),
+        video: { codec: 'avc', width: w, height: h, frameRate: fps },
+        fastStart: 'in-memory',
+      })
+      let err
+      const encoder = new VideoEncoder({
+        output: (chunk, meta) => mux.addVideoChunk(chunk, meta),
+        error: (e) => (err = e),
+      })
+      encoder.configure(config)
+      const m = new Motion()
+      for (let i = 0; i < total; i++) {
+        if (err) throw err
+        if (encoder.encodeQueueSize > 10) await encoder.flush()
+        const t = i / fps,
+          pose = t < 16 ? rest() : t < 20 ? demo(13 + 1.25 * (t - 16)) : rest()
+        if (pose.hand === 1) pose.rot = 0.36 * Math.sin(7 * t)
+        // Finish with a continuous four-second key-light sweep, returning to rest.
+        let lamps = rig
+        if (t >= 20) {
+          const phase = (t - 20) / 4,
+            blend = Math.sin(Math.PI * phase) ** 2
+          lamps = {
+            ...rig,
+            lightX: rig.lightX + (1 - rig.lightX) * blend,
+            lightY: rig.lightY - 0.51 * blend,
+            relight: rig.relight + (1 - rig.relight) * blend,
+          }
+          pose.x = 0.45 * Math.sin(phase * Math.PI * 2) * Math.sin(Math.PI * phase)
+          pose.y = -0.13 * blend
+          pose.z = 0.18 * blend
+          pose.smile += 0.36 * blend
+        }
+        const next = m.advance(pose, t * 1000)
+        if (dual) pair(t)
+        else
+          paint(
+            t < 8 ? current(t) : t < 16 ? actor(t - 8) : next,
+            lamps,
+            1 + 0.29 * Math.max(0, Math.min(1, (15.96 - t) / 1.25)),
+          )
+        const frame = new VideoFrame(view, {
+          timestamp: Math.round(t * 1e6),
+          duration: Math.round(1e6 / fps),
+        })
+        encoder.encode(frame, { keyFrame: i % 120 === 0 })
+        frame.close()
+        if (i % 30 === 0) {
+          p.textContent = '正在编码 ' + i + ' / ' + total
+          await new Promise((q) => setTimeout(q, 0))
+        }
+      }
+      await encoder.flush()
+      encoder.close()
+      mux.finalize()
+      await save(dual ? 'dual' : 'demo', mux.target.buffer)
+      if (dual) {
+        view.width = view.height = 1080
+        paint(rest())
+      }
+    }
+    async function expressionSheet() {
+      const out = document.createElement('canvas')
+      const c = out.getContext('2d'),
+        size = 630
+      out.width = 4 * size
+      out.height = 2 * size
+      const { preset, expressions } = await import('./motion.js')
+      for (let i = 0; i < expressions.length; i++) {
+        const x = (i % 4) * size,
+          y = Math.floor(i / 4) * size
+        const pose = {
+          ...rest(),
+          ...preset(i),
+          x: [0, -0.11, 0.19, -0.3, 0.45, -0.69, 0.07, 0.54][i],
+          y: [0, -0.12, 0.09, -0.33, 0.06, 0.05, 0.29, -0.09][i],
+          z: [0, 0.07, -0.25, 0.13, 0.12, -0.21, 0.09, 0.16][i],
+        }
+        const scale = 1.21
+        r.paint(pose, rig, { origin: { x: 540 - 45 * pose.x, y: 540 - 403 * scale, scale } })
+        c.fillStyle = (i + Math.floor(i / 4)) % 2 ? '#e3edff' : '#f8faff'
+        c.fillRect(x, y, size, size)
+        c.drawImage(canvas, x, y, size, size)
+        c.fillStyle = '#203963e8'
+        c.beginPath()
+        c.roundRect(x + 20, y + size - 63, 86, 45, 12)
+        c.fill()
+        c.fillStyle = '#fff'
+        c.font = '600 23px "Microsoft YaHei",sans-serif'
+        c.fillText(expressions[i][0], x + 40, y + size - 32)
+      }
+      await save('expressions', await new Promise((resolve) => out.toBlob(resolve)))
+    }
+    async function comparison() {
+      const { review } = await import('./review.js')
+      const { createRenderer: previous } = await import('./v5/renderer.js')
+      const old = document.createElement('canvas')
+      old.width = old.height = 1080
+      const output = document.createElement('canvas')
+      review(output, [old, canvas], [await previous(old), r], 'compare', rig)
+      await save('comparison', await new Promise((resolve) => output.toBlob(resolve)))
+    }
+    async function clay() {
+      const out = document.createElement('canvas')
+      const { clayComparison } = await import('./review.js')
+      await clayComparison(out, canvas, r, rig)
+      await save('clay', await new Promise((resolve) => out.toBlob(resolve)))
+    }
+    async function light() {
+      const out = document.createElement('canvas')
+      const { review } = await import('./review.js')
+      review(out, [null, canvas], [null, r], 'light', rig)
+      await save('light', await new Promise((resolve) => out.toBlob(resolve)))
+    }
+    async function report(name) {
+      const { mouthStudy, mapStudy } = await import('./review.js')
+      const out = document.createElement('canvas')
+      if (name === 'mouth') mouthStudy(out, canvas, r, rig)
+      else await mapStudy(out)
+      await save(name, await new Promise((resolve) => out.toBlob(resolve)))
+    }
+    async function layers() {
+      const { layerStack } = await import('./layers.js')
+      await save('layers', await layerStack(canvas, r, (text) => (p.textContent = text)))
+    }
+    for (const [id, run] of Object.entries({
+      sheet,
+      demo: () => clip(false),
+      dual: () => clip(true),
+      proof: async () => {
+        const { fitProof } = await import('./proof.js')
+        const out = document.createElement('canvas')
+        await fitProof(out)
+        await save('proof', await new Promise((res) => out.toBlob(res)))
+      },
+      expressions: expressionSheet,
+      comparison,
+      layers,
+      clay,
+      light,
+      mouth: () => report('mouth'),
+      maps: () => report('maps'),
+    }))
+      document.getElementById(id).onclick = async () => {
+        const buttons = document.querySelectorAll('button')
+        buttons.forEach((b) => (b.disabled = true))
+        try {
+          await run()
+        } catch (e) {
+          p.textContent = e.message
+        } finally {
+          buttons.forEach((b) => (b.disabled = false))
+        }
+      }
+  </script>
+</html>

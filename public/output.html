@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>LinF · OBS</title>
+    <style>
+      html,
+      body,
+      canvas {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        display: block;
+        background: transparent;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas></canvas>
+    <script type="module">
+      import { createRenderer, sizeCanvas } from './renderer.js'
+      import { newRig, rest, parseRig, mix } from './rig.js'
+      const canvas = document.querySelector('canvas')
+      const green = new URLSearchParams(location.search).get('bg') === 'green'
+      const r = await createRenderer(canvas)
+      let pose = rest(),
+        target = rest(),
+        rig = newRig(),
+        last = 0,
+        connected = false,
+        stamp = 0
+      function connect() {
+        const ws = new WebSocket('ws://' + location.host + '/render')
+        ws.onmessage = ({ data }) => {
+          const pkg = JSON.parse(data)
+          if (pkg.kind === 'config') rig = parseRig(pkg.rig)
+          if (pkg.kind === 'pose') {
+            target = pkg.p
+            connected = true
+            stamp = performance.now()
+          }
+          if (pkg.kind === 'idle') connected = false
+        }
+        ws.onclose = () => {
+          connected = false
+          setTimeout(connect, 1000)
+        }
+      }
+      function paint(now) {
+        const dt = now - last
+        last = now
+        if (!connected || now - stamp > 1800) {
+          target = rest()
+          target.bob = Math.sin(now * 0.00195) * 4
+          const blink = Math.max(0, 1 - Math.abs((now % 4410) - 4190) / 97)
+          target.l = target.r = 1 - blink
+        }
+        for (const k in pose)
+          pose[k] =
+            k === 'hand' || k === 'side' ? target[k] : mix(pose[k], target[k] ?? 0, 1 - Math.exp(-dt / 12))
+        sizeCanvas(canvas)
+        r.paint(pose, rig, { green })
+        requestAnimationFrame(paint)
+      }
+      connect()
+      requestAnimationFrame(paint)
+    </script>
+  </body>
+</html>
