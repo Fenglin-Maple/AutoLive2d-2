@@ -29,37 +29,72 @@ function cut(group, id, label, texture, source, base, r, n, m, extra = {}) {
 function tail(id, name, l, r, side) {
   cut('后发', id, name, 'back', [0, 0, 1122, 1402], [-555, 95, 1110, 1639], [l, 0, r, 1402], 14, 38, {
     role: 'tail',
+    write: 32,
     side,
   })
 }
 tail('back', '后发 · 内侧', 241, 881, 0)
 tail('backL', '后发 · 左发尾', 0, 244, -1)
 tail('backR', '后发 · 右发尾', 878, 1122, 1)
-add('后发', 'crown', '后脑 · 发壳', 'crown', [-415, -16, 830, 804], null, 32, 32)
+add('后发', 'crown', '后脑 · 发壳', 'crown', [-415, -16, 830, 804], null, 32, 32, { write: 32 })
+both('后发', 'trailing', '肩后长发 · 外束', 'longpair', [-339, 241, 107, 1058], maps.long[0].uv, 10, 36, {
+  mirror: false,
+  write: 32,
+})
+parts.at(-1).uv = maps.long[1].uv
+cut(
+  '身体',
+  'mantleShadow',
+  '肩后 · 发上投影',
+  'body',
+  [0, 0, 1448, 1086],
+  [-661, 648, 1322, 1068],
+  [0, 108, 1448, 1086],
+  20,
+  24,
+  { source: 'body', effect: 80, clip: 32 },
+)
 function uniform(id, label, uv) {
   cut('身体', id, label, 'body', [0, 0, 1448, 1086], [-661, 648, 1322, 1068], uv, 20, 24, { role: 'body' })
 }
 uniform('body', '水手服与肩部', [0, 108, 1448, 1086])
 uniform('neck', '颈部', [620, 0, 828, 111])
 add('身体', 'shadow', '下巴投影', 'ink', [-215, 650, 430, 178], [0, 0, 4, 4], 48, 10, { effect: 3, clip: 4 })
+const frontBox = [-386, 185, 237, 1156]
+const frontUV = (side) => (side < 0 ? [351, 0, 665, 1402] : [793, 0, 1107, 1402])
 for (const [side, key, cn] of sides) {
-  const box = [-386, 185, 237, 1156]
+  add(
+    '身体',
+    'lockShadow' + key,
+    cn + '侧长发 · 衣领投影',
+    'locks',
+    side < 0 ? frontBox : mirror(frontBox),
+    frontUV(side),
+    12,
+    32,
+    {
+      side,
+      role: 'lockShadow',
+      source: side < 0 ? 'left' : 'right',
+      effect: 81,
+      clip: 4,
+    },
+  )
+}
+for (const [side, key, cn] of sides) {
+  const box = frontBox
   add(
     '后发',
     side < 0 ? 'left' : 'right',
-    cn + '侧长发',
+    cn + '肩前长发',
     'locks',
     side < 0 ? box : mirror(box),
-    side < 0 ? [351, 0, 665, 1402] : [793, 0, 1107, 1402],
+    frontUV(side),
     12,
     32,
     { side, role: 'lock' },
   )
 }
-both('后发', 'trailing', '侧长发 · 外束', 'longpair', [-339, 241, 107, 1058], maps.long[0].uv, 10, 36, {
-  mirror: false,
-})
-parts.at(-1).uv = maps.long[1].uv
 both('后发', 'temple', '鬓发', 'temples', [-357, 176, 198, 513], [6, 228, 326, 992], 12, 24, {
   mirror: false,
 })
@@ -85,7 +120,7 @@ add('脸部', 'bridge', '鼻梁 · 侧面与鼻底', 'ink', [-48, 506, 96, 161],
   effect: 61,
   clip: 1,
 })
-// Stencil bits 1 / 2 / 4 / 8 / 16 = facial skin / left eye / torso / right eye / mouth.
+// Stencil bits 1 skin / 2 left eye / 4 torso / 8 right eye / 16 mouth / 32 rear hair.
 for (const [side, key, cn] of sides) {
   const mask = side < 0 ? 2 : 8
   const ocular = (role, label, atlas, box, uv, extra = {}) =>

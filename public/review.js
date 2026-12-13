@@ -1,4 +1,4 @@
-import { bakeSpeech } from './speech.js'
+import { bakeHair } from './sway.js'
 import { vowels } from './motion.js'
 import { parts, rest, newRig } from './rig.js'
 export function review(canvas, buffers, painters, kind, rig) {
@@ -43,10 +43,10 @@ export function review(canvas, buffers, painters, kind, rig) {
   canvas.width = cell * 4
   canvas.height = layers ? cell * 2 : Math.ceil(set.length / 4) * cell
   const ctx = canvas.getContext('2d')
-  const talk = kind === 'compare' ? bakeSpeech() : null
+  const hair = kind === 'compare' ? bakeHair() : null
   for (let i = 0; i < (layers ? 8 : set.length); i++) {
     const [x, y, z = 0, mouth = 0, l = 1, r = 1, smile = 0.24] = set[i % set.length]
-    const pose = talk ? talk([1.1, 1.96, 3.43, 5.25][i % 4]) : { ...rest(), x, y, z, mouth, l, r, smile }
+    const pose = hair ? hair([1.15, 1.99, 3.85, 6.19][i % 4]) : { ...rest(), x, y, z, mouth, l, r, smile }
     const prev = kind === 'compare' && i < 4 ? 0 : 1
     let params = prev ? rig : newRig()
     if (kind === 'volume' && i < 4) {
@@ -60,9 +60,7 @@ export function review(canvas, buffers, painters, kind, rig) {
     painters[prev].paint(
       pose,
       params,
-      talk
-        ? { zoom: 2.68, panY: -7 - 94 * pose.y, panX: -106 * pose.x }
-        : { zoom, panY: kind === 'blink' ? 98 : 156 },
+      hair ? { zoom: 0.98, panY: -68 } : { zoom, panY: kind === 'blink' ? 98 : 156 },
     )
     const X = (i % 4) * cell,
       Y = Math.floor(i / 4) * cell
@@ -76,7 +74,7 @@ export function review(canvas, buffers, painters, kind, rig) {
       ctx.fill()
       ctx.fillStyle = 'white'
       ctx.font = '600 25px Segoe UI'
-      ctx.fillText(prev ? 'V7' : 'V6', X + 43, Y + 52)
+      ctx.fillText(prev ? 'V8' : 'V7', X + 43, Y + 52)
     }
   }
 }

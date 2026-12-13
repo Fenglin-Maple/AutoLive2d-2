@@ -1,3 +1,5 @@
+import { drapeFrame } from './drape.js'
+import { stillHair } from './locks-motion.js'
 import { castJawShadow } from './jaw.js'
 import { rigVersion } from './version.js'
 import { orbitState, eyeMesh } from './orbit.js'
@@ -21,6 +23,7 @@ export const rest = () => ({
   l: 1,
   r: 1,
   mouth: 0,
+  ...stillHair,
   jawLag: 0,
   spread: 0,
   press: 0,
@@ -67,6 +70,9 @@ export const rest = () => ({
 export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下', '下', '右下']
 export const newRig = () => ({
   version: rigVersion,
+  longSwing: 1,
+  shoulder: 1,
+  shadeLocks: 0.84,
   jawDrive: 1,
   lipDepth: 1,
   depthCue: 1,
@@ -101,6 +107,11 @@ export function parseRig(data) {
   out.physics = num(data.physics, 0, 2)
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
+  if (data.version >= 8) {
+    out.longSwing = num(data.longSwing, 0, 1.5)
+    out.shoulder = num(data.shoulder, 0, 1.25)
+    out.shadeLocks = num(data.shadeLocks, 0, 1)
+  }
   if (data.version >= 7) {
     out.jawDrive = num(data.jawDrive, 0, 1.25)
     out.lipDepth = num(data.lipDepth, 0, 1.25)
@@ -179,7 +190,6 @@ export function frame(pose, rig) {
   const lips = mouthShape(pose, rig)
   const h = makeHead(a, b, z, bob, lips.hinge.jaw, !rig.groups.cap?.hidden, rig.contour, lips.hinge)
   const drift = pose.sway * rig.physics,
-    tip = (pose.tip ?? 0) * rig.physics,
     swing = (pose.swing ?? 0) * rig.physics,
     lift = (pose.lift ?? 0) * rig.physics
   const ws = weights(x, y)
@@ -198,6 +208,7 @@ export function frame(pose, rig) {
     return rig.physics * (3 * t * s * s * p1 + 3 * t * t * s * p2 + t * t * t * p3)
   }
 
+  const drape = drapeFrame(h, pose, rig, a, b, trim)
   const hair = projectHair(h, a, b, rig, pose, strand)
   function build(part) {
     const { id, role, side, flex } = part
@@ -243,26 +254,16 @@ export function frame(pose, rig) {
             (oy + X * lean * 0.055) * upper * (1 - neck),
         ]
       }
-    if (role === 'tail')
-      return (X, Y) => {
-        const top = 1 - smooth(390, 1340, Y),
-          wind = smooth(405, 1580, Y)
-        const outer = smooth(315, 510, Math.abs(X))
-        const tucked = smooth(0, 255, -a * X) * trim * top
-        const secondary = (outer * (tip * 0.75 + side * lift * 0.27) + (1 - outer) * drift * 0.76) * wind
-        return [
-          X * (1 - 0.065 * tucked) +
-            top * ((-57 + 42 * trim) * a - (Y - 440) * h.s * 0.52) +
-            secondary +
-            side * outer * 14 * wind * wind +
-            outer * 0.39 * strand(side, wind) +
-            (1 - top) * ox * 0.64,
-          Y +
-            top * (bob - 39 * b + X * h.s * 0.52) +
-            wind * lift * 0.12 +
-            (93 * down + 23 * trim) * (1 - smooth(132, 550, Y)),
-        ]
+    if (role === 'tail') return drape.back
+    if (role === 'lock' || role === 'trailing') return drape.lock(side, role === 'trailing')
+    if (role === 'lockShadow') return drape.shadow(model(parts.find((p) => p.id === part.source)), side)
+    if (id === 'mantleShadow') {
+      const body = model(parts.find((p) => p.id === 'body'))
+      return (X, Y, u, v) => {
+        const [x, y] = body(u, v)
+        return [x - 11 * rig.lightX * rig.relight + (u - 0.5) * 23, y - 15]
       }
+    }
     if (id === 'crown') {
       // Orthographic projection of the hair ellipsoid about the posterior pole.
       const [cx, cy] = h.at(0, 394, -103 + 68 * trim)
@@ -319,24 +320,18 @@ export function frame(pose, rig) {
         ]
       }
     }
-    if (role === 'lock' || role === 'temple' || role === 'trailing') {
-      const near = Math.max(0, -side * a),
-        isLong = role !== 'temple',
-        trail = role === 'trailing'
-      return (X, Y, u, v) => {
-        const free = smooth(365, isLong ? 1310 : 700, Y)
-        const lateral = side * (isLong ? 268 : 258)
-        const [rootX, rootY] = h.at(lateral, 401, isLong ? 18 : 83)
+    if (role === 'temple') {
+      const near = Math.max(0, -side * a)
+      const [rx, ry] = h.at(side * 258, 401, 83)
+      return (X, Y) => {
+        const t = smooth(365, 700, Y)
         const width = 1 - 0.2 * a * a + 0.06 * near - trim * near * 0.093
-        const inertia = isLong ? drift * 0.26 + tip * 0.28 + side * lift * 0.17 : swing * 0.36
-        const lag = strand(side, free) * (trail ? 1.24 : isLong ? 0.92 : 0.23)
-        const outerSwing = trail ? 13 * side * Math.sin(v * Math.PI) + (0.36 * tip - 0.14 * swing) * free : 0
-        const xx = mix(rootX + (X - lateral) * width, X - side * 12, free)
-        const yy = Y + (rootY - 401) * (1 - free)
+        const xx = mix(rx + (X - side * 258) * width, X - side * 12, t)
+        const yy = Y + (ry - 401) * (1 - t)
         const [hx, hy] = h.world(xx, yy)
         return [
-          mix(hx, xx + h.tx * 0.4, free) + free * inertia + lag + outerSwing + ox * free * 0.76,
-          mix(hy, yy + bob, free) + Math.abs(inertia) * 0.18 * free - (lag * lag) / 1150,
+          mix(hx, xx + h.tx * 0.4, t) + t * (0.32 * swing + 0.7 * ox) + 0.21 * strand(side, t),
+          mix(hy, yy + bob, t) + 0.055 * t * Math.abs(swing),
         ]
       }
     }

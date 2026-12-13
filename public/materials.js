@@ -219,9 +219,21 @@ void main(){
    // projected layer clipped to the moving neck.
    float neck=(1.-smoothstep(.071,.102,uv.y))*(1.-smoothstep(.033,.046,abs(uv.x-.5)));
    col.rgb=mix(col.rgb,vec3(.998,.889,.864)*col.a,neck);
+ }else if(effect==80 || effect==81){
+   // Project the source alpha, not the RGB outline, onto stencil receivers.
+   float soft=textureLod(art,uv,3.85).a;
+   float hard=textureLod(art,uv,1.75).a;
+   float a=mix(soft,hard,.36);
+   if(effect==80){
+     a*=.41*(1.-smoothstep(.23,.78,y));
+     col=solid(vec3(.13,.22,.46),a);
+   }else{
+     a*=.35*smoothstep(.33,.58,y);
+     col=solid(vec3(.21,.25,.50),a);
+   }
  }else if(effect==8){
    vec4 opposite=texture(art,vec2(1.-uv.x,uv.y));
-   float cover=1.-smoothstep(.58,.90,y)*(1.-smoothstep(.27,.83,abs(turn.x)));
+   float cover=1.-smoothstep(.59,.95,y)*(1.-.27*smoothstep(.25,.90,abs(turn.x)));
    col=mix(opposite,col,smoothstep(-.20,.20,turn.x))*cover;
  }else if(effect==41||effect==42){
    vec2 p=uv*vec2(1122.,1402.);

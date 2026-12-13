@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF V8 · 长发与肩颈对照</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+  </head>
+  <body>
+    <main class="speech drape">
+      <header>
+        <img src="/icon.svg" alt="" />
+        <h1>长发与肩颈对照</h1>
+        <nav>
+          <button id="acting" aria-pressed="true">换向与急停</button><button id="sweep">参考转头</button
+          ><button id="study">白模测量</button>
+        </nav>
+      </header>
+      <section id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934"></canvas>
+            <figcaption><b>V7</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934"></canvas>
+            <figcaption><b>V8</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div id="transport" class="controls">
+            <button id="play">播放</button><output id="clock">1.99 / 8.00 s</output
+            ><input
+              type="range"
+              id="time"
+              min="0"
+              max="799"
+              step="1"
+              value="199"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" />肩部特写</label
+            ><label><input type="checkbox" id="trace" />发梢轨迹</label>
+          </div>
+          <div id="series" hidden>
+            <div class="tags">
+              <span><i style="background: #2579d9"></i>肩前主束</span>
+              <span><i style="background: #ae51ba"></i>肩后外束</span>
+              <span><i style="background: #008976"></i>后发</span>
+              <span>标记显示近 0.33 秒的网格轨迹，包含被挡住的点。</span>
+            </div>
+          </div>
+        </aside>
+      </section>
+      <section id="guide" hidden>
+        <div>
+          <canvas id="clay" width="1600" height="900" aria-label="成对白模和手工标注"></canvas>
+          <div class="tags">
+            <label><input type="checkbox" id="overlay" checked />显示标注</label>
+            <span><i style="background: #f0793a"></i>胸针高度的主发束</span
+            ><span><i style="background: #0984da"></i>两侧发尖</span
+            ><span><i style="background: #cf2a8a"></i>眼线</span>
+          </div>
+        </div>
+        <aside>
+          <h2>白模参考 · 6 组</h2>
+          <div id="choices"></div>
+          <div id="stat"></div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在载入 LinF…</div>
+    </main>
+    <script type="module" src="./drape-view.js"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { bakeHair } from './sway.js'
 import { bakeSpeech } from './speech.js'
 import { fileStem, storedRig, storageKey } from './version.js'
 import { bakeSweep, bakeActing } from './motion.js'
@@ -132,15 +133,17 @@ function scrub(time) {
   $('#seek').value = Math.round(playTime * 100)
   $('#seek').style.setProperty('--at', (playTime / 8) * 100 + '%')
   $('#clockRead').textContent =
-    $('#beat').value === 'talk'
-      ? '口型 · ' + time.toFixed(2) + ' s'
-      : $('#beat').value === 'act'
-        ? '表情 · ' + time.toFixed(2) + ' s'
-        : time < 1
-          ? '转入 · ' + time.toFixed(2) + ' s'
-          : time >= 7
-            ? '回正 · ' + time.toFixed(2) + ' s'
-            : '参考 ' + (time + 15).toFixed(2) + ' s'
+    $('#beat').value === 'hair'
+      ? '长发 · ' + time.toFixed(2) + ' s'
+      : $('#beat').value === 'talk'
+        ? '口型 · ' + time.toFixed(2) + ' s'
+        : $('#beat').value === 'act'
+          ? '表情 · ' + time.toFixed(2) + ' s'
+          : time < 1
+            ? '转入 · ' + time.toFixed(2) + ' s'
+            : time >= 7
+              ? '回正 · ' + time.toFixed(2) + ' s'
+              : '参考 ' + (time + 15).toFixed(2) + ' s'
 }
 $('#seek').oninput = (e) => {
   playing = false
@@ -205,12 +208,17 @@ on('[data-tab]', (el) => show(el.dataset.tab))
 on('[data-mode]', (el) => chooseMode(el.dataset.mode))
 $('#beat').onchange = () => {
   const choice = $('#beat').value
+  closeView = choice !== 'hair'
+  $('#tight').title = choice === 'hair' ? '切换肩部特写' : '切换头部特写'
+  clockUI()
   $('.ticks').innerHTML =
-    choice === 'talk'
-      ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
-      : choice === 'act'
-        ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
-        : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
+    choice === 'hair'
+      ? '<span>转头换向</span><span>俯身</span><span>歪头急停</span>'
+      : choice === 'talk'
+        ? '<span>张口</span><span>圆唇与闭唇</span><span>侧转笑口</span>'
+        : choice === 'act'
+          ? '<span>转眸</span><span>眨眼换向</span><span>笑眼回正</span>'
+          : '<span>入场</span><span>低头横扫</span><span>仰头换向</span>'
   scrub(0)
 }
 on('.cam', () => {
@@ -315,6 +323,9 @@ slider('amplitude', 'plane', '刘海层距', 0, 125, '%', 'rig')
 slider('amplitude', 'contour', '脸型修正', 0, 125, '%', 'rig')
 slider('amplitude', 'trim', '后脑收束', 0, 100, '%', 'rig')
 slider('lightPower', 'relight', '光照强度', 0, 100, '%', 'rig')
+slider('physics', 'longSwing', '长发摆幅', 0, 150, '%', 'rig')
+slider('physics', 'shoulder', '绕肩幅度', 0, 125, '%', 'rig')
+slider('lightPower', 'shadeLocks', '长发投影', 0, 100, '%', 'rig')
 slider('physics', 'physics', '发丝惯性', 0, 200, '%', 'rig')
 slider('amplitude', 'turn', '水平', 0, 110, '%', 'rig')
 slider('amplitude', 'tilt', '俯仰', 0, 110, '%', 'rig')
@@ -386,6 +397,7 @@ on('#lightReset', () => {
   const base = newRig()
   snapshot()
   rig.relight = base.relight
+  rig.shadeLocks = base.shadeLocks
   steer(base.lightX, base.lightY)
   save()
   refresh()
@@ -431,8 +443,9 @@ function flagShapes() {
 }
 function refresh() {
   flagShapes()
-  const tip =
-    part.id === 'chin'
+  const tip = part.source
+    ? '此投影跟随源部件移动。单独修形会在跟随结果上叠加偏移。'
+    : part.id === 'chin'
       ? '下颌底面随抬头显露。选上排方向检查。'
       : part.role === 'mouth'
         ? part.id === 'seal'
@@ -451,6 +464,9 @@ function refresh() {
     'turn',
     'tilt',
     'trim',
+    'longSwing',
+    'shoulder',
+    'shadeLocks',
     'jawDrive',
     'lipDepth',
     'depthCue',
@@ -792,11 +808,13 @@ function update(now) {
     const flags = $('#beat').value + ':' + +$('#blink').checked + ':' + +$('#breath').checked
     if (flags !== previousFlags) {
       playback =
-        $('#beat').value === 'talk'
-          ? bakeSpeech()
-          : $('#beat').value === 'act'
-            ? bakeActing()
-            : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
+        $('#beat').value === 'hair'
+          ? bakeHair()
+          : $('#beat').value === 'talk'
+            ? bakeSpeech()
+            : $('#beat').value === 'act'
+              ? bakeActing()
+              : bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked)
       previousFlags = flags
     }
     if (playing) scrub((playTime + (Math.max(0, now - lastTick) * playSpeed) / 1000) % 8)
@@ -823,13 +841,21 @@ function update(now) {
     sent = now
   }
 }
+function framing() {
+  if (mode !== 'sweep') return view
+  if ($('#beat').value === 'hair')
+    return closeView
+      ? { ...view, zoom: view.zoom * 1.34, panY: view.panY - 270 }
+      : { ...view, zoom: view.zoom * 0.99, panY: view.panY - 62 }
+  if (!closeView) return view
+  return { ...view, zoom: view.zoom * 1.27, panY: view.panY + 146 }
+}
 function tick(now) {
   update(now)
   dpr = sizeCanvas(canvas)
   sizeCanvas(overlay)
   const layer = tab === 'rig' && $('#solo').checked
-  const inspection =
-    mode === 'sweep' && closeView ? { ...view, zoom: view.zoom * 1.27, panY: view.panY + 146 } : view
+  const inspection = framing()
   scene = renderer.paint(
     pose,
     rig,
@@ -867,8 +893,8 @@ function previews() {
 }
 on('#getPart', () => {
   if (!renderer) return
-  if (rig.groups[part.id]?.hidden) {
-    toast('先打开部件的可见性')
+  if (rig.groups[part.id]?.hidden || (part.source && rig.groups[part.source]?.hidden)) {
+    toast('请先显示本层及其源部件')
     return
   }
   if (part.id === 'chin' && edit > 2) {
@@ -892,11 +918,7 @@ on('#getPart', () => {
 })
 on('#photo', () => {
   if (!renderer) return
-  renderer.paint(
-    pose,
-    rig,
-    mode === 'sweep' && closeView ? { ...view, zoom: view.zoom * 1.27, panY: view.panY + 146 } : view,
-  )
+  renderer.paint(pose, rig, framing())
   download(canvas.toDataURL('image/png'), 'LinF.png')
 })
 for (const [x, y, r] of [

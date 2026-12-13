@@ -2,6 +2,10 @@
 
 [首页](../README.md)　[版本记录](../CHANGELOG.md)　[操作手册](USAGE.md)
 
+## 每轮维护
+
+根据用户约定，每轮结束时把相关模型、测试和文档整理为一次本地提交，具体见 [AGENTS.md](../AGENTS.md)。若算法、参数含义、文件入口或已知局限发生变化，同步更新[实现思路与原理](PRINCIPLES.md)。版本记录保留对照时间点和测量范围，方便复核结果。
+
 ## Git 范围
 
 本地仓库从 `v0.6.0` 开始记录。Git 保存程序、依赖锁、白模和标注、原画、口型图集、回归测试、文档以及封闭网格测试用的 V4 OBJ。相同素材在不同目录的相同内容由 Git 去重。工作目录中的 `node_modules`、`tmp`、离线 ZIP、个人绑定、追踪模型和大部分 `output` 导出物由忽略规则隔离。旧版文档中的视频、PSD 与检查图链接指向各自版本的本地导出物，原始源码快照和新版离线包不含全部历史媒体。
@@ -27,6 +31,8 @@ npm start
 | `npm run fit` | 从整人白模重建中立头部、标注数据和 OBJ |
 | `npm run validate:head` | 重新计算头部验证结果 |
 | `npm run fit:eyes` | 从眼部标注重建 orbitfit.js |
+| `npm run inspect:pose -- hair 1.99` | 查看指定帧的姿态、网格点和消息大小，换用 turn、acting 或 speech 可检查其他轨迹 |
+| `npm run fit:drape` | 从六组长发标注重建 drapefit.js |
 | `npm run fit:speech` | 从八组成对白模的手工标注重建 speechfit.js |
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
@@ -34,7 +40,7 @@ npm start
 ## 导出与离线包
 
 1. 运行 `npm run export`，打开 [导出页](http://127.0.0.1:4127/)，选择检查图、视频与分层包。浏览器使用 WebGL 2 和 WebCodecs H.264。使用内置绑定，导出结果带时间戳，保存在 `output`。
-2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v7-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
+2. 定稿时将入选文件名末尾的时间戳去掉。把 `sheet` 改为 `nine-poses`。当前前缀为 `LinF-v8-`，所需后缀在 [pack.mjs](../scripts/pack.mjs) 的 media 数组内。拟合报告沿用历史头部拟合结果，可选导出。
 3. `npm run psd` 从标准命名的分层 ZIP 生成 PSD，目标已存在时不会覆盖。试验时可用 `npm run psd -- output/选定图层.zip output/新文件.psd`。用 `npm run check:stack` 回读标准命名的两份文件，核对逐层像素和整体合成误差。
 4. 更新文档和测试，运行 `npm test` 与 `git diff --check`，提交准备发布的源文件。运行 `npm run pack:offline` 校验模型与静态图层，将已跟踪文件、当前版本的导出物、两个追踪模型与锁文件对应的已安装依赖装入离线 ZIP。脚本检查已跟踪文件的改动，包内 `release.json` 记录提交和文件哈希。离线包无需 Git 环境即可运行，重新打包需要 Git 工作目录。已有同名 ZIP 时可以传入 `npm run pack:offline -- Lin-Studio-local.zip`。
 5. 复核视频、发布包和 `git status`，用带注释的 Git 标签标记验证过的提交。本地标签不自动上传。
@@ -47,7 +53,7 @@ npm start
 | [art/prompts.md](../art/prompts.md) | 最初的分层参考关系及提示词 |
 | [public/assets](../public/assets) | 部件、原画、整人白模、深度、法线与口型图集 |
 | [art/antigravity.md](../art/antigravity.md) | Antigravity CLI 的四组提示词及图像使用记录 |
-| [public/parts.js](../public/parts.js) | 73 个部件，头部相关 69 个。头发 28 层，口型 10 层，合计 52,606 个三角形 |
+| [public/parts.js](../public/parts.js) | 76 个部件，头部相关 69 个。头发 28 层，口型 10 层，合计 55,102 个三角形 |
 | [public/anatomy.js](../public/anatomy.js) 和 [headmodel.js](../public/headmodel.js) | 颅骨、脸颊和下颌的三维截面以及可见轮廓计算 |
 | [public/fringe.js](../public/fringe.js) 和 [volume.js](../public/volume.js) | 前发分束、曲面深度和头部轮廓修形 |
 | [public/orbit.js](../public/orbit.js) 和 [orbitfit.js](../public/orbitfit.js) | 眼睛透视、眼睑、鼻尖及测量记录 |
@@ -57,6 +63,8 @@ npm start
 | [public/motion.js](../public/motion.js) | 惯性、演示路径、眨眼与参数平滑 |
 | [public/tracking.js](../public/tracking.js) 与 [vision-worker.js](../public/vision-worker.js) | 摄像头生命周期、本地 MediaPipe 和参数映射 |
 | [server.mjs](../server.mjs) | 仅监听本机回环地址，转发绑定和姿态参数 |
+| [public/locks-motion.js](../public/locks-motion.js)、[public/drape.js](../public/drape.js) | 长发动力学、躯干接触和投影 |
+| [public/sway.js](../public/sway.js)、[public/drape-view.js](../public/drape-view.js) | 换向演示、轨迹和白模测量 |
 | [public/jaw.js](../public/jaw.js)、[public/speech.js](../public/speech.js) | 下颌关节、颈部投影和口型练习 |
 | [scripts/fit-speech.mjs](../scripts/fit-speech.mjs) | 白模坐标与幅度估计 |
 

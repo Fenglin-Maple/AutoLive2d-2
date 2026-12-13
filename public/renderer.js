@@ -279,10 +279,11 @@ export async function createRenderer(canvas) {
       const writing = part.write || (role === 'body' ? 4 : 0)
       const isolated = !casting && only && only !== id
       if (isolated && !writing) continue
-      if (rig.groups[id]?.hidden) continue
+      if (rig.groups[id]?.hidden || (part.source && rig.groups[part.source]?.hidden)) continue
       const open = side < 0 ? pose.l : pose.r
       let opacity = part.alpha ?? 1
-      if (id === 'shadow') opacity = 1 - 0.85 * smooth(0.1, 0.85, b)
+      if (part.source) opacity = rig.shadeLocks ?? 0.84
+      else if (id === 'shadow') opacity = 1 - 0.85 * smooth(0.1, 0.85, b)
       else if (id === 'hand') opacity = smooth(0.03, 0.25, pose.raise)
       else if (id === 'chin') opacity = 0.59 * smooth(-0.04, 0.86, -b)
       else if (role === 'mouth') opacity = mouth.opacity(id)

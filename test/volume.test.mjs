@@ -16,14 +16,20 @@ test('mandible has a return surface when pitching up, and is foreshortened when 
 })
 test('each editable part has a unique, independently addressable 5x5 shape', () => {
   const ids = parts.map((p) => p.id)
-  assert.equal(new Set(ids).size, 73)
+  assert.equal(new Set(ids).size, 76)
   assert.equal(parts.filter((p) => p.group !== '身体').length, 69)
   const all = newRig()
   for (const id of ids) all.groups[id] = { hidden: false, shapes: { 4: { ...neutralKey(), dx: 24 } } }
   const shifted = frame(rest(), parseRig(all)),
     raw = frame(rest(), newRig())
   for (const p of parts) {
-    assert.ok(Math.abs(shifted(p)(0.5, 0.5)[0] - raw(p)(0.5, 0.5)[0] - 24) < 1e-5, p.id)
+    // A projected shadow receives the source cage plus its own correction.
+    const dx = p.source ? 48 : 24
+    assert.ok(Math.abs(shifted(p)(0.5, 0.5)[0] - raw(p)(0.5, 0.5)[0] - dx) < 1e-5, p.id)
+    if (p.source) {
+      const alone = frame(rest(), { ...newRig(), groups: { [p.id]: all.groups[p.id] } })
+      assert.ok(Math.abs(alone(p)(0.5, 0.5)[0] - raw(p)(0.5, 0.5)[0] - 24) < 1e-5, p.id)
+    }
   }
   const old = parseRig({
     version: 1,

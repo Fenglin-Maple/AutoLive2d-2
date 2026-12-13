@@ -1,10 +1,10 @@
 import * as old from './v6/rig.js'
-import * as next from './rig.js'
+import * as next from './v7/rig.js'
 import { createRenderer as createOld } from './v6/renderer.js'
-import { createRenderer } from './renderer.js'
-import { vowels } from './motion.js'
-import { bakeSpeech, stops } from './speech.js'
-import { speechStudies, speechFit } from './speechfit.js'
+import { createRenderer } from './v7/renderer.js'
+import { vowels } from './v7/motion.js'
+import { bakeSpeech, stops } from './v7/speech.js'
+import { speechStudies, speechFit } from './v7/speechfit.js'
 
 const $ = (id) => document.getElementById(id)
 const press = (node, on) => node.setAttribute('aria-pressed', String(on))

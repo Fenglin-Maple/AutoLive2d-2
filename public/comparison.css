@@ -359,3 +359,15 @@ h2 {
     flex-wrap: wrap;
   }
 }
+@media (min-width: 931px) {
+  .drape:has(#trace:checked) figure canvas {
+    height: clamp(260px, calc(100dvh - 293px), 552px);
+  }
+}
+.drape #series span:last-child {
+  color: var(--soft);
+  font-size: 12px;
+}
+.drape #stat strong {
+  font-size: 20px;
+}
