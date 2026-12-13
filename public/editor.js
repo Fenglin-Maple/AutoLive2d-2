@@ -1,3 +1,4 @@
+import { rootPose } from './root-study.js'
 import { combPose } from './hair-study.js'
 import { bakeLift } from './lift.js'
 import { bakeDialogue, bakeProfile } from './dialogue.js'
@@ -139,6 +140,7 @@ const beats = {
     ticks: ['入场', '低头横扫', '仰头换向'],
     bake: () => bakeSweep(Motion, 120, $('#blink').checked, $('#breath').checked),
   },
+  roots: { label: '发顶', ticks: ['截图方向', '正面', '反向俯仰'], bake: () => rootPose },
   comb: { label: '刘海', ticks: ['转向左侧', '过正中', '右侧俯仰'], bake: () => combPose },
   sideSpeech: {
     label: '侧脸',
@@ -348,6 +350,8 @@ slider('neckControls', 'chinReturn', '回收倍率', 0, 125, '%', 'rig')
 slider('neckControls', 'neckSoftness', '交界柔化', 0, 100, '%', 'rig')
 slider('neckControls', 'frontSoftness', '正仰柔化', 0, 100, '%', 'rig')
 slider('amplitude', 'faceDepth', '侧脸透视', 0, 125, '%', 'rig')
+slider('hairControls', 'templeWrap', '鬓发绕转', 0, 100, '%', 'rig')
+slider('hairControls', 'rootArc', '发根弧度', 0, 100, '%', 'rig')
 slider('hairControls', 'lockVolume', '发束厚度', 0, 100, '%', 'rig')
 slider('hairControls', 'lockOverlap', '交叠遮挡', 0, 100, '%', 'rig')
 slider('hairControls', 'pinContact', '绕领让位', 0, 100, '%', 'rig')
@@ -490,12 +494,12 @@ function changeLook(changes) {
 on('[data-jaw]', (el) => {
   if (el.dataset.jaw !== rig.jawMode) changeLook({ jawMode: el.dataset.jaw })
 })
-for (const key of ['v11Features', 'faceShadows', 'hairGlints']) {
+for (const key of ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails']) {
   by(key).onchange = () => changeLook({ [key]: by(key).checked })
 }
 function refreshLook() {
   mark('[data-jaw]', (el) => el.dataset.jaw === rig.jawMode)
-  for (const key of ['v11Features', 'faceShadows', 'hairGlints']) by(key).checked = rig[key]
+  for (const key of ['v11Features', 'faceShadows', 'hairGlints', 'templeDetails']) by(key).checked = rig[key]
   const disabled = {
     chinReturn: rig.jawMode === 'A',
     neckSoftness: rig.jawMode === 'V11',
@@ -551,6 +555,8 @@ function refresh() {
     'longSwing',
     'shoulder',
     'shadeLocks',
+    'rootArc',
+    'templeWrap',
     'lockVolume',
     'lockOverlap',
     'pinContact',

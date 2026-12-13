@@ -48,6 +48,26 @@ npm start
 
 执行重新拟合后用 `git diff` 核对自动生成文件。替换白模后还需要校正图像坐标。拟合程序不会自动重新标注。
 
+## 复核发旋与鬓发实验
+
+- 运行 `node --test test/root-arc.test.mjs test/temple-arc.test.mjs test/performance.test.mjs test/server.test.mjs`。检查 V13 旧绑定、正面恒等、左右弧线、上层连接、快速反转的网格绕序和输出重连。
+- [发顶实验页](http://127.0.0.1:4126/root.html)使用 [root-study.js](../public/root-study.js) 的同一轨迹和取景。回放 1.28 秒对照截图方向，4.97 秒查看镜像头姿。开启「叠加弧线」复核额角，关闭动态受光检查纯几何。通过工作室「发顶转向」验证输出。
+- `npm run export` 启动导出服务。在导出页选择「发顶对照 PNG」「发顶转向 MP4」。本机定稿文件放在 `output/LinF-root-arc/` 下，分别命名为 `roots.png`、`rootMotion.mp4`。运行 `node scripts/check-roots.mjs` 检查原尺寸 PNG，也可以将带时间戳的文件路径传作首个参数。对照板共四行，依次为截图方向、反向、正面和左上。每格 1080 × 1080，忽略顶端标题条。视频前后各 8 秒，采用发顶特写与完整头部两种取景。
+- 这项实验使用可选数值字段 `rootArc`、`templeWrap`，范围 0–1，另有布尔字段 `templeDetails`。默认 V13 外观不变。上轮的 `hair.html` 继续使用默认 0 进行两版头发对照。
+
+### C 方案与前发分层导出
+
+在同一导出页选择「鬓发三版 PNG」「鬓发同轨 MP4」「正面前发 ZIP」「侧转前发 ZIP」，本机定稿名为 `temples.png`、`templeMotion.mp4`、`frontLayers.zip` 和 `sideLayers.zip`。在项目根目录执行以下命令。输出目标已经存在时，请给实验副本指定其他文件名。
+
+```powershell
+node scripts/psd.mjs output/LinF-root-arc/frontLayers.zip output/LinF-root-arc/frontLayers.psd
+node scripts/check-stack.mjs output/LinF-root-arc/frontLayers.zip output/LinF-root-arc/frontLayers.psd
+node scripts/psd.mjs output/LinF-root-arc/sideLayers.zip output/LinF-root-arc/sideLayers.psd
+node scripts/check-stack.mjs output/LinF-root-arc/sideLayers.zip output/LinF-root-arc/sideLayers.psd
+```
+
+前发包通过清单中的 `study` 值选取 22 层的顺序。普通整人包沿用 88 层。检查前发时使用[三版结果](../output/LinF-root-arc/temples.png)，5 行依次是截图方向、反向、左上、右下、正面。视频依次比较 B/C、A/C、未遮挡的六片与实际遮挡，每段 8 秒。素材和提示词见 [V13 实验](../art/V13-root-arc.md)。
+
 ## 复核 V13
 
 - 运行 `node --test test/strand.test.mjs test/fringe.test.mjs test/performance.test.mjs test/drape.test.mjs`。重点看零增益复现、控制网格变动、发尖边界、斜低头急转时三角形绕序、后发与发根的位置。旧版对照依赖 `public/v12`，其中包含复现 B 下颌与正抬头所需的模块。

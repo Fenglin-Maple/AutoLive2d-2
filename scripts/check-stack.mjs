@@ -1,3 +1,4 @@
+import { frontStack } from '../public/temple-arc.js'
 import { fileStem } from '../public/version.js'
 // Round-trip and numerically compare the visible PSD stack against the exported WebGL frame.
 import { readFile } from 'node:fs/promises'
@@ -13,17 +14,18 @@ initializeCanvas(
   (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
 )
 const root = new URL('../output/', import.meta.url)
-const psd = readPsd(await readFile(new URL(fileStem + '.psd', root)), {
+const psd = readPsd(await readFile(process.argv[3] ?? new URL(fileStem + '.psd', root)), {
   useImageData: true,
   skipThumbnail: true,
 })
-const files = unzipSync(await readFile(new URL(fileStem + '-layers.zip', root)))
+const files = unzipSync(await readFile(process.argv[2] ?? new URL(fileStem + '-layers.zip', root)))
 const { width, height, children } = psd,
   preview = PNG.sync.read(Buffer.from(files['preview.png']))
 const metadata = JSON.parse(Buffer.from(files['layers.json']))
 assert.equal(width, preview.width)
 assert.equal(height, preview.height)
-assert.equal(children.length, parts.length)
+const stack = metadata.study === 'front' || metadata.study === 'side' ? frontStack(parts) : parts
+assert.equal(children.length, stack.length)
 const frame = new Float32Array(width * height * 4)
 let group
 function draw(layer, dest, clip) {
@@ -51,7 +53,7 @@ function commit() {
 for (let n = 0; n < children.length; n++) {
   const layer = children[n],
     info = metadata.layers[n]
-  assert.ok(layer.name.includes('[' + parts[n].id + ']'))
+  assert.ok(layer.name.includes('[' + stack[n].id + ']'))
   assert.equal(layer.left, info.left)
   assert.equal(layer.top, info.top)
   assert.equal(!!layer.clipping, info.clipping)

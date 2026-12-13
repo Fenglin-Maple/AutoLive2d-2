@@ -1,3 +1,4 @@
+import { templeProjector, templeFollow } from './temple-arc.js'
 import { stillExpression, expressionState } from './expression.js'
 import { defaultLook, appearance, jawLooks } from './look.js'
 import { portraitFrame } from './portrait.js'
@@ -78,6 +79,9 @@ export const keys = ['左上', '上', '右上', '左', '正面', '右', '左下'
 export const newRig = () => ({
   version: rigVersion,
   ...defaultLook,
+  rootArc: 0,
+  templeWrap: 0,
+  templeDetails: true,
   lockVolume: 1,
   lockOverlap: 1,
   hairGlints: true,
@@ -132,6 +136,12 @@ export function parseRig(data) {
   out.turn = num(data.turn, 0, 1.1)
   out.tilt = num(data.tilt, 0, 1.1)
   if (data.version >= 13) {
+    if (data.templeWrap !== undefined) out.templeWrap = num(data.templeWrap, 0, 1)
+    if (data.templeDetails !== undefined) {
+      if (typeof data.templeDetails !== 'boolean') throw Error('鬓发细束开关无效')
+      out.templeDetails = data.templeDetails
+    }
+    if (data.rootArc !== undefined) out.rootArc = num(data.rootArc, 0, 1)
     for (const k of ['lockVolume', 'lockOverlap', 'pinContact']) out[k] = num(data[k], 0, 1)
     if (typeof data.hairGlints !== 'boolean') throw Error('发丝高光开关无效')
     out.hairGlints = data.hairGlints
@@ -264,6 +274,7 @@ export function frame(pose, rig) {
 
   const torso = torsoFrame(pose, rig, h, a, b)
   const drape = drapeFrame(h, pose, rig, a, b, trim, torso)
+  const followTemple = templeFollow(h, a, rig.templeWrap)
   const hair = projectHair(h, a, b, rig, pose, strand)
   function build(part) {
     const { id, role, side, flex } = part
@@ -348,6 +359,7 @@ export function frame(pose, rig) {
         )
       }
     }
+    if (role === 'templeArc') return templeProjector(h, part, pose, rig)
     if (role === 'silk') {
       // The same pair was extracted in one atlas. Pin both roots behind the
       // main hair, letting the tips separate at slightly different phases.
@@ -365,7 +377,8 @@ export function frame(pose, rig) {
           (12 * side + 38 * a) * free -
           side * far * (28 + 22 * down + (16 + 30 * down) * free)
         const posY = root[1] + (Y - 252) * (1 - 0.055 * b * b) + lift * free * 0.24
-        const [hx, hy] = h.world(posX, posY)
+        const offset = followTemple?.(side, v, true)
+        const [hx, hy] = h.world(posX + (offset?.[0] ?? 0), posY + (offset?.[1] ?? 0))
         return [
           hx + 0.53 * strand(side, free) + free * swing * 0.21,
           hy - Math.abs(strand(side, free)) * 0.076,
@@ -380,7 +393,8 @@ export function frame(pose, rig) {
         const width = 1 - 0.2 * a * a + 0.06 * near - trim * near * 0.093
         const xx = mix(rx + (X - side * 258) * width, X - side * 12, t)
         const yy = Y + (ry - 401) * (1 - t)
-        const [hx, hy] = h.world(xx, yy)
+        const offset = followTemple?.(side, (Y - 176) / 513, false)
+        const [hx, hy] = h.world(xx + (offset?.[0] ?? 0), yy + (offset?.[1] ?? 0))
         return [
           mix(hx, xx + h.tx * 0.4, t) + t * (0.32 * swing + 0.7 * ox) + 0.21 * strand(side, t),
           mix(hy, yy + bob, t) + 0.055 * t * Math.abs(swing),

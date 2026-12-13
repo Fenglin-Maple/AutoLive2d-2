@@ -18,6 +18,16 @@ npm run models
 npm start
 ```
 
+## 发旋与鬓发实验
+
+[原版 A 与 C](http://127.0.0.1:4126/root.html#ac)　[弧面 B 与 C](http://127.0.0.1:4126/root.html#bc)　[只看新增层](http://127.0.0.1:4126/root.html#layers)　[标出露出范围](http://127.0.0.1:4126/root.html#mask)
+
+![从左到右为原版、弧面发根、弧面配合鬓发绕转](docs/linf-temple-arc.png)
+
+B 在 V13 发根上引入曲面。C 再增加六片独立投影的底发，让外侧刘海和鬓发绕太阳穴移动。工作室「光影 → 发束与衣领」下的「发根弧度」和「鬓发绕转」均默认为 0%，两项调至 100% 并开启「鬓发细束」可试 C。更新前已打开的工作室和输出页需要刷新。
+
+[实验记录](art/V13-root-arc.md) · [本机同轨视频](output/LinF-root-arc/templeMotion.mp4) · [高清对照](output/LinF-root-arc/temples.png) · [22 层正面前发 PSD](output/LinF-root-arc/frontLayers.psd) · [22 层侧转前发 PSD](output/LinF-root-arc/sideLayers.psd)。实验在当前源码中，已发布的 v0.13.0 离线包保持原样。
+
 ## 体验这一版
 
 - [固定光源，转动头部](http://127.0.0.1:4126/hair.html)。左图 V12，右图 V13。默认暂停在 1.25 秒。看中央月牙束如何滑过下层，勾选「标出遮挡」看哪些地方发生了前后交换。

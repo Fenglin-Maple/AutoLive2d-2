@@ -69,6 +69,7 @@ uniform float roll;
 uniform sampler2D castMap;
 uniform sampler2D lockDepth;
 uniform vec3 layer; // depth, arch, signed crossing family
+uniform float rootArc;
 uniform vec4 hairStyle; // occlusion, glints, show seams, section depth
 uniform vec2 pixel;
 uniform float receive;
@@ -114,6 +115,28 @@ vec3 relight(vec3 paint){
   vec3 local=normalize(broad+clamp(detail,vec3(-.45),vec3(.45))*.65*confidence);
   h=mix(h,zAll,registered*.85);
   vec3 n=spin(local,.83);
+  // Surface normal at the swept parting, feathered across the real
+  // transition into the bangs. Match the rest of the hair when centered.
+  if(rootArc>0. && hairStyle.y>0.){
+    vec2 xy=uv*vec2(750.,719.)-vec2(375.,2.);
+    float t=clamp(xy.y/275.,0.,1.);
+    float s=t*t*(3.-2.*t);
+    float radius=154.+46.*s;
+    float q=xy.x/radius;
+    float seam=97.+.0043*xy.x*xy.x+14.*exp(-pow(abs(xy.x/19.),2.));
+    float outer=1./(1.+pow(abs(xy.x/(183.+57.*s)),6.));
+    float cap=1.-smoothstep(-14.,31.,xy.y-seam);
+    float useArc=rootArc*smoothstep(.015,.94,abs(turn.x))*outer*(1.-smoothstep(145.,310.,xy.y));
+    float derivative=252./radius*q*pow(1.+q*q,-1.5);
+    vec3 rounded=spin(normalize(vec3(.002*xy.x+derivative,1.45-.0046*xy.y,1.)),1.);
+    float light=dot(rounded,L);
+    float value=.092*(smoothstep(-.30,.90,light)-.70)
+                +.062*pow(max(0.,dot(rounded,H)),19.);
+    float ridge=exp(-pow(abs((xy.y-seam+24.)/32.),2.));
+    result+=vec3(.91,.98,1.)*value*useArc*(.3+.7*cap);
+    result-=vec3(.050,.032,.012)*useArc*ridge*cap;
+    n=normalize(mix(n,rounded,.52*useArc*cap));
+  }
   float key=dot(n,L);
   float light=.113*(smoothstep(-.18,.88,key)-.69);
   float glint=.067*pow(max(dot(n,H),0.),25.)*(.42+.58*h);
@@ -231,7 +254,21 @@ void main(){
  float edge=min(st.x,1.-st.x);
  float x=st.x*2.-1.;
  float y=st.y;
- if(effect==1){
+ if(effect>=85 && effect<=88){
+   // A slightly darker return surface under the original forelocks.
+   float edge=smoothstep(.12,.94,st.y);
+   float tone=effect==85?.054:effect==86?.077:.02;
+   col.rgb*=1.-tone*vec3(1.,.77,.37)*(.54+.46*edge);
+   // The forelock union is already in camera coordinates. Reuse it
+   // for a contact shadow over the curved underlayer.
+   if(effect==85||effect==86){
+     vec2 at=gl_FragCoord.xy*.5/vec2(textureSize(castMap,0));
+     vec2 away=pixel*vec2(-lighting.x*lighting.z*10.-turn.x*4.,-9.);
+     float contact=textureLod(castMap,at-away,1.9).a;
+     col.rgb*=1.-contact*vec3(.12,.074,.034)*lighting.z;
+   }
+   if(effect==88)col.rgb=mix(col.rgb,vec3(.98,.19,.40)*col.a,.81);
+ }else if(effect==1){
    // Roll the visible scalp behind the temple above the exposed ear.
    // The hair behind the skin supplies the pixels revealed through the locks.
    float recession=rearVolume*(1.-smoothstep(.51,.611,y))*(1.-smoothstep(.27,.94,abs(turn.y)));

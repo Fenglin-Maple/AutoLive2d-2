@@ -1,3 +1,5 @@
+import { frontStack, templeExposure } from './temple-arc.js'
+import { rootPose } from './root-study.js'
 import { zipSync, strToU8 } from './zip.js'
 import { parts, newRig, rest } from './rig.js'
 const png = async (canvas) =>
@@ -5,13 +7,18 @@ const png = async (canvas) =>
 
 // A neutral, slightly smiling PSD preview. Additional angle-specific artwork
 // is packed in hidden layers. Bare pupils and tongue retain their full pixels.
-export async function layerStack(canvas, renderer, report) {
+export async function layerStack(canvas, renderer, report, study = null) {
   const before = [canvas.width, canvas.height]
   const width = 1800,
-    height = 2400
-  const origin = { x: 900, y: 67, scale: 1.53 }
+    height = study ? 1800 : 2400
+  const origin = study ? { x: 900, y: 110, scale: 2.13 } : { x: 900, y: 67, scale: 1.53 }
   const rig = newRig(),
-    pose = { ...rest(), mouth: 0.68, smile: 0.55 }
+    pose = study ? rootPose(study === 'side' ? 1.28 : 0) : { ...rest(), mouth: 0.68, smile: 0.55 }
+  const stack = study ? frontStack(parts) : parts
+  if (study) {
+    rig.rootArc = 1
+    rig.templeWrap = 1
+  }
   const files = {},
     layers = []
   const sheet = document.createElement('canvas')
@@ -22,12 +29,15 @@ export async function layerStack(canvas, renderer, report) {
   try {
     canvas.width = width
     canvas.height = height
-    renderer.paint(pose, rig, { origin })
+    renderer.paint(pose, rig, { origin, frontOnly: !!study })
     files['preview.png'] = await png(canvas)
-    for (const [i, part] of parts.entries()) {
+    for (const [i, part] of stack.entries()) {
       const { id, name, group } = part
-      report('拆分 ' + (i + 1) + ' / ' + parts.length + '　' + name)
-      const hidden = id === 'hand' || id === 'chin' || id === 'seal'
+      report('拆分 ' + (i + 1) + ' / ' + stack.length + '　' + name)
+      const extra = part.role === 'templeArc'
+      const hidden = extra
+        ? !templeExposure(part, pose, rig)
+        : id === 'hand' || id === 'chin' || id === 'seal'
       const param =
         id === 'hand'
           ? { ...pose, raise: 1, hand: 1 }
@@ -37,7 +47,11 @@ export async function layerStack(canvas, renderer, report) {
               ? { ...pose, mouth: 0 }
               : pose
       const clipping = [2, 8, 16].includes(part.clip)
-      renderer.paint(param, rig, { origin, only: id, ignoreClips: clipping })
+      renderer.paint(
+        param,
+        rig,
+        extra ? { origin, arcOnly: id } : { origin, only: id, ignoreClips: clipping, frontOnly: !!study },
+      )
       ctx.clearRect(0, 0, width, height)
       ctx.drawImage(canvas, 0, 0)
       const data = ctx.getImageData(0, 0, width, height).data
@@ -68,7 +82,9 @@ export async function layerStack(canvas, renderer, report) {
       files[file] = await png(crop)
       layers.push({ id, name, group, file, left: l, top: t, width: r - l, height: b - t, hidden, clipping })
     }
-    files['layers.json'] = strToU8(JSON.stringify({ width, height, origin, pose, layers }, null, 2))
+    files['layers.json'] = strToU8(
+      JSON.stringify({ width, height, origin, pose, layers, study: study ?? undefined }, null, 2),
+    )
     return zipSync(files, { level: 0 })
   } finally {
     ;[canvas.width, canvas.height] = before

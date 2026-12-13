@@ -1,3 +1,4 @@
+import { templeSheets, pieceUV, templeExposure } from './temple-arc.js'
 import { buildRims, fillRims, depthAxis, overlapGroup, createOverlapPass } from './strand.js'
 import { createNeckPass } from './neck-pass.js'
 import { studioContact } from './neck-band.js'
@@ -50,6 +51,7 @@ function shaders(gl) {
       'castMap',
       'layer',
       'hairStyle',
+      'rootArc',
       'lockDepth',
       'receive',
       'pixel',
@@ -94,6 +96,13 @@ export async function createRenderer(canvas) {
   const u = shaders(gl),
     assets = {}
   let fringePixels
+  const drawParts = parts.slice()
+  // Behind the face and ear, in front of the older side and rear hair.
+  drawParts.splice(
+    parts.findIndex((q) => q.id === 'face'),
+    0,
+    ...templeSheets,
+  )
   const tile = document.createElement('canvas')
   tile.width = 792
   tile.height = 866
@@ -111,7 +120,7 @@ export async function createRenderer(canvas) {
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true)
   const put = (img) => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
   await Promise.all(
-    [...new Set([...parts.map((p) => p.atlas), 'normal', 'depth', 'claynormal', 'claydepth'])].map(
+    [...new Set([...drawParts.map((p) => p.atlas), 'normal', 'depth', 'claynormal', 'claydepth'])].map(
       async (name) => {
         let img = tile
         if (name !== 'ink') {
@@ -181,7 +190,7 @@ export async function createRenderer(canvas) {
   const overlap = createOverlapPass(gl, u.lockDepth)
   const slopes = new Float32Array(162)
   const reference = frame(rest(), newRig())
-  const meshes = parts.map((p) => {
+  const meshes = drawParts.map((p) => {
     const buf = gl.createBuffer(),
       indices = indexGrid(p.n, p.m)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, buf)
@@ -221,6 +230,9 @@ export async function createRenderer(canvas) {
       debugPass = 0,
       showNeckMask = false,
       showOverlap = false,
+      arcOnly = false,
+      arcMark = false,
+      frontOnly = false,
     } = {},
   ) {
     const width = canvas.width,
@@ -285,11 +297,13 @@ export async function createRenderer(canvas) {
       b = pose.y * rig.tilt
     const volume = (rig.lockVolume ?? 0) * Math.min(1, rig.plane ?? 1)
     const weave =
-      only || debugPass
+      (only && !frontOnly) || debugPass
         ? 0
         : (rig.lockOverlap ?? 0) * smooth(0.04, 0.67, Math.abs(a)) * Math.min(1, rig.plane ?? 1)
     const axis = depthAxis(get.head)
     gl.uniform4f(u.hairStyle, weave, rig.hairGlints ? 1 : 0, showOverlap ? 1 : 0, volume)
+    // Use exactly the baseline shader path at zero yaw, as the mesh does.
+    gl.uniform1f(u.rootArc, a === 0 ? 0 : (rig.rootArc ?? 0))
     gl.uniform2f(u.turn, a, b)
     gl.uniform1f(u.roll, pose.z)
     gl.uniform1f(u.thickness, rig.plane ?? 1)
@@ -344,6 +358,11 @@ export async function createRenderer(canvas) {
       const part = draws[pass],
         casting = pass < firstColor
       const { atlas, id, buf, count, n, m, data, role, side } = part
+      const extra = role === 'templeArc'
+      if (frontOnly && !extra && role !== 'bang' && role !== 'cheekLock') continue
+      if (arcOnly && (!extra || (typeof arcOnly === 'string' && id !== arcOnly && part.kind !== arcOnly)))
+        continue
+      if (extra && !arcOnly && (!rig.templeWrap || only || debugPass || rig.groups.cap?.hidden)) continue
       // Composite immediately after the skin and chin. This keeps all
       // foreground elements (including the tracked hand) untouched.
       if (
@@ -384,7 +403,8 @@ export async function createRenderer(canvas) {
       if (rig.groups[id]?.hidden || (part.source && rig.groups[part.source]?.hidden)) continue
       const open = side < 0 ? pose.l : pose.r
       let opacity = part.alpha ?? 1
-      if (role === 'clothShadow') opacity = 0.88
+      if (extra) opacity = arcOnly ? 1 : templeExposure(part, pose, rig)
+      else if (role === 'clothShadow') opacity = 0.88
       else if (part.source) opacity = rig.shadeLocks ?? 0.84
       else if (id === 'shadow') opacity = 1 - 0.85 * smooth(0.1, 0.85, b)
       else if (id === 'hand') opacity = smooth(0.03, 0.25, pose.raise)
@@ -435,7 +455,11 @@ export async function createRenderer(canvas) {
               const [x, y] = transform(sx, sy)
               data[index++] = x
               data[index++] = y
-              if (part.strip) {
+              if (extra) {
+                const [tx, ty] = pieceUV(part, sx, sy)
+                data[index++] = tx / w
+                data[index++] = ty / h
+              } else if (part.strip) {
                 const [tx, ty] = lipUV(id, sx, sy)
                 data[index++] = tx / w
                 data[index++] = ty / h
@@ -469,8 +493,10 @@ export async function createRenderer(canvas) {
         )
         gl.uniform1i(
           u.effect,
-          part.effect ??
-            (id === 'crown' ? 8 : role === 'body' ? 6 : id === 'seal' ? 51 : role === 'lower' ? 52 : 0),
+          extra && arcMark
+            ? 88
+            : (part.effect ??
+                (id === 'crown' ? 8 : role === 'body' ? 6 : id === 'seal' ? 51 : role === 'lower' ? 52 : 0)),
         )
         if (clip || writing) {
           gl.enable(gl.STENCIL_TEST)

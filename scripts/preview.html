@@ -29,6 +29,12 @@
   ><button id="expressions">表情近景 PNG</button
   ><button id="demo">生成 24 秒演示</button>
   <button id="dual">同轨对比 MP4</button
+  ><button id="temples">鬓发三版 PNG</button
+  ><button id="templeMotion">鬓发同轨 MP4</button
+  ><button id="frontLayers">正面前发 ZIP</button
+  ><button id="sideLayers">侧转前发 ZIP</button
+  ><button id="roots">发顶对照 PNG</button
+  ><button id="rootMotion">发顶转向 MP4</button
   ><button id="proof">拟合报告 PNG</button
   ><button id="comparison">版本对比 PNG</button
   ><button id="locks">发束分解 PNG</button
@@ -42,6 +48,7 @@
   <canvas width="1080" height="1080"></canvas>
   <script type="module">
     import { createRenderer } from './renderer.js'
+    import { rootCamera, rootPose } from './root-study.js'
     import { halfShot } from './torso.js'
     import { hairCamera, hairTracks, lightSweep } from './hair-study.js'
     import { newRig, rest } from './rig.js'
@@ -113,14 +120,71 @@
       }
       await save('sheet', await new Promise((resolve) => out.toBlob(resolve)))
     }
-    async function clip(dual = false) {
+    // The two halves share a single deterministic input and GPU renderer.
+    function rootPair(ctx, pose, shot, w, h, variants = [0, 1]) {
+      const size = canvas.width
+      const origin = rootCamera(pose, shot, size, size)
+      const aspect = w / h
+      for (const [i, variant] of variants.entries()) {
+        const x = i * w
+        const g = ctx.createLinearGradient(0, 0, 0, h)
+        g.addColorStop(0, '#f6f9ff')
+        g.addColorStop(1, '#ddeafa')
+        ctx.fillStyle = g
+        ctx.fillRect(x, 0, w, h)
+        r.paint(
+          pose,
+          { ...rig, rootArc: variant ? 1 : 0, templeWrap: variant > 1 ? 1 : 0 },
+          { origin, arcMark: variant === 3, arcOnly: variant === 4 },
+        )
+        ctx.drawImage(canvas, size * (1 - aspect) * 0.5, 0, size * aspect, size, x, 0, w, h)
+        ctx.fillStyle = ['#607799', '#4866ae', '#3159e5', '#a54a77', '#296b7d'][variant]
+        ctx.beginPath()
+        ctx.roundRect(x + 22, 22, 195, 49, 13)
+        ctx.fill()
+        ctx.font = '600 25px "Microsoft YaHei",sans-serif'
+        ctx.fillStyle = 'white'
+        ctx.fillText(
+          ['A   V13 原版', 'B   弧面发根', 'C   弧面与鬓发', '新增层遮挡', '六片底发'][variant],
+          x + 36,
+          56,
+        )
+      }
+    }
+    async function rootSheet() {
+      const out = document.createElement('canvas')
+      out.width = 2160
+      out.height = 1080 * 4
+      const ctx = out.getContext('2d')
+      for (const t of [1.28, 4.97, 0, 2.38]) {
+        rootPair(ctx, rootPose(t), 'detail', 1080, 1080)
+        ctx.translate(0, 1080)
+      }
+      await save('roots', await new Promise((r) => out.toBlob(r)))
+    }
+    async function templeSheet() {
+      const out = document.createElement('canvas')
+      out.width = 3240
+      out.height = 5400
+      const ctx = out.getContext('2d')
+      for (const t of [1.28, 4.97, 2.38, 6.96, 0]) {
+        rootPair(ctx, rootPose(t), 'head', 1080, 1080, [0, 1, 2])
+        ctx.translate(0, 1080)
+      }
+      await save('temples', await new Promise((r) => out.toBlob(r)))
+    }
+    async function clip(dual = false, roots = false, temples = false) {
       const w = dual ? 1920 : 1080
       const h = 1080
       view.width = w
       view.height = h
       let pair
       const tracks = hairTracks()
-      if (dual) {
+      if (temples) {
+        pair = (t) => rootPair(c, rootPose(t), 'head', 960, 1080, t < 8 ? [1, 2] : t < 16 ? [0, 2] : [4, 3])
+      } else if (roots) {
+        pair = (t) => rootPair(c, rootPose(t), t < 8 ? 'detail' : 'head', 960, 1080)
+      } else if (dual) {
         const { createRenderer } = await import('./v12/renderer.js')
 
         const second = document.createElement('canvas')
@@ -180,7 +244,7 @@
         }
       }
       const fps = 60,
-        total = 24 * fps
+        total = (roots ? 16 : 24) * fps
       const config = {
         codec: 'avc1.42002a',
         width: w,
@@ -251,7 +315,7 @@
       await encoder.flush()
       encoder.close()
       mux.finalize()
-      await save(dual ? 'dual' : 'demo', mux.target.buffer)
+      await save(temples ? 'templeMotion' : roots ? 'rootMotion' : dual ? 'dual' : 'demo', mux.target.buffer)
       if (dual) {
         view.width = view.height = 1080
         paint(rest())
@@ -320,14 +384,23 @@
       else await mapStudy(out)
       await save(name, await new Promise((resolve) => out.toBlob(resolve)))
     }
-    async function layers() {
+    async function layers(study = null) {
       const { layerStack } = await import('./layers.js')
-      await save('layers', await layerStack(canvas, r, (text) => (p.textContent = text)))
+      await save(
+        study ? study + 'Layers' : 'layers',
+        await layerStack(canvas, r, (text) => (p.textContent = text), study),
+      )
     }
     for (const [id, run] of Object.entries({
       sheet,
       demo: () => clip(false),
       dual: () => clip(true),
+      temples: templeSheet,
+      templeMotion: () => clip(true, false, true),
+      frontLayers: () => layers('front'),
+      sideLayers: () => layers('side'),
+      roots: rootSheet,
+      rootMotion: () => clip(true, true),
       proof: async () => {
         const { fitProof } = await import('./proof.js')
         const out = document.createElement('canvas')

@@ -1,3 +1,4 @@
+import { frontStack } from '../public/temple-arc.js'
 import { fileStem } from '../public/version.js'
 import { readFile, writeFile } from 'node:fs/promises'
 import { unzipSync, strFromU8 } from 'fflate'
@@ -20,11 +21,12 @@ function bitmap(key) {
   const { width, height, data } = png.PNG.sync.read(Buffer.from(files[key]))
   return { width, height, data: new Uint8ClampedArray(data) }
 }
-const { width, height, layers } = JSON.parse(strFromU8(files['layers.json']))
-assert.equal(layers.length, parts.length)
+const { width, height, layers, study } = JSON.parse(strFromU8(files['layers.json']))
+const stack = study === 'front' || study === 'side' ? frontStack(parts) : parts
+assert.equal(layers.length, stack.length)
 const children = layers.map((l, i) => {
   const { name, id, group, left, top, clipping, hidden } = l
-  assert.equal(parts[i].id, id)
+  assert.equal(stack[i].id, id)
   const imageData = bitmap(l.file)
   assert.equal(imageData.width, l.width)
   assert.equal(imageData.height, l.height)

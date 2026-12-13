@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>LinF · 发根与鬓发实验</title>
+    <link rel="icon" href="/icon.svg" />
+    <link rel="stylesheet" href="/comparison.css" />
+    <link rel="stylesheet" href="/hair-study.css" />
+    <style>
+      #compare label:first-of-type {
+        margin-left: 8px;
+      }
+      #compare select {
+        padding: 6px 9px;
+      }
+      #compare output {
+        min-width: 3.3em;
+      }
+      #temples {
+        flex: 1;
+        min-width: 68px;
+      }
+      #compare,
+      #adjust,
+      .options {
+        padding-top: 9px;
+        margin-top: 9px;
+        flex-wrap: wrap;
+      }
+      @media (min-width: 930px) {
+        #player canvas {
+          height: clamp(252px, calc(100dvh - 372px), 520px);
+        }
+      }
+      @media (max-width: 700px) {
+        #compare label:first-of-type {
+          margin-left: 0;
+        }
+        #compare select {
+          font-size: 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="speech">
+      <header>
+        <img alt="" src="/icon.svg" />
+        <h1>发根与鬓发</h1>
+        <nav aria-label="构图">
+          <button id="detail">发顶特写</button><button id="head" aria-pressed="true">完整头部</button
+          ><button id="body">半身</button>
+        </nav>
+        <a href="/">返回工作室</a>
+      </header>
+      <section aria-label="V13 发根弧度同步对照" id="player">
+        <div class="stage">
+          <figure>
+            <canvas id="old" width="1000" height="934" aria-label="基准"></canvas>
+            <figcaption><b id="leftTitle">B · 弧面发根</b></figcaption>
+          </figure>
+          <figure>
+            <canvas id="next" width="1000" height="934" aria-label="调整"></canvas>
+            <figcaption><b id="rightTitle">C · 弧面与鬓发</b></figcaption>
+          </figure>
+        </div>
+        <aside>
+          <div class="controls">
+            <button id="play">播放</button><output id="clock">1.28 / 8.00 s</output
+            ><input
+              type="range"
+              id="time"
+              min="0"
+              max="799"
+              value="128"
+              step="1"
+              aria-label="播放进度"
+            /><button id="speed" aria-label="播放速度">0.5×</button>
+          </div>
+          <div class="options">
+            <div class="line" id="keys"></div>
+            <label><input type="checkbox" id="focus" />叠加弧线</label>
+            <label><input type="checkbox" id="mask" />关闭动态受光</label>
+          </div>
+          <div class="options" id="compare">
+            <select id="baseline" aria-label="左图方案">
+              <option value="B">左图 · B 弧面发根</option>
+              <option value="A">左图 · A V13 原版</option>
+            </select>
+            <label for="temples">鬓发绕转</label>
+            <input type="range" id="temples" min="0" max="100" value="100" step="1" /><output id="depth"
+              >100%</output
+            >
+            <label><input type="checkbox" id="fine" checked />鬓发细束</label>
+            <select id="layers" aria-label="右图图层">
+              <option value="normal">正常合成</option>
+              <option value="mark">标出新增层</option>
+              <option value="all">只看新增层</option>
+              <option value="panel">左右弧形底发</option>
+              <option value="ribbon">左右发旋游丝</option>
+              <option value="tendril">左右卷鬓</option>
+            </select>
+          </div>
+          <div class="options" id="adjust">
+            <label id="field" for="gain">发根弧度</label
+            ><input type="range" id="gain" min="0" max="100" step="1" value="100" /><output
+              id="value"
+              for="gain"
+              >100%</output
+            >
+            <label><input type="checkbox" id="glints" checked />动态发丝高光</label>
+            <button id="reset">恢复默认</button><button id="save">保存对照图</button>
+          </div>
+        </aside>
+      </section>
+      <div role="status" id="notes">正在加载同姿势对照…</div>
+    </main>
+    <script type="module" src="./root-view.js"></script>
+  </body>
+</html>

@@ -1,3 +1,4 @@
+import { templeSheets } from '../public/temple-arc.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as v9 from '../public/v9/rig.js'
@@ -189,6 +190,8 @@ test('fast diagonal reversals and grins at maximum settings preserve face and ha
     trim: 1,
     contour: 1.25,
     plane: 1.25,
+    rootArc: 1,
+    templeWrap: 1,
     earTrim: 1.25,
     cheekVolume: 1.25,
     jawCurve: 1.25,
@@ -201,11 +204,11 @@ test('fast diagonal reversals and grins at maximum settings preserve face and ha
     jawDrive: 1.25,
     lipDepth: 1.25,
   }
-  const focus = parts.filter(
+  const focus = [...parts, ...templeSheets].filter(
     (p) =>
       ['crown', 'chin', 'face'].includes(p.id) ||
       p.ocular ||
-      ['ear', 'cheekLock', 'bang', 'flush', 'mouth'].includes(p.role),
+      ['ear', 'cheekLock', 'bang', 'flush', 'mouth', 'templeArc', 'temple', 'silk'].includes(p.role),
   )
   const m = new Motion()
   const det = ([a, b], [c, d], [e, f]) => (c - a) * (f - b) - (d - b) * (e - a)

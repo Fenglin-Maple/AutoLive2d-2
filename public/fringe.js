@@ -1,3 +1,5 @@
+import { templeBend } from './temple-arc.js'
+import { rootProjector } from './root-arc.js'
 import { fringeFit } from './fringe-fit.js'
 import { relief, contextZ, maps } from './relief.js'
 
@@ -463,6 +465,8 @@ export function projectHair(h, a, b, rig, pose, strand) {
   const lift = Math.max(0, -b),
     nod = Math.max(0, b)
   const strength = rig.plane ?? 1
+  const follow = templeBend(h, a, b, rig.templeWrap)
+  const roots = rootProjector(h, a, b, rig.rootArc)
   // Horizontal and vertical compression compound when looking diagonally
   // down. Ease away the extra slope before a bank can turn inside out.
   const [depthX] = h.at(0, 430, 1),
@@ -579,7 +583,8 @@ export function projectHair(h, a, b, rig, pose, strand) {
         nod * (1 - spread) * ease(65, 325, Math.abs(X)) * 47 +
         lift * 13 * ease(108, 300, Math.abs(X)) * (1 - spread) +
         loose * ((bounce * 0.145 + 0.093 * Math.abs(sway)) * flex + (wing || cheek ? 10 * lift : 0))
-      return [x, y]
+      const out = roots && !cheek ? roots(X, Y, x, y) : [x, y]
+      return follow ? follow(X, Y, out[0], out[1]) : out
     }
     // The hanging tips sweep around the cheek when the eye socket rises.
     // Evaluate one soft collision per bundle and distribute the correction

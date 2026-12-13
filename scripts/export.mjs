@@ -18,10 +18,16 @@ const formats = {
   expressions: 'png',
   proof: 'png',
   dual: 'mp4',
+  roots: 'png',
+  temples: 'png',
+  templeMotion: 'mp4',
+  frontLayers: 'zip',
+  sideLayers: 'zip',
+  rootMotion: 'mp4',
   demo: 'mp4',
   comparison: 'png',
   looks: 'png',
-  locks:'png',
+  locks: 'png',
   layers: 'zip',
   clay: 'png',
   light: 'png',
@@ -35,7 +41,7 @@ createServer(async (req, res) => {
     if (req.method === 'GET') {
       const file =
         paths[path] ||
-        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v(?:[1-9]|10|11|12)\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|fringe-fit|strand|hair-study|orbit|orbitfit|sweep|torso|wardrobe|turns|expression|dialogue|look|lift|neck-band|neck-pass|profile|portrait|radiance|studio-light|proof)\.js)$/.test(
+        (/^\/((?:assets|guides)\/[a-z]+\.png|guides\/fit\.json|(?:v(?:[1-9]|10|11|12)\/)?(?:rig|motion|renderer|volume|parts|materials|ink|review|relief|lipcurves|mouth|headmodel|headfit|version|speech|speechfit|jaw|locks-motion|sway|drape|drapefit|anatomy|fringe|fringe-fit|root-arc|temple-arc|root-study|strand|hair-study|orbit|orbitfit|sweep|torso|wardrobe|turns|expression|dialogue|look|lift|neck-band|neck-pass|profile|portrait|radiance|studio-light|proof)\.js)$/.test(
           path,
         )
           ? 'public' + path
@@ -70,7 +76,7 @@ createServer(async (req, res) => {
     if (
       formats[kind] === 'png'
         ? data.toString('ascii', 1, 4) !== 'PNG'
-        : kind === 'layers'
+        : formats[kind] === 'zip'
           ? data.toString('ascii', 0, 2) !== 'PK'
           : data.toString('ascii', 4, 8) !== 'ftyp'
     )
